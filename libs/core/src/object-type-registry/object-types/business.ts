@@ -48,7 +48,7 @@ export const BUSINESS_OBJECT_TYPE: ObjectTypeDefinition = {
     },
     {
       update_type: UPDATE_TYPES.TAG_CATEGORY,
-      values: ["Pros","Cons"],
+      values: ["Type","Pros","Cons"],
     },
   ],
 };
