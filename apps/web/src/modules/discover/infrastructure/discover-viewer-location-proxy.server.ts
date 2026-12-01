@@ -4,6 +4,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { env } from '@/config/env';
 import { getClientIpForwardHeaders } from '@/shared/infrastructure/http/client-ip-forward-headers';
+import { queryApiServiceHeaders } from '@/shared/infrastructure/http/query-api-service-headers.server';
 import { safeFetch } from '@/shared/infrastructure/http/safe-fetch.server';
 
 const HTTP_BAD_GATEWAY = 502;
@@ -22,6 +23,7 @@ export async function proxyDiscoverViewerLocation(request: NextRequest): Promise
     headers: {
       Accept: 'application/json',
       ...getClientIpForwardHeaders(request.headers),
+      ...queryApiServiceHeaders(),
     },
     cache: 'no-store',
     signal: AbortSignal.timeout(VIEWER_LOCATION_UPSTREAM_TIMEOUT_MS),

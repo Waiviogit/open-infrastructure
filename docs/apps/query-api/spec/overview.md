@@ -91,6 +91,7 @@ The **query-api** application is the **read path**: it serves HTTP endpoints tha
 | [Instacart recipe link](instacart-recipe-link.md) | `GET …/objects/:id/instacart-link` — recipe-only Instacart URL (storefront or IDP) |
 | [OpenAI client](openai.md) | Optional `OpenAiJsonClient` for JSON-schema completions |
 | [System alerts ingest](system-alerts-ingest.md) | Internal `POST /query/v1/internal/system-alerts`: relays web server errors to the ops Telegram bot |
+| [Rate limiting](../../../spec/rate-limiting.md) | Global guard: per-account (API key / access token) or per-IP limits, `GET /query/v1/rate-limit/me` |
 | [GeoIP lookups](geoip.md) | GeoLite2-City in-process country / lat-lon; `trust proxy` + client IP |
 | [OBL reads](obl.md) | Offer search, mutual ledger, balance, USD→WAIV conversion, offer drafts |
 

@@ -28,6 +28,41 @@ describe('validateQueryApi geoip env', () => {
   });
 });
 
+describe('validateQueryApi rate limit env', () => {
+  const internalKey = 'k'.repeat(40);
+
+  it('defaults to off with the default tier limits', () => {
+    const env = parse();
+    expect(env.RATE_LIMIT_MODE).toBe('off');
+    expect(env.INTERNAL_API_KEY).toBeUndefined();
+    expect(env.RATE_LIMIT_ANON_PER_MINUTE).toBe(60);
+    expect(env.RATE_LIMIT_STANDARD_PER_DAY).toBe(50_000);
+  });
+
+  it('requires INTERNAL_API_KEY in enforce mode', () => {
+    expect(() => parse({ RATE_LIMIT_MODE: 'enforce' })).toThrow(/INTERNAL_API_KEY/);
+    expect(parse({ RATE_LIMIT_MODE: 'enforce', INTERNAL_API_KEY: internalKey }).RATE_LIMIT_MODE).toBe(
+      'enforce',
+    );
+  });
+
+  it('allows observe mode without INTERNAL_API_KEY', () => {
+    expect(parse({ RATE_LIMIT_MODE: 'observe' }).RATE_LIMIT_MODE).toBe('observe');
+  });
+
+  it('rejects a short INTERNAL_API_KEY and an unknown mode', () => {
+    expect(() => parse({ INTERNAL_API_KEY: 'short' })).toThrow(/Config validation error/);
+    expect(() => parse({ RATE_LIMIT_MODE: 'strict' })).toThrow(/Config validation error/);
+  });
+
+  it('treats a blank INTERNAL_API_KEY as unset and coerces limits', () => {
+    const env = parse({ INTERNAL_API_KEY: '  ', RATE_LIMIT_ANON_PER_MINUTE: '5' });
+    expect(env.INTERNAL_API_KEY).toBeUndefined();
+    expect(env.RATE_LIMIT_ANON_PER_MINUTE).toBe(5);
+    expect(() => parse({ RATE_LIMIT_ANON_PER_MINUTE: '0' })).toThrow(/Config validation error/);
+  });
+});
+
 describe('validateQueryApi instacart and openai env', () => {
   it('accepts empty Instacart and OpenAI keys and defaults host and model', () => {
     const env = parse();

@@ -3,6 +3,7 @@ import 'server-only';
 import { type NextRequest, NextResponse } from 'next/server';
 
 import { env } from '@/config/env';
+import { queryApiServiceHeaders } from '@/shared/infrastructure/http/query-api-service-headers.server';
 
 /** Repeated params forwarded as-is (trimmed, empty values dropped). */
 const REPEATED_PARAMS = ['tags', 'category_path'] as const;
@@ -42,7 +43,7 @@ export async function proxyDiscoverTypeQuery(
 
   const upstream = await fetch(url.toString(), {
     method: 'GET',
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', ...queryApiServiceHeaders() },
     cache: 'no-store',
   });
 

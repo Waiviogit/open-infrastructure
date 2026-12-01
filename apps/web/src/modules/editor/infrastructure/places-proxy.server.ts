@@ -7,6 +7,7 @@ import { isPostEditorGooglePlacesEnabled } from '@/config/post-editor-defaults';
 import { getRequestLocale } from '@/i18n/runtime/get-request-locale';
 import { createCookieAuthContextProvider } from '@/shared/infrastructure/auth/cookie-auth-context-provider';
 import { getClientIpForwardHeaders } from '@/shared/infrastructure/http/client-ip-forward-headers';
+import { queryApiServiceHeaders } from '@/shared/infrastructure/http/query-api-service-headers.server';
 import { safeFetch } from '@/shared/infrastructure/http/safe-fetch.server';
 
 const HTTP_UNAUTHORIZED = 401;
@@ -49,6 +50,7 @@ export async function proxyPlacesRequest(
       'Accept-Language': locale,
       'X-Locale': locale,
       ...getClientIpForwardHeaders(request.headers),
+      ...queryApiServiceHeaders(),
     },
     cache: 'no-store',
   });

@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
 import { env } from '@/config/env';
+import { queryApiServiceHeaders } from '@/shared/infrastructure/http/query-api-service-headers.server';
 
 export async function GET(
   request: NextRequest,
@@ -25,7 +26,7 @@ export async function GET(
 
   const upstream = await fetch(url.toString(), {
     method: 'GET',
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', ...queryApiServiceHeaders() },
     cache: 'no-store',
   });
 

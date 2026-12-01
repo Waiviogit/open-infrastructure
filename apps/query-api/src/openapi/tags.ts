@@ -19,6 +19,7 @@ export const queryApiOpenApiTags = {
   waiv: 'WAIV',
   obl: 'OBL',
   oblOfferDrafts: 'OBL offer drafts',
+  rateLimit: 'Rate limit',
 } as const;
 
 export const queryApiOpenApiTagDefinitions = [
@@ -98,5 +99,9 @@ export const queryApiOpenApiTagDefinitions = [
   {
     name: queryApiOpenApiTags.oblOfferDrafts,
     description: 'JWT-authenticated OBL offer draft CRUD.',
+  },
+  {
+    name: queryApiOpenApiTags.rateLimit,
+    description: 'Request limits and usage of the signed-in account.',
   },
 ] as const;

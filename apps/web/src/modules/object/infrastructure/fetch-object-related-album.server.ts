@@ -5,6 +5,7 @@ import {
   QUERY_API_LIVE_INIT,
   queryApiFetch,
 } from '@/modules/user-profile/infrastructure/clients/query-api.client';
+import { queryApiServiceHeaders } from '@/shared/infrastructure/http/query-api-service-headers.server';
 
 import {
   relatedAlbumListResponseSchema,
@@ -48,7 +49,7 @@ async function fetchRelatedAlbumLiveJson(path: string): Promise<unknown | null> 
   const base = env.QUERY_API_URL.replace(/\/$/, '');
   const url = `${base}${path.startsWith('/') ? '' : '/'}${path}`;
   try {
-    const res = await fetch(url, QUERY_API_LIVE_INIT);
+    const res = await fetch(url, { ...QUERY_API_LIVE_INIT, headers: queryApiServiceHeaders() });
     if (res.status === 404 || !res.ok) {
       return null;
     }

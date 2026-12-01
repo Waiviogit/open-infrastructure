@@ -1,6 +1,19 @@
 import { z } from 'zod';
 import { HIVE_ENGINE_HISTORY_NODES, HIVE_ENGINE_NODES } from '@opden-data-layer/clients';
 
+import {
+  DEFAULT_ANON_PER_DAY,
+  DEFAULT_ANON_PER_MINUTE,
+  DEFAULT_STANDARD_PER_DAY,
+  DEFAULT_STANDARD_PER_MINUTE,
+  INTERNAL_API_KEY_MIN_LENGTH,
+  RATE_LIMIT_MODES,
+} from '../constants/rate-limit.constants';
+
+function positiveInt(fallback: number) {
+  return z.coerce.number().int().positive().optional().default(fallback);
+}
+
 const DEFAULT_HIVE_ENGINE_NODES = [...HIVE_ENGINE_NODES];
 const DEFAULT_HIVE_ENGINE_HISTORY_NODES = [...HIVE_ENGINE_HISTORY_NODES];
 
@@ -122,6 +135,29 @@ export const queryApiConfigSchema = z.object({
     .string()
     .optional()
     .transform((s) => (s?.trim() ? s.trim() : undefined)),
+  /** `off` (default): no counting. `observe`: count and log, never block. `enforce`: 429 over the limit. */
+  RATE_LIMIT_MODE: z.enum(RATE_LIMIT_MODES).optional().default('off'),
+  /**
+   * Shared with apps/web: sent as `X-API-Key`, never rate limited. Required for `enforce`,
+   * otherwise the site itself would hit the anonymous limit.
+   */
+  INTERNAL_API_KEY: z
+    .string()
+    .optional()
+    .transform((s) => (s?.trim() ? s.trim() : undefined))
+    .pipe(z.string().min(INTERNAL_API_KEY_MIN_LENGTH).optional()),
+  RATE_LIMIT_STANDARD_PER_MINUTE: positiveInt(DEFAULT_STANDARD_PER_MINUTE),
+  RATE_LIMIT_STANDARD_PER_DAY: positiveInt(DEFAULT_STANDARD_PER_DAY),
+  RATE_LIMIT_ANON_PER_MINUTE: positiveInt(DEFAULT_ANON_PER_MINUTE),
+  RATE_LIMIT_ANON_PER_DAY: positiveInt(DEFAULT_ANON_PER_DAY),
+}).superRefine((env, ctx) => {
+  if (env.RATE_LIMIT_MODE === 'enforce' && !env.INTERNAL_API_KEY) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['INTERNAL_API_KEY'],
+      message: 'INTERNAL_API_KEY is required when RATE_LIMIT_MODE=enforce',
+    });
+  }
 });
 
 export type QueryApiConfig = z.infer<typeof queryApiConfigSchema>;

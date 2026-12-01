@@ -106,5 +106,19 @@ export default () => {
     systemAlerts: {
       ingestToken: env.SYSTEM_ALERTS_INGEST_TOKEN,
     },
+    rateLimit: {
+      mode: env.RATE_LIMIT_MODE,
+      internalApiKey: env.INTERNAL_API_KEY,
+      tiers: {
+        standard: {
+          perMinute: env.RATE_LIMIT_STANDARD_PER_MINUTE,
+          perDay: env.RATE_LIMIT_STANDARD_PER_DAY,
+        },
+        anon: {
+          perMinute: env.RATE_LIMIT_ANON_PER_MINUTE,
+          perDay: env.RATE_LIMIT_ANON_PER_DAY,
+        },
+      },
+    },
   };
 };

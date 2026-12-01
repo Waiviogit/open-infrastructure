@@ -11,4 +11,9 @@ export const sharedRedisKey = {
    */
   queryApiHiveAccount: (accountName: string) =>
     buildRedisKey('query-api', 'cache', 'hive', 'account', accountName.trim().toLowerCase()),
+  /**
+   * query-api cache of an API key lookup: written by query-api on first use, deleted by
+   * auth-api when the owner revokes the key, so revocation applies at once.
+   */
+  queryApiApiKey: (keyId: string) => buildRedisKey('query-api', 'cache', 'api-key', keyId),
 } as const;

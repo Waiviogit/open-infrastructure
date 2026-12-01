@@ -20,6 +20,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
           '/drafts',
           '/settings',
           '/edit-profile',
+          '/api-keys',
           '/notifications',
         ],
       },

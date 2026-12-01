@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
 import { env } from '@/config/env';
+import { queryApiServiceHeaders } from '@/shared/infrastructure/http/query-api-service-headers.server';
 import { safeFetch } from '@/shared/infrastructure/http/safe-fetch.server';
 
 /** BFF for the profile Favorites filters rail: types of the user's Favorites scope. */
@@ -19,7 +20,7 @@ export async function GET(
 
   const upstream = await safeFetch(url, {
     method: 'GET',
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', ...queryApiServiceHeaders() },
     cache: 'no-store',
   });
   if (!upstream.ok) {

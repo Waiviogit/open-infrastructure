@@ -1,6 +1,11 @@
 import { isToolsHubPath, resolveToolsNavId } from './tools-paths';
 
 describe('tools-paths', () => {
+  it('maps /api-keys into the tools hub and its own nav item', () => {
+    expect(isToolsHubPath('/api-keys')).toBe(true);
+    expect(resolveToolsNavId('/api-keys')).toBe('api-keys');
+  });
+
   describe('isToolsHubPath', () => {
     it('matches tools hub routes', () => {
       expect(isToolsHubPath('/tools')).toBe(true);

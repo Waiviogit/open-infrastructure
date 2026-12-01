@@ -111,6 +111,7 @@ Details: [architecture overview](../architecture/overview.md).
 | Doc | Description |
 |-----|-------------|
 | [ADR: PostgreSQL over MongoDB](../architecture/adr/postgres-over-mongo.md) | Why PostgreSQL was chosen over MongoDB |
+| [ADR: In-process rate limiting](../architecture/adr/in-process-rate-limiting.md) | Guard in query-api instead of a gateway; auth-api issues API keys; counters fail open |
 
 ### Social, platform, validation
 
@@ -119,6 +120,7 @@ Details: [architecture overview](../architecture/overview.md).
 | [social-account-ingestion.md](social-account-ingestion.md) | Follow/mute/reblog ingestion; `accounts_current` |
 | [hive-account-authority.md](hive-account-authority.md) | Hive `account_auths` delegation, nested recursion (depth 2), owner→active |
 | [monetization.md](monetization.md) | Plan tiers, entitlement mapping, gateway enforcement |
+| [rate-limiting.md](rate-limiting.md) | query-api request limits per account (API key / access token) or IP; tiers, headers, codes, modes |
 | [acceptance-tests.md](acceptance-tests.md) | Acceptance criteria and non-functional targets |
 | [resolved-view-waivio-legacy.md](resolved-view-waivio-legacy.md) | Informative: legacy Waivio pipeline vs ODL resolution |
 | [system-alerts.md](system-alerts.md) | Operator alert contract, Redis stream, ops Telegram delivery (shared with open-data-layer-specialists) |

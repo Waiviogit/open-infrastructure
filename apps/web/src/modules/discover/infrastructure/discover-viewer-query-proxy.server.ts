@@ -6,6 +6,7 @@ import { env } from '@/config/env';
 import { getRequestLocale } from '@/i18n/runtime/get-request-locale';
 import { createCookieAuthContextProvider } from '@/shared/infrastructure/auth/cookie-auth-context-provider';
 import { getClientIpForwardHeaders } from '@/shared/infrastructure/http/client-ip-forward-headers';
+import { queryApiServiceHeaders } from '@/shared/infrastructure/http/query-api-service-headers.server';
 
 /**
  * BFF proxy for a Discover query-api route that returns object cards (`objects`, `sections`):
@@ -32,6 +33,7 @@ export async function proxyDiscoverViewerQuery(
     'Accept-Language': locale,
     'X-Locale': locale,
     ...getClientIpForwardHeaders(request.headers),
+    ...queryApiServiceHeaders(),
   };
   const viewer = user?.username?.trim();
   if (viewer) {

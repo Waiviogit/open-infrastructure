@@ -4,6 +4,11 @@ import type {
   Selectable,
   Updateable,
 } from 'kysely';
+import type {
+  ApiKey,
+  ApiKeysTable,
+  NewApiKey,
+} from '@opden-data-layer/odl-db-types';
 
 type JsonPrimitive = string | number | boolean | null;
 export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
@@ -49,7 +54,11 @@ export interface AuthDatabase {
   auth_challenges: AuthChallengesTable;
   auth_identities: AuthIdentitiesTable;
   refresh_sessions: RefreshSessionsTable;
+  /** Shared with query-api (read-only there), so the type lives in `odl-db-types`. */
+  api_keys: ApiKeysTable;
 }
+
+export type { ApiKey, NewApiKey };
 
 export type AuthChallenge = Selectable<AuthChallengesTable>;
 export type NewAuthChallenge = Insertable<AuthChallengesTable>;

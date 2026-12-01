@@ -42,6 +42,7 @@ src/
 | `session/` | Issue tokens, refresh sessions, logout / revoke |
 | `callback/` | HiveSigner OAuth code exchange |
 | `token/` | JWT signing + verification (`TokenModule` + `TokenService`) |
+| `api-keys/` | Issue, list, revoke the account's API keys (`ApiKeysService`) — [spec](../../docs/apps/auth-api/spec/api-keys.md) |
 | `providers/` | Hive chain client (e.g. posting public key lookup) |
 
 ## Request flow
@@ -67,10 +68,12 @@ Add new behavior with **new classes** or small modules — do not grow orchestra
 
 ## Database
 
-- Inject **`KYSELY_AUTH`** (not `KYSELY` used in other apps). Tables: `auth_challenges`, `auth_identities`, `refresh_sessions` (see `database/types.ts`).
-- **Redis** may appear in env validation; **this app persists auth state in Postgres only** — do not assume Redis is wired unless you add explicit usage.
+- Inject **`KYSELY_AUTH`** (not `KYSELY` used in other apps). Tables: `auth_challenges`, `auth_identities`, `refresh_sessions`, `api_keys` (see `database/types.ts`; `api_keys` is typed in `@opden-data-layer/odl-db-types` because query-api reads it too).
+- Auth state is persisted in Postgres only. **Redis** is used for one thing: dropping query-api's cached API key lookup on revocation (`sharedRedisKey.queryApiApiKey`).
+- Repositories that take part in a transaction follow the root `executor(trx?)` pattern (`api-keys.repository.ts`).
 
 ## HTTP surface
 
-- There are **no Nest guards** on routes today — security is enforced inside services (challenge validation, JWT verification on refresh/logout, etc.).
+- Login routes (`AuthController`) have **no Nest guards** — security is enforced inside services (challenge validation, JWT verification on refresh/logout, etc.).
+- `ApiKeysController` (`/auth/v1/api-keys`) is the one guarded controller: `JwtAccessGuard` from `@opden-data-layer/clients`, with `JwtService` from `TokenModule` (same secret, no second JWT registration).
 - If you add a guard or public route, document it explicitly and keep auth checks in one place.

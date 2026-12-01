@@ -27,6 +27,11 @@ const NAV_ITEMS: { id: ToolsNavId; href: string; labelKey: MessageKey }[] = [
     labelKey: 'drafts',
   },
   {
+    id: 'api-keys',
+    href: '/api-keys',
+    labelKey: 'api_keys',
+  },
+  {
     id: 'settings',
     href: '/settings',
     labelKey: 'settings',

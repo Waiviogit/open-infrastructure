@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { env } from '@/config/env';
 import { getRequestLocale } from '@/i18n/runtime/get-request-locale';
 import { createCookieAuthContextProvider } from '@/shared/infrastructure/auth/cookie-auth-context-provider';
+import { queryApiServiceHeaders } from '@/shared/infrastructure/http/query-api-service-headers.server';
 
 export async function GET(request: NextRequest) {
   const base = env.QUERY_API_URL.replace(/\/$/, '');
@@ -18,6 +19,7 @@ export async function GET(request: NextRequest) {
 
   const headers: Record<string, string> = {
     Accept: 'application/json',
+    ...queryApiServiceHeaders(),
   };
   const viewer = user?.username?.trim();
   if (viewer) {

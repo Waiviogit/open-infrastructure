@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 
 import { env } from '@/config/env';
 import { AUTH_ACCESS_COOKIE } from '@/shared/infrastructure/auth/session-cookie';
+import { queryApiServiceHeaders } from '@/shared/infrastructure/http/query-api-service-headers.server';
 
 export type EditorDraftLoadResult = {
   draftId: string;
@@ -37,7 +38,7 @@ export async function fetchUserPostDraftForEditor(
   const url = `${base}/query/v1/users/${encodeURIComponent(author)}/drafts?${q}`;
   try {
     const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${token}`, ...queryApiServiceHeaders() },
       cache: 'no-store',
     });
     if (!res.ok) {

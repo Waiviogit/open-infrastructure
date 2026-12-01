@@ -2,6 +2,7 @@ import 'server-only';
 
 import { env } from '@/config/env';
 
+import { queryApiServiceHeaders } from '../http/query-api-service-headers.server';
 import { safeFetch } from '../http/safe-fetch.server';
 
 /** One relay per route + error class per window; query-api throttles across instances. */
@@ -76,7 +77,11 @@ export async function reportRequestError(input: WebRequestErrorInput): Promise<v
   }
   const result = await safeFetch(`${env.QUERY_API_URL}${INGEST_PATH}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', [TOKEN_HEADER]: token },
+    headers: {
+      'Content-Type': 'application/json',
+      [TOKEN_HEADER]: token,
+      ...queryApiServiceHeaders(),
+    },
     body: JSON.stringify({
       title: `Web ${input.routeType} error ${routePath}`,
       method: input.method,

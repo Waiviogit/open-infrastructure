@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { env } from '@/config/env';
 import { createCookieAuthContextProvider } from '@/shared/infrastructure/auth/cookie-auth-context-provider';
+import { queryApiServiceHeaders } from '@/shared/infrastructure/http/query-api-service-headers.server';
 
 type ValidateMembersBody = {
   accounts?: string[];
@@ -32,6 +33,7 @@ export async function POST(request: NextRequest) {
       Accept: 'application/json',
       'Content-Type': 'application/json',
       'X-Viewer': viewer,
+      ...queryApiServiceHeaders(),
     },
     body: JSON.stringify({ accounts }),
     cache: 'no-store',

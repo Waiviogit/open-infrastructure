@@ -63,6 +63,18 @@ export const redisKey = {
     buildRedisKey(APP, 'cache', 'places', 'search', languageCode, biasSegment, queryHash),
   placeDetails: (placeId: string, languageCode: string) =>
     buildRedisKey(APP, 'cache', 'places', 'details', languageCode, placeId),
+  /**
+   * Fixed-window request counter (docs/spec/rate-limiting.md). `subjectKind` is `acct` or `ip`;
+   * `subjectId` is the account name or a sha256 of the IP / IPv6 /64 prefix.
+   */
+  rateLimitCounter: (
+    subjectKind: string,
+    subjectId: string,
+    window: 'm' | 'd',
+    bucket: number,
+  ) => buildRedisKey(APP, 'cache', 'rate', subjectKind, subjectId, window, bucket),
+  /** API key lookup; auth-api deletes it on revocation. */
+  apiKey: (keyId: string) => sharedRedisKey.queryApiApiKey(keyId),
   /** Fixed-window counter per client per minute; `clientHash` is a sha256 of the IP (IPv6 has colons). */
   placesRateLimit: (clientHash: string, minuteBucket: number) =>
     buildRedisKey(APP, 'cache', 'places', 'rate', clientHash, minuteBucket),

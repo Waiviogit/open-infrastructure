@@ -6,6 +6,7 @@ import {
   QUERY_API_LIVE_INIT,
 } from '@/modules/user-profile/infrastructure/clients/query-api.client';
 import { getBearerAccessToken } from '@/shared/infrastructure/auth/get-bearer-access-token.server';
+import { queryApiServiceHeaders } from '@/shared/infrastructure/http/query-api-service-headers.server';
 
 import type {
   WaivGeneratedReportCreateRequest,
@@ -118,6 +119,7 @@ export async function deleteWaivGeneratedReport(
       method: 'DELETE',
       headers: {
         Authorization: `Bearer ${token}`,
+        ...queryApiServiceHeaders(),
       },
       ...QUERY_API_LIVE_INIT,
     });

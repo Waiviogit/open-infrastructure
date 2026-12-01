@@ -111,6 +111,14 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v?.trim() ? v.trim() : undefined)),
+  /**
+   * Shared with query-api: sent as `X-API-Key` on every server-side query-api request so the
+   * site is never rate limited. Server-only; unset = requests count as anonymous.
+   */
+  INTERNAL_API_KEY: z
+    .string()
+    .optional()
+    .transform((v) => (v?.trim() ? v.trim() : undefined)),
 });
 
 const parsed = envSchema.parse(process.env);

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ApiKeysRepository } from './api-keys.repository';
 import { ObjectsCoreRepository } from './objects-core.repository';
 import { ObjectUpdatesRepository } from './object-updates.repository';
 import { ValidityVotesRepository } from './validity-votes.repository';
@@ -102,6 +103,7 @@ import { HubFeedPresenceRepository } from './hub-feed-presence.repository';
     HubUpdatesFeedRepository,
     HubFeedFilterCountsRepository,
     HubFeedPresenceRepository,
+    ApiKeysRepository,
   ],
   exports: [
     ObjectsCoreRepository,
@@ -154,6 +156,7 @@ import { HubFeedPresenceRepository } from './hub-feed-presence.repository';
     HubUpdatesFeedRepository,
     HubFeedFilterCountsRepository,
     HubFeedPresenceRepository,
+    ApiKeysRepository,
   ],
 })
 export class RepositoriesModule {}

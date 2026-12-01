@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { env } from '@/config/env';
 import { getRequestLocale } from '@/i18n/runtime/get-request-locale';
 import { createCookieAuthContextProvider } from '@/shared/infrastructure/auth/cookie-auth-context-provider';
+import { queryApiServiceHeaders } from '@/shared/infrastructure/http/query-api-service-headers.server';
 
 /**
  * BFF: predictive search — proxies to query-api with session viewer and request locale.
@@ -35,6 +36,7 @@ export async function GET(request: NextRequest) {
     Accept: 'application/json',
     'Accept-Language': locale,
     'X-Locale': locale,
+    ...queryApiServiceHeaders(),
   };
 
   const viewer = user?.username?.trim();

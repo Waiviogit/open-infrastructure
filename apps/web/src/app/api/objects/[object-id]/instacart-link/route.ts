@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { env } from '@/config/env';
 import { getRequestLocale } from '@/i18n/runtime/get-request-locale';
 import { getClientIpForwardHeaders } from '@/shared/infrastructure/http/client-ip-forward-headers';
+import { queryApiServiceHeaders } from '@/shared/infrastructure/http/query-api-service-headers.server';
 
 export async function GET(
   request: NextRequest,
@@ -24,6 +25,7 @@ export async function GET(
     'Accept-Language': locale,
     'X-Locale': locale,
     ...getClientIpForwardHeaders(request.headers),
+    ...queryApiServiceHeaders(),
   };
 
   const upstream = await fetch(url.toString(), {

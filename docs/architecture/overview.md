@@ -78,6 +78,8 @@ For user profile projection, indexer currently stores only:
 
 ## 5) API Gateway/Rate-Limit Service responsibilities
 
+> **Current implementation:** no separate gateway yet. query-api enforces limits with a global guard and auth-api issues account API keys — [ADR: in-process rate limiting](adr/in-process-rate-limiting.md), [rate-limiting.md](../spec/rate-limiting.md).
+
 - Validate access tokens issued/managed by Dashboard/Admin/Billing Service.
 - Enforce per-plan rate limits and quotas.
 - Record request usage statistics for billing/analytics.

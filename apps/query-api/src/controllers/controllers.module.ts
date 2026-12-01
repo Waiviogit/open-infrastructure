@@ -47,6 +47,8 @@ import { HubFeedController } from './hub-feed.controller';
 import { HubFeedFiltersController } from './hub-feed-filters.controller';
 import { SystemAlertsIngestModule } from '../domain/system-alerts-ingest';
 import { SystemAlertsController } from './system-alerts.controller';
+import { RateLimitModule } from '../rate-limit';
+import { RateLimitController } from './rate-limit.controller';
 
 @Module({
   imports: [
@@ -73,6 +75,7 @@ import { SystemAlertsController } from './system-alerts.controller';
     // ActivityNotesModule,
     HubFeedModule,
     SystemAlertsIngestModule,
+    RateLimitModule,
   ],
   controllers: [
     ObjectsController,
@@ -98,6 +101,7 @@ import { SystemAlertsController } from './system-alerts.controller';
     ChannelsController,
     PlacesController,
     SystemAlertsController,
+    RateLimitController,
     // ActivityMessageNotesController,
   ],
 })

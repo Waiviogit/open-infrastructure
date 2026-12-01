@@ -33,6 +33,13 @@ async function bootstrap() {
       'X-Locale',
       'X-Governance-Object-Id',
       'X-Viewer',
+      'X-API-Key',
+    ],
+    exposedHeaders: [
+      'RateLimit-Limit',
+      'RateLimit-Remaining',
+      'RateLimit-Reset',
+      'Retry-After',
     ],
   });
   setupSwagger(app);

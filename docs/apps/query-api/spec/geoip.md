@@ -74,7 +74,7 @@ flowchart LR
 - **Discover map camera:** `GET /query/v1/discover/viewer-location` (`GetViewerLocationEndpoint`) returns the lookup for the initial map view; web BFF `GET /api/discover/viewer-location` forwards XFF the same way. See [discover.md](discover.md#viewer-location--get-discoverviewer-location).
 - **Affiliate:** `CountryResolverService` uses this IP unless `?country=` / MCP `country` is a valid `VALID_AFFILIATE_GEO` token. See [affiliate-links.md](affiliate-links.md).
 
-Prod nginx publishes `/query/mcp` only. A self-hosted `/query/` location uses the same hop rule.
+Prod nginx publishes `/query/mcp` and `/query/v1/` (except `/query/v1/internal/`); both use the same hop rule. The anonymous rate limit counts this IP ([rate limiting](../../../spec/rate-limiting.md)), so `TRUST_PROXY` must match the proxy chain.
 
 ## Lookup mapping
 

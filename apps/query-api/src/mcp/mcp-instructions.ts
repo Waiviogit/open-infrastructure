@@ -10,6 +10,8 @@ First visit:
 2. Read odl-query://catalog/tools for the full tool list
 3. Pick a tool from the decision table below
 
+Rate limits: without an API key requests are limited per IP. An account API key (created at /api-keys on the site) raises the limit; it is an HTTP header of the MCP connection, not a tool argument: X-API-Key: opin_sk_… (or Authorization: Bearer opin_sk_…). Over the limit the HTTP request fails with 429 and Retry-After.
+
 Context params (replace HTTP headers):
 - locale (default en-US) — content projection
 - viewer — Hive account for personalized feeds/votes

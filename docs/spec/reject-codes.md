@@ -101,5 +101,13 @@ Query service MUST return stable machine-readable codes for governance resolutio
 | `PLAN_ENTITLEMENT_REQUIRED` | Requested governance capability is not available in current subscription plan. |
 | `GLOBAL_POLICY_VIOLATION` | Request attempts to bypass or conflict with mandatory global policy. |
 | `MASK_EVALUATION_TIMEOUT` | Query mask computation exceeded configured timeout budget. |
-| `RATE_LIMIT_EXCEEDED` | Request exceeded configured rate limit. |
-| `QUOTA_EXCEEDED` | Request exceeded subscription quota allocation. |
+| `RATE_LIMIT_EXCEEDED` | Request exceeded the per-minute limit of its tier (HTTP 429, `Retry-After`). See [rate-limiting.md](rate-limiting.md). |
+| `QUOTA_EXCEEDED` | Request exceeded the per-day quota of its tier (HTTP 429, `Retry-After`). |
+| `API_KEY_INVALID` | `X-API-Key` / bearer API key is malformed, unknown or revoked (HTTP 401). |
+
+auth-api API key management ([api-keys.md](../apps/auth-api/spec/api-keys.md)):
+
+| Code | When |
+|------|------|
+| `API_KEYS_LIMIT_REACHED` | The account already has the maximum number of active keys (HTTP 409). |
+| `API_KEY_NOT_FOUND` | Key is unknown, belongs to another account or is already revoked (HTTP 404). |

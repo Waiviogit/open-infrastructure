@@ -35,6 +35,8 @@ Replaces HTTP headers on tools that use `withMcpLocaleContext`:
 | `viewer` | `X-Viewer` |
 | `governance_object_id` | `X-Governance-Object-Id` |
 
+An API key is **not** a tool argument either: it is a header of the HTTP connection (`X-API-Key`, or `Authorization: Bearer opin_sk_…`) and raises the per-IP limit to the account's ([rate limiting](../../../spec/rate-limiting.md)). Over the limit, the HTTP request fails with 429 before MCP runs. `initialize` instructions and the GET guide explain this.
+
 Client IP is **not** a tool argument. `McpRequestContext.clientIp` is taken from the HTTP request (`resolveClientIp` after `trust proxy`). That address is the agent runtime, not a human browser. See [geoip.md](geoip.md). Optional `country` on object-list tools overrides GeoIP for [affiliate links](affiliate-links.md).
 
 ## MCP resources and prompts

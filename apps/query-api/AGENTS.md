@@ -57,7 +57,7 @@ src/
 - **Catalog:** `src/mcp/mcp-tool-catalog.ts` — single source of truth for tool metadata; add an entry before `registerTool`.
 - **Resources:** `register-query-mcp-resources.ts` — `odl-query://routing`, `odl-query://catalog/tools`, prompt `first_visit`.
 - Every new HTTP controller **must** be mirrored as MCP tools in `src/mcp/tools/<resource>.tools.ts` and registered via `register-all-tools.ts`.
-- **Exception:** `UserPostDraftsController` and `ActivityMessageNotesController` (JWT-authenticated, owner-private data) — do **not** expose via MCP.
+- **Exception:** `UserPostDraftsController`, `ActivityMessageNotesController` and `RateLimitController` (JWT-authenticated, owner-private data) — do **not** expose via MCP.
 - MCP tools must **not** contain business logic — delegate to the same `*Endpoint.execute()` methods used by HTTP controllers.
 - Register context params as optional tool arguments where HTTP routes use headers:
   - `locale` (default `en-US`) — replaces `Accept-Language` / `X-Locale`
@@ -67,6 +67,15 @@ src/
 - Use `catalogDescription(name)` for tool `description` strings.
 - MCP is not REST — do **not** add OpenAPI fragments for `/query/mcp`.
 - Spec: `docs/apps/query-api/spec/mcp.md`; routing skill: `query-api-mcp-routing` (`npx skills add https://github.com/Waiviogit/skills`).
+
+## Rate limiting
+
+A global `RateLimitGuard` (`src/rate-limit/`, `APP_GUARD`) counts every request per account (API key or access JWT) or per IP. Spec: [`docs/spec/rate-limiting.md`](../../docs/spec/rate-limiting.md).
+
+- Do not add per-route limiters for general traffic; tune tiers in `constants/rate-limit.constants.ts` / env. The Google Places budget is a separate, cost-driven limiter.
+- Internal endpoints with their own token use `@SkipRateLimit()`.
+- `api_keys` is read-only here (`ApiKeysRepository.findActiveByKeyId`); auth-api issues and revokes keys. Parse and compare keys only with the `@opden-data-layer/clients` api-key helpers.
+- A paid tier goes into `AccountTierResolver`, not into tokens or the guard.
 
 ## Account avatars
 

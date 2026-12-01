@@ -14,11 +14,13 @@ import {
   type WebErrorReport,
 } from '../domain/system-alerts-ingest';
 import { ZodBodyPipe } from '../pipes';
+import { SkipRateLimit } from '../rate-limit';
 
 export const SYSTEM_ALERTS_TOKEN_HEADER = 'x-system-alerts-token';
 
-/** Internal: the web server relays its server errors here (it has no Redis). */
+/** Internal: the web server relays its server errors here (it has no Redis). Own token, no rate limit. */
 @Controller({ path: 'internal/system-alerts', version: '1' })
+@SkipRateLimit()
 export class SystemAlertsController {
   constructor(private readonly ingest: SystemAlertsIngestService) {}
 

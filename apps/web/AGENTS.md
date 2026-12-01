@@ -296,6 +296,8 @@ Measure navigations with the `verify` skill: `nav-instant-trace.cjs` (click → 
 ## API routes (`app/api/`)
 
 - BFF / auth plumbing only — **delegate** to `src/shared/infrastructure/auth/` (and related helpers). No business rules in route handlers.
+- Every server-side request to query-api sends **`queryApiServiceHeaders()`** (internal key, never rate limited); `queryApiFetch*` and `queryApiAuthedFetch` already do. A file that builds `env.QUERY_API_URL` URLs itself must add it — `query-api-service-headers.guard.spec.ts` fails otherwise. Spec: [`rate-limiting.md`](../../docs/spec/rate-limiting.md).
+- Calls to auth-api with the user's token go through **`authApiAuthedFetch`** (`shared/infrastructure/http/`).
 
 ## SEO and metadata
 

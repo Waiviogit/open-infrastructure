@@ -16,6 +16,8 @@ related:
 
 All MCP servers use Streamable HTTP, stateless, no auth. JSON-RPC goes in with `POST`; every request needs `Content-Type: application/json` and `Accept: application/json, text/event-stream`.
 
+query-api MCP is rate limited per IP; an account API key (created at `/api-keys` on the site) raises the limit. It is a header of the HTTP connection: `X-API-Key: opin_sk_…`, or `Authorization: Bearer opin_sk_…` for clients that only accept a bearer token. Example: `claude mcp add --transport http odl-query https://<site>/query/mcp --header "X-API-Key: opin_sk_…"`. See [rate limiting](../spec/rate-limiting.md).
+
 | Server | Public URL | Local URL | Answers GET |
 |--------|------------|-----------|-------------|
 | knowledge-api (docs, specs, skills) | `https://<site>/mcp` | `http://localhost:7400/mcp` | app |

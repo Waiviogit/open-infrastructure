@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { RepositoriesModule } from '../repositories/repositories.module';
+import { ApiKeysService } from './api-keys/api-keys.service';
 import { HivesignerCallbackService } from './callback/hivesigner-callback.service';
 import { CreateChallengeService } from './challenge/create-challenge.service';
 import { HiveNodeService } from './providers/hive-node.service';
@@ -25,8 +26,10 @@ import { VerifyKeychainService } from './verify/verify-keychain.service';
     IssueSessionService,
     RefreshSessionService,
     LogoutService,
+    ApiKeysService,
   ],
   exports: [
+    ApiKeysService,
     CreateChallengeService,
     VerifyKeychainService,
     VerifyHiveAuthService,

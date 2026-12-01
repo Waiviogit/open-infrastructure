@@ -5,6 +5,7 @@ import { headers } from 'next/headers';
 
 import { env } from '@/config/env';
 import { getClientIpForwardHeaders } from '@/shared/infrastructure/http/client-ip-forward-headers';
+import { queryApiServiceHeaders } from '@/shared/infrastructure/http/query-api-service-headers.server';
 
 import {
   executeQueryApiRequest,
@@ -37,6 +38,11 @@ export type QueryApiFetchOptions = RequestInit & {
   next?: { revalidate?: number | false };
 };
 
+/** Adds the internal service key at fetch time, so the secret never becomes part of a cache key. */
+function withServiceHeaders<R extends { headers: Record<string, string> }>(request: R): R {
+  return { ...request, headers: { ...request.headers, ...queryApiServiceHeaders() } };
+}
+
 /**
  * Cached query-api read. Viewer, locale and body travel in `request`, so they are part of the
  * cache key exactly as they were for the fetch Data Cache. Failures are cached only for a moment.
@@ -51,7 +57,7 @@ async function cachedQueryApiRequest<T>(
   if (tags.length > 0) {
     cacheTag(...tags);
   }
-  const outcome = await executeQueryApiRequest<T>(request, label);
+  const outcome = await executeQueryApiRequest<T>(withServiceHeaders(request), label);
   if (outcome.ok) {
     cacheLife({
       stale: 30,
@@ -76,7 +82,7 @@ async function requestQueryApi<T>(
 
   if (cache === 'no-store' || next?.revalidate === 0 || !isCacheableBody(body)) {
     return executeQueryApiRequest<T>(
-      { url, method: requestMethod, headers: requestHeaders, body },
+      withServiceHeaders({ url, method: requestMethod, headers: requestHeaders, body }),
       path,
     );
   }

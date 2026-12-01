@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { env } from '@/config/env';
+import { queryApiServiceHeaders } from '@/shared/infrastructure/http/query-api-service-headers.server';
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
   const base = env.QUERY_API_URL.replace(/\/$/, '');
   const res = await fetch(
     `${base}/query/v1/obl/convert/usd-to-waiv?amountUsd=${encodeURIComponent(amountUsd)}`,
-    { cache: 'no-store' },
+    { cache: 'no-store', headers: queryApiServiceHeaders() },
   );
   const body = await res.text();
   return new NextResponse(body, {

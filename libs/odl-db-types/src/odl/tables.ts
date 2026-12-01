@@ -106,6 +106,7 @@ export interface OdlDatabase {
   message_tombstones: MessageTombstonesTable;
   message_context_exclusions: MessageContextExclusionsTable;
   activity_message_notes: ActivityMessageNotesTable;
+  api_keys: ApiKeysTable;
   feed_activity_buckets: FeedActivityBucketsTable;
   feed_activity_presence: FeedActivityPresenceTable;
 }
@@ -1679,6 +1680,25 @@ export interface ActivityMessageNotesTable {
 export type ActivityMessageNote = Selectable<ActivityMessageNotesTable>;
 export type NewActivityMessageNote = Insertable<ActivityMessageNotesTable>;
 export type ActivityMessageNoteUpdate = Updateable<ActivityMessageNotesTable>;
+
+/**
+ * Per-account API keys: auth-api writes, query-api reads. `secret_hash` is the
+ * hex SHA-256 of the secret part; the full key is never stored. `secret_hint` is
+ * the secret's last characters, shown to the owner (`opin_sk_<key_id>…<hint>`).
+ */
+export interface ApiKeysTable {
+  key_id: string;
+  account: string;
+  secret_hash: string;
+  secret_hint: string;
+  label: string;
+  created_at: ColumnType<Date, Date | string | undefined, Date | string>;
+  revoked_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+}
+
+export type ApiKey = Selectable<ApiKeysTable>;
+export type NewApiKey = Insertable<ApiKeysTable>;
+export type ApiKeyUpdate = Updateable<ApiKeysTable>;
 
 /** Hub feed tab a `feed_activity_buckets` row counts items for. */
 export type FeedActivityBucketTab = 'posts' | 'threads' | 'activity' | 'updates';

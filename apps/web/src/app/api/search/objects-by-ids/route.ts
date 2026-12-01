@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { env } from '@/config/env';
 import { getRequestLocale } from '@/i18n/runtime/get-request-locale';
 import { createCookieAuthContextProvider } from '@/shared/infrastructure/auth/cookie-auth-context-provider';
+import { queryApiServiceHeaders } from '@/shared/infrastructure/http/query-api-service-headers.server';
 
 /**
  * BFF: batch object card display — proxies to query-api `POST /query/v1/search/objects-by-ids`.
@@ -33,6 +34,7 @@ export async function POST(request: NextRequest) {
     'Content-Type': 'application/json',
     'Accept-Language': locale,
     'X-Locale': locale,
+    ...queryApiServiceHeaders(),
   };
 
   const viewer = user?.username?.trim();

@@ -5,11 +5,12 @@ export function isToolsHubPath(pathname: string): boolean {
     pathname === '/drafts' ||
     pathname === '/settings' ||
     pathname === '/edit-profile' ||
+    pathname === '/api-keys' ||
     pathname.startsWith('/notifications/settings')
   );
 }
 
-export type ToolsNavId = 'edit-profile' | 'notifications' | 'drafts' | 'settings';
+export type ToolsNavId = 'edit-profile' | 'notifications' | 'drafts' | 'api-keys' | 'settings';
 
 export function resolveToolsNavId(pathname: string): ToolsNavId {
   if (
@@ -20,6 +21,9 @@ export function resolveToolsNavId(pathname: string): ToolsNavId {
   }
   if (pathname === '/drafts') {
     return 'drafts';
+  }
+  if (pathname === '/api-keys') {
+    return 'api-keys';
   }
   if (pathname === '/settings') {
     return 'settings';
