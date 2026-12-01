@@ -307,7 +307,7 @@ function DiscoverPageContent({
           />
         </div>
         {showMap || showFilters ? (
-          <aside className="relative z-0 hidden min-w-0 self-start lg:sticky lg:top-[calc(var(--shell-header-height)+var(--hub-section-nav-height,0px)+var(--spacing-card))] lg:block lg:max-h-[calc(100dvh-var(--shell-header-height)-var(--hub-section-nav-height,0px)-2*var(--spacing-card))] lg:overflow-y-auto">
+          <aside className="relative z-0 hidden min-w-0 self-start lg:sticky lg:top-[calc(var(--shell-header-height)+var(--hub-section-nav-height,0px)+var(--spacing-card))] lg:block lg:max-h-[calc(100dvh-var(--shell-header-height)-var(--hub-section-nav-height,0px)-2*var(--spacing-card))] lg:overflow-y-auto lg:overflow-x-hidden">
             {mapObjectType ? (
               <DiscoverMapRail
                 objectType={mapObjectType}

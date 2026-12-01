@@ -60,7 +60,7 @@ export function DiscoverFilterSections({
               onClick={() => onToggleCollapse(section.category)}
               aria-expanded={!collapsed}
             >
-              <span>{section.category}</span>
+              <span className="min-w-0 truncate">{section.category}</span>
               <ChevronDownIcon
                 size={12}
                 className={`shrink-0 text-fg-secondary transition-transform duration-150 ${
@@ -70,7 +70,7 @@ export function DiscoverFilterSections({
             </button>
             {!collapsed ? (
               <div
-                className={`${CATEGORY_LIST_MAX_HEIGHT} scrollbar-minimal overflow-y-auto pe-0.5`}
+                className={`${CATEGORY_LIST_MAX_HEIGHT} scrollbar-minimal overflow-y-auto overflow-x-hidden px-0.5`}
               >
                 <ul className="flex flex-col gap-1 pb-1">
                   {section.items.map((item) => {
@@ -81,12 +81,14 @@ export function DiscoverFilterSections({
                         <label className="flex cursor-pointer items-center gap-2 text-body-sm text-fg-secondary hover:text-fg">
                           <input
                             type="checkbox"
-                            className="rounded border-border"
+                            className="shrink-0 rounded border-border"
                             checked={checked}
                             onChange={(e) => onToggleTag(encoded, e.target.checked)}
                           />
                           <span className="min-w-0 flex-1 truncate">{item.value}</span>
-                          <span className="tabular-nums text-caption">({item.count})</span>
+                          <span className="shrink-0 tabular-nums text-caption">
+                            ({item.count})
+                          </span>
                         </label>
                       </li>
                     );
