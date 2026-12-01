@@ -69,6 +69,12 @@ function DiscoverPageContent({
   const [categoryDrawerOpen, setCategoryDrawerOpen] = useState(false);
   const [mapModalOpen, setMapModalOpen] = useState(false);
   const [lastMapView, setLastMapView] = useState<DiscoverMapView | null>(null);
+  /**
+   * Rail camera: the fullscreen map's last view once it closes, else the URL `map`.
+   * Never the rail's own reported view — its first report is the placeholder world
+   * view, which would pin the rail there instead of the viewer area / first listings.
+   */
+  const [railMapView, setRailMapView] = useState<DiscoverMapView | null>(null);
   const [mobileTab, setMobileTab] = useState<DiscoverMobileTab>('list');
   const [mounted, setMounted] = useState(false);
 
@@ -238,6 +244,11 @@ function DiscoverPageContent({
     setMapModalOpen(true);
   }, [navigateInstant, objectType, categoryPath, categoryOther, q, tags, sort, box, effectiveMapView]);
 
+  const closeMapModal = useCallback(() => {
+    setMapModalOpen(false);
+    setRailMapView(lastMapView);
+  }, [lastMapView]);
+
   return (
     <div className="mx-auto w-full max-w-container-page px-1 pt-section-y-sm max-lg:-mx-gutter max-lg:w-[calc(100%+2*var(--spacing-gutter))] sm:max-lg:-mx-gutter-sm sm:max-lg:w-[calc(100%+2*var(--spacing-gutter-sm))] lg:px-gutter">
       <div className="grid items-start gap-card-padding lg:grid-cols-[minmax(0,var(--shell-left-width))_minmax(0,1fr)_minmax(0,var(--shell-right-width))]">
@@ -306,7 +317,7 @@ function DiscoverPageContent({
                 box={box}
                 categoryPath={categoryPath}
                 categoryOther={categoryOther}
-                mapView={effectiveMapView}
+                mapView={railMapView ?? mapFromUrl}
                 onApplyArea={applyMapArea}
                 onViewChange={mapModalOpen ? undefined : handleMapViewChange}
                 onExpand={openMapModal}
@@ -360,7 +371,7 @@ function DiscoverPageContent({
       {mapObjectType ? (
         <DiscoverMapModal
           open={mapModalOpen}
-          onClose={() => setMapModalOpen(false)}
+          onClose={closeMapModal}
           objectType={mapObjectType}
           q={q}
           tags={tags}

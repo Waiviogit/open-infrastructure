@@ -166,3 +166,34 @@ registry.registerPath({
     },
   },
 });
+
+const viewerLocationSchema = registry.register(
+  'DiscoverViewerLocationDto',
+  z.object({
+    latitude: z.number(),
+    longitude: z.number(),
+    accuracyRadiusKm: z.number().nullable().openapi({
+      description: 'GeoLite2 `accuracy_radius`; 100–1000 km when only the country is known.',
+    }),
+    countryCode: z.string().nullable(),
+  }),
+);
+
+registry.registerPath({
+  method: 'get',
+  path: '/query/v1/discover/viewer-location',
+  tags: [queryApiOpenApiTags.discover],
+  summary: 'Approximate caller location for the map camera',
+  description:
+    'GeoLite2-City lookup of the client IP (after `trust proxy`). Used only to frame the initial Discover map; never to filter results. `location` is null when the IP is unknown or private, the database is not loaded, or the row has no coordinates.',
+  responses: {
+    200: {
+      description: '`{ location }`.',
+      content: {
+        'application/json': {
+          schema: z.object({ location: viewerLocationSchema.nullable() }),
+        },
+      },
+    },
+  },
+});

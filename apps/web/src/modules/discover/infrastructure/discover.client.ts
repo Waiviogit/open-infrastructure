@@ -4,11 +4,13 @@ import {
   discoverSectionsPageSchema,
   discoverTagCategoriesResponseSchema,
   discoverUsersPageSchema,
+  discoverViewerLocationResponseSchema,
   type DiscoverCategoriesResponse,
   type DiscoverObjectsPage,
   type DiscoverSectionsPage,
   type DiscoverTagCategoriesResponse,
   type DiscoverUsersPage,
+  type DiscoverViewerLocation,
 } from '../domain/discover-response.schema';
 
 import { DISCOVER_ALL_OBJECT_TYPES, formatDiscoverBoxParam, type DiscoverBox } from '../domain/discover-url';
@@ -276,4 +278,31 @@ export async function fetchDiscoverSections(
   } catch {
     return null;
   }
+}
+
+async function requestDiscoverViewerLocation(): Promise<DiscoverViewerLocation | null> {
+  try {
+    const res = await fetch('/api/discover/viewer-location', {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      return null;
+    }
+    const raw: unknown = await res.json();
+    const parsed = discoverViewerLocationResponseSchema.safeParse(raw);
+    return parsed.success ? parsed.data.location : null;
+  } catch {
+    return null;
+  }
+}
+
+/** One lookup per page load: the rail, the mobile map and the fullscreen map share it. */
+let viewerLocationRequest: Promise<DiscoverViewerLocation | null> | null = null;
+
+/** Approximate viewer location from the client IP (GeoIP), or null when unknown. */
+export function fetchDiscoverViewerLocation(): Promise<DiscoverViewerLocation | null> {
+  viewerLocationRequest ??= requestDiscoverViewerLocation();
+  return viewerLocationRequest;
 }

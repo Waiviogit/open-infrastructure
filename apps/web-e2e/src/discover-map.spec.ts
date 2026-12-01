@@ -52,6 +52,14 @@ async function mockDiscoverRoutes(page: import('@playwright/test').Page) {
     });
   });
 
+  await page.route('**/api/discover/viewer-location', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ location: null }),
+    });
+  });
+
   await page.route('**/api/discover/tag-categories**', async (route) => {
     await route.fulfill({
       status: 200,

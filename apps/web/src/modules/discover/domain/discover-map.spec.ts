@@ -3,6 +3,7 @@ import {
   discoverBoxesEqual,
   extractDiscoverGeo,
   mapBoundingBoxToDiscoverBox,
+  viewerAreaToDiscoverBox,
 } from './discover-map';
 import type { DiscoverBox } from './discover-url';
 
@@ -47,5 +48,42 @@ describe('extractDiscoverGeo', () => {
       latitude: 49.1,
       longitude: -123.2,
     });
+  });
+});
+
+describe('viewerAreaToDiscoverBox', () => {
+  it('frames a square of the accuracy radius around the location', () => {
+    const box = viewerAreaToDiscoverBox({ latitude: 0, longitude: 10, accuracyRadiusKm: 111.32 });
+    expect(box.swLat).toBeCloseTo(-1);
+    expect(box.swLng).toBeCloseTo(9);
+    expect(box.neLat).toBeCloseTo(1);
+    expect(box.neLng).toBeCloseTo(11);
+  });
+
+  it('widens the longitude span away from the equator', () => {
+    const box = viewerAreaToDiscoverBox({ latitude: 60, longitude: 0, accuracyRadiusKm: 111.32 });
+    expect(box.neLat - box.swLat).toBeCloseTo(2);
+    expect(box.neLng - box.swLng).toBeCloseTo(4);
+  });
+
+  it('keeps a city match at the minimum radius and a country match at the maximum', () => {
+    const city = viewerAreaToDiscoverBox({ latitude: 0, longitude: 0, accuracyRadiusKm: 1 });
+    expect(city.neLat - city.swLat).toBeCloseTo((2 * 15) / 111.32);
+
+    const country = viewerAreaToDiscoverBox({ latitude: 0, longitude: 0, accuracyRadiusKm: 5000 });
+    expect(country.neLat - country.swLat).toBeCloseTo((2 * 1000) / 111.32);
+  });
+
+  it('uses the default radius when GeoIP has none', () => {
+    const box = viewerAreaToDiscoverBox({ latitude: 0, longitude: 0, accuracyRadiusKm: null });
+    expect(box.neLat - box.swLat).toBeCloseTo((2 * 50) / 111.32);
+  });
+
+  it('stays inside the Mercator latitude range and the longitude range', () => {
+    const box = viewerAreaToDiscoverBox({ latitude: 84, longitude: 179, accuracyRadiusKm: 1000 });
+    expect(box.neLat).toBe(85);
+    expect(box.neLng).toBe(180);
+    expect(box.swLat).toBeGreaterThan(-85);
+    expect(box.swLng).toBeGreaterThanOrEqual(-180);
   });
 });

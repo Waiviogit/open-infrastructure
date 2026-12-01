@@ -6,7 +6,7 @@ type: spec
 status: active
 scope: query-api
 tags: [query-api, discover]
-updated_at: 2026-11-25
+updated_at: 2026-12-01
 related:
   - docs/apps/query-api/spec/search.md
   - docs/apps/query-api/spec/discover-categories.md
@@ -22,6 +22,13 @@ Used by the web `/discover` page (BFF proxies under `/api/discover/*`).
 | `GET` | `/query/v1/discover/objects` | Optional `X-Viewer` |
 | `GET` | `/query/v1/discover/users` | Optional `X-Viewer` |
 | `GET` | `/query/v1/discover/tag-categories` | None |
+| `GET` | `/query/v1/discover/viewer-location` | None |
+
+### Viewer location — `GET /discover/viewer-location`
+
+Approximate caller location for the **initial Discover map**: the web frames its accuracy radius and requests the map markers inside it (`box`). It never filters the feed. The client IP comes from `ReqClientIp` (Express `trust proxy`) and is looked up in GeoLite2-City ([geoip.md](geoip.md)).
+
+Response: `{ location: { latitude, longitude, accuracyRadiusKm, countryCode } | null }`. `location` is null without a client IP, for a private/unknown IP, while the MMDB is not loaded, or when the row has no coordinates. A country-only match still returns its centroid with a large `accuracyRadiusKm` (100–1000 km); the web frames the radius, it does not drop a pin.
 
 ### Query parameters — `GET /discover/objects`
 

@@ -4,9 +4,18 @@ import type { DiscoverBox, DiscoverMapView } from './discover-url';
 import {
   DISCOVER_MAP_DEFAULT_CENTER,
   DISCOVER_MAP_DEFAULT_ZOOM,
+  DISCOVER_MAP_VIEWER_LOCATION_DEFAULT_RADIUS_KM,
+  DISCOVER_MAP_VIEWER_LOCATION_MAX_RADIUS_KM,
+  DISCOVER_MAP_VIEWER_LOCATION_MIN_RADIUS_KM,
 } from '../constants/discover-map.constants';
 
 const MAP_BOX_EPSILON = 1e-4;
+const KM_PER_DEGREE_LATITUDE = 111.32;
+/** Web Mercator cannot show latitudes beyond this. */
+const MAX_MAP_LATITUDE = 85;
+const MAX_MAP_LONGITUDE = 180;
+/** Keeps the longitude span finite near the poles. */
+const MIN_LATITUDE_COSINE = 0.01;
 
 export type DiscoverGeoPoint = {
   latitude: number;
@@ -101,5 +110,37 @@ export function resolveDiscoverMapCamera(
     center: DISCOVER_MAP_DEFAULT_CENTER,
     zoom: DISCOVER_MAP_DEFAULT_ZOOM,
     fitBox: null,
+  };
+}
+
+export type DiscoverViewerArea = DiscoverGeoPoint & {
+  accuracyRadiusKm: number | null;
+};
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+/**
+ * Square around a GeoIP location, sized by its accuracy radius (clamped): the map frames it
+ * and the marker request filters by it.
+ */
+export function viewerAreaToDiscoverBox(area: DiscoverViewerArea): DiscoverBox {
+  const radiusKm = clamp(
+    area.accuracyRadiusKm ?? DISCOVER_MAP_VIEWER_LOCATION_DEFAULT_RADIUS_KM,
+    DISCOVER_MAP_VIEWER_LOCATION_MIN_RADIUS_KM,
+    DISCOVER_MAP_VIEWER_LOCATION_MAX_RADIUS_KM,
+  );
+  const latitudeDelta = radiusKm / KM_PER_DEGREE_LATITUDE;
+  const latitudeCosine = Math.max(
+    Math.cos((area.latitude * Math.PI) / 180),
+    MIN_LATITUDE_COSINE,
+  );
+  const longitudeDelta = radiusKm / (KM_PER_DEGREE_LATITUDE * latitudeCosine);
+  return {
+    swLng: clamp(area.longitude - longitudeDelta, -MAX_MAP_LONGITUDE, MAX_MAP_LONGITUDE),
+    swLat: clamp(area.latitude - latitudeDelta, -MAX_MAP_LATITUDE, MAX_MAP_LATITUDE),
+    neLng: clamp(area.longitude + longitudeDelta, -MAX_MAP_LONGITUDE, MAX_MAP_LONGITUDE),
+    neLat: clamp(area.latitude + latitudeDelta, -MAX_MAP_LATITUDE, MAX_MAP_LATITUDE),
   };
 }

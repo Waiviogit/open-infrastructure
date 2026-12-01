@@ -6,7 +6,7 @@ type: spec
 status: active
 scope: web
 tags: [web, bff, api, cross-cutting]
-updated_at: 2026-10-16
+updated_at: 2026-12-01
 related:
   - docs/apps/web/spec/overview.md
   - docs/apps/web/spec/auth.md
@@ -42,6 +42,7 @@ Next.js **Route Handlers** under `apps/web/src/app/api/` proxy to backend servic
 | `/api/discover/users` | GET | query-api discover users | Discover page |
 | `/api/discover/tag-categories` | GET | query-api tag categories | Discover filters |
 | `/api/discover/categories` | GET | query-api discover category tree level | Discover category rail and drawer |
+| `/api/discover/viewer-location` | GET | query-api discover viewer-location (client IP forwarded, `private, no-store`; 502 when query-api is down or slower than 3 s) | Discover map initial camera |
 | `/api/discover/sections` | GET | query-api discover category blocks (viewer, locale, client IP forwarded) | Discover center column inside a category |
 | `/api/hello` | GET | — | Health / smoke only |
 | `/api/social-embed/linkedin` | GET | `www.linkedin.com/embed/feed/update/{urn}` → post card | LinkedIn post card ([linkedin-embed.md](components/linkedin-embed.md)); **422** for layouts it does not know (client keeps the iframe) |

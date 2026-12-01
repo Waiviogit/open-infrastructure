@@ -8,7 +8,7 @@ related:
 type: spec
 status: active
 scope: web
-updated_at: 2026-11-24
+updated_at: 2026-12-01
 ---
 
 # Discover page (`/discover`)
@@ -49,7 +49,10 @@ Geo-capable registry types (`restaurant`, `place`, `business`, `person`, `servic
 - Written to the URL when opening the fullscreen map or applying **Search area** (replace navigation, `scroll: false`).
 - Not updated on every pan/zoom (avoids feed skeleton flicker during navigation).
 - Preserved alongside `box`, `tags`, and `sort` when those params change.
-- Initial map view order: URL `map` → fit applied `box` → default world view.
+- Initial map view order (rail and fullscreen): URL `map` → fit applied `box` → viewer area → first listings → default world view. The mobile **Map** tab ignores `map`: applied `box` → first listings in it; without `box`, viewer area → first listings.
+- **Viewer area:** `GET /api/discover/viewer-location` (client IP → query-api GeoLite2, [discover.md](../../../../query-api/spec/discover.md#viewer-location--get-discoverviewer-location)) gives a square of the GeoIP accuracy radius, clamped to 15–1000 km (50 km when the radius is missing). One request per page load, shared by every map on the page. The map markers are requested with that square as `box` (map only — the feed, chips and URL are untouched) and the map fits the square.
+- **First listings:** when the viewer location is unknown (no row, private IP, lookup failed) or the viewer area has no object with a location under the current filters, markers are requested without `box` and the map fits the first 10 with a location (one marker → centred at zoom 14). Markers wait for the GeoIP answer and the camera waits for the markers, so it moves once.
+- The rail's camera is the URL `map` (or the fullscreen map's last view after it closes), never the view the rail reports itself — its first report is the placeholder world view.
 
 ### Remembered object type
 

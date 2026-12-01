@@ -81,3 +81,16 @@ export type DiscoverOtherSection = z.infer<typeof discoverOtherSectionSchema>;
 
 export type DiscoverSection = z.infer<typeof discoverSectionSchema>;
 export type DiscoverSectionsPage = z.infer<typeof discoverSectionsPageSchema>;
+
+export const discoverViewerLocationSchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  accuracyRadiusKm: z.number().nonnegative().nullable(),
+  countryCode: z.string().nullable(),
+});
+
+export const discoverViewerLocationResponseSchema = z.object({
+  location: discoverViewerLocationSchema.nullable(),
+});
+
+export type DiscoverViewerLocation = z.infer<typeof discoverViewerLocationSchema>;

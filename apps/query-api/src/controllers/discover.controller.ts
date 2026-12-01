@@ -21,7 +21,11 @@ import {
   type DiscoverUsersQuery,
   type DiscoverUsersResponseDto,
 } from '../domain/discover';
-import { CountryResolverService } from '../domain/geoip';
+import {
+  CountryResolverService,
+  GetViewerLocationEndpoint,
+  type ViewerLocationResponseDto,
+} from '../domain/geoip';
 import { ReqClientIp } from '../http/client-ip.decorator';
 import { ReqGovernanceObjectId } from '../http/governance-object-id.decorator';
 import { ReqLocale } from '../http/locale-header.decorator';
@@ -37,6 +41,7 @@ export class DiscoverController {
     private readonly getDiscoverCategories: GetDiscoverCategoriesEndpoint,
     private readonly getDiscoverSections: GetDiscoverSectionsEndpoint,
     private readonly countryResolver: CountryResolverService,
+    private readonly getViewerLocation: GetViewerLocationEndpoint,
   ) {}
 
   @Get('objects')
@@ -54,6 +59,12 @@ export class DiscoverController {
       governanceObjectIdFromHeader,
       countryCode: this.countryResolver.resolve(clientIp, query.country),
     });
+  }
+
+  /** Approximate caller location (GeoIP) for the initial Discover map camera. */
+  @Get('viewer-location')
+  viewerLocation(@ReqClientIp() clientIp: string | null): ViewerLocationResponseDto {
+    return this.getViewerLocation.execute(clientIp);
   }
 
   @Get('users')

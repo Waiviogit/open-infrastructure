@@ -37,9 +37,14 @@ import {
   mapBoundingBoxToDiscoverBox,
   mapViewChangeToDiscoverMapView,
   resolveDiscoverMapCamera,
+  viewerAreaToDiscoverBox,
 } from '../../domain/discover-map';
+import type { DiscoverViewerLocation } from '../../domain/discover-response.schema';
 import type { DiscoverBox, DiscoverMapView } from '../../domain/discover-url';
-import { fetchDiscoverObjects } from '../../infrastructure/discover.client';
+import {
+  fetchDiscoverObjects,
+  fetchDiscoverViewerLocation,
+} from '../../infrastructure/discover.client';
 
 const MAP_ZOOM_UI = { position: 'topright' as const, compact: true };
 /** Second fit after Leaflet invalidateSize timeouts (50ms, 280ms). */
@@ -68,6 +73,58 @@ export type DiscoverMapPanelProps = {
   onExpand?: () => void;
   onMinimize?: () => void;
 };
+
+type ViewerLocationState = {
+  resolved: boolean;
+  location: DiscoverViewerLocation | null;
+};
+
+const VIEWER_LOCATION_PENDING: ViewerLocationState = { resolved: false, location: null };
+
+/**
+ * Where the markers come from: the applied search box, the viewer's GeoIP area, or the
+ * first listings of the whole scope.
+ */
+type MarkerScope = 'search-box' | 'viewer-area' | 'listings';
+
+type LoadedMarkers = {
+  scope: MarkerScope;
+  items: SocialProjectedObjectView[];
+};
+
+const NO_MARKERS: LoadedMarkers = { scope: 'listings', items: [] };
+
+/** Null while GeoIP is pending: one marker request and one camera move, not two. */
+function resolveMarkerScope({
+  hasSearchBox,
+  focusViewerArea,
+  viewerLocation,
+  hasViewerArea,
+}: {
+  hasSearchBox: boolean;
+  focusViewerArea: boolean;
+  viewerLocation: ViewerLocationState;
+  hasViewerArea: boolean;
+}): MarkerScope | null {
+  if (hasSearchBox) {
+    return 'search-box';
+  }
+  if (!focusViewerArea) {
+    return 'listings';
+  }
+  if (!viewerLocation.resolved) {
+    return null;
+  }
+  return hasViewerArea ? 'viewer-area' : 'listings';
+}
+
+function hasGeoItem(items: readonly SocialProjectedObjectView[]): boolean {
+  return items.some((item) => extractDiscoverGeo(item.fields) != null);
+}
+
+function positionsKey(positions: readonly MapPosition[]): string {
+  return positions.map(([lat, lng]) => `${lat},${lng}`).join('|');
+}
 
 function objectDisplayName(fields: Record<string, unknown>): string {
   const name = fields.name;
@@ -104,7 +161,7 @@ export function DiscoverMapPanel({
     box ? discoverBoxToMapBoundingBox(box) : null,
   );
   const latestViewportBoxRef = useRef<MapBoundingBox | null>(pendingBox);
-  const [markerItems, setMarkerItems] = useState<SocialProjectedObjectView[]>([]);
+  const [markers, setMarkers] = useState<LoadedMarkers>(NO_MARKERS);
   const [markersPending, startMarkersTransition] = useTransition();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [feedFitRevision, setFeedFitRevision] = useState(0);
@@ -122,6 +179,49 @@ export function DiscoverMapPanel({
   const previousCenterBeforeLocateRef = useRef<MapPosition | null>(null);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState(false);
+  /**
+   * Without a URL camera or a search box the map opens on the viewer's GeoIP area,
+   * and on the first listings when that is unknown. The feed map ignores the camera.
+   */
+  const focusViewerArea = box == null && (isFeed || mapView == null);
+  const [viewerLocation, setViewerLocation] =
+    useState<ViewerLocationState>(VIEWER_LOCATION_PENDING);
+
+  useEffect(() => {
+    if (!focusViewerArea) {
+      return;
+    }
+    let cancelled = false;
+    void fetchDiscoverViewerLocation().then((location) => {
+      if (!cancelled) {
+        setViewerLocation({ resolved: true, location });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [focusViewerArea]);
+
+  const viewerAreaBox = useMemo(
+    () => (viewerLocation.location ? viewerAreaToDiscoverBox(viewerLocation.location) : null),
+    [viewerLocation.location],
+  );
+  const markerFiltersKey = JSON.stringify([objectType, q, tags, categoryPath, categoryOther]);
+  /** Filters for which the viewer area had no listing with a location. */
+  const [emptyViewerAreaKey, setEmptyViewerAreaKey] = useState<string | null>(null);
+  const viewerAreaEmpty = emptyViewerAreaKey === markerFiltersKey;
+
+  const markerScope = resolveMarkerScope({
+    hasSearchBox: box != null,
+    focusViewerArea,
+    viewerLocation,
+    hasViewerArea: viewerAreaBox != null && !viewerAreaEmpty,
+  });
+  const markerRequestBox =
+    markerScope === 'search-box' ? box : markerScope === 'viewer-area' ? viewerAreaBox : null;
+  /** The loaded markers answer the current scope (not a previous box or area). */
+  const markersInScope = markerScope != null && markers.scope === markerScope;
+  const focusListings = !focusViewerArea || (markerScope === 'listings' && markersInScope);
 
   useEffect(() => {
     // The rail fits the search box itself. Pushing the placeholder zoom here
@@ -176,22 +276,45 @@ export function DiscoverMapPanel({
   }, [pendingBox, box]);
 
   useEffect(() => {
+    if (markerScope == null) {
+      return;
+    }
+    let cancelled = false;
     startMarkersTransition(async () => {
       const page = await fetchDiscoverObjects({
         objectType,
         q: q || undefined,
         tags,
         sort,
-        box: box ?? undefined,
+        box: markerRequestBox ?? undefined,
         categoryPath,
         categoryOther,
         limit: DISCOVER_MAP_MARKERS_LIMIT,
       });
-      if (page) {
-        setMarkerItems(page.items);
+      if (cancelled || !page) {
+        return;
       }
+      if (markerScope === 'viewer-area' && !hasGeoItem(page.items)) {
+        // Nothing near the viewer: fall back to the first listings of the whole scope.
+        setEmptyViewerAreaKey(markerFiltersKey);
+        return;
+      }
+      setMarkers({ scope: markerScope, items: page.items });
     });
-  }, [objectType, q, tags, sort, box, categoryPath, categoryOther]);
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    markerScope,
+    markerRequestBox,
+    markerFiltersKey,
+    objectType,
+    q,
+    tags,
+    sort,
+    categoryPath,
+    categoryOther,
+  ]);
 
   const onViewportChange = useCallback(
     (viewportBox: MapBoundingBox) => {
@@ -254,7 +377,7 @@ export function DiscoverMapPanel({
       position: MapPosition;
       label: string;
     }[] = [];
-    for (const item of markerItems) {
+    for (const item of markers.items) {
       const geo = extractDiscoverGeo(item.fields);
       if (!geo) {
         continue;
@@ -267,14 +390,14 @@ export function DiscoverMapPanel({
       });
     }
     return entries;
-  }, [markerItems]);
+  }, [markers.items]);
 
-  const feedFocusKey = isFeed
-    ? markersWithGeo
-        .slice(0, DISCOVER_MAP_INITIAL_FOCUS_COUNT)
-        .map((marker) => marker.objectId)
-        .join('|')
-    : '';
+  const topMarkerPositions = useMemo(() => {
+    const positions = markersWithGeo
+      .slice(0, DISCOVER_MAP_INITIAL_FOCUS_COUNT)
+      .map((marker) => marker.position);
+    return positions.length >= 2 ? positions : null;
+  }, [markersWithGeo]);
 
   const fitBoundsPositions = useMemo(() => {
     if (userLocation) {
@@ -283,21 +406,34 @@ export function DiscoverMapPanel({
       }
       return null;
     }
+    if (focusViewerArea) {
+      if (!markersInScope) {
+        return null;
+      }
+      if (markerScope === 'viewer-area' && viewerAreaBox) {
+        return discoverBoxToFitBoundsPositions(viewerAreaBox);
+      }
+      return topMarkerPositions;
+    }
     if (isFeed) {
-      const topMarkers = markersWithGeo.slice(0, DISCOVER_MAP_INITIAL_FOCUS_COUNT);
-      const positions = topMarkers.map((marker) => marker.position);
-      return positions.length >= 2 ? positions : null;
+      return topMarkerPositions;
     }
     if (initialCamera.fitBox) {
       return discoverBoxToFitBoundsPositions(initialCamera.fitBox);
     }
-    if (mapView != null || box != null) {
-      return null;
-    }
-    const topMarkers = markersWithGeo.slice(0, DISCOVER_MAP_INITIAL_FOCUS_COUNT);
-    const positions = topMarkers.map((marker) => marker.position);
-    return positions.length >= 2 ? positions : null;
-  }, [isFeed, initialCamera.fitBox, mapView, box, markersWithGeo, userLocation]);
+    return null;
+  }, [
+    userLocation,
+    focusViewerArea,
+    markersInScope,
+    markerScope,
+    viewerAreaBox,
+    topMarkerPositions,
+    isFeed,
+    initialCamera.fitBox,
+  ]);
+
+  const feedFocusKey = isFeed && fitBoundsPositions ? positionsKey(fitBoundsPositions) : '';
 
   useEffect(() => {
     if (!isFeed || feedFocusKey.length === 0) {
@@ -322,12 +458,13 @@ export function DiscoverMapPanel({
     const focusSingleMarker =
       markersWithGeo.length === 1 &&
       !userLocation &&
-      (isFeed || (mapView == null && box == null));
+      focusListings &&
+      (isFeed || focusViewerArea);
     if (focusSingleMarker) {
       setMapCenter(markersWithGeo[0]!.position);
       setMapZoom(DISCOVER_MAP_LOCATE_ZOOM);
     }
-  }, [isFeed, mapView, box, userLocation, markersWithGeo]);
+  }, [isFeed, focusViewerArea, focusListings, userLocation, markersWithGeo]);
 
   const mapSurfaceClassName = isFullscreen
     ? 'size-full rounded-btn border border-border'

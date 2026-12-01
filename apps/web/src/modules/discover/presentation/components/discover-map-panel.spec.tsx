@@ -10,6 +10,7 @@ import { OBJECT_MAP_MODAL_MIN_HEIGHT_PX } from '@/modules/object/presentation/co
 import { DiscoverMapPanel } from './discover-map-panel';
 
 const fetchDiscoverObjects = jest.fn();
+const fetchDiscoverViewerLocation = jest.fn();
 let latestOnViewportChange: ((box: {
   topPoint: readonly [number, number];
   bottomPoint: readonly [number, number];
@@ -34,6 +35,7 @@ let latestMapProps: {
 
 jest.mock('../../infrastructure/discover.client', () => ({
   fetchDiscoverObjects: (...args: unknown[]) => fetchDiscoverObjects(...args),
+  fetchDiscoverViewerLocation: () => fetchDiscoverViewerLocation(),
 }));
 
 jest.mock('@/shared/presentation', () => ({
@@ -119,6 +121,39 @@ const messages = {
 
 const APPLIED_BOX = { swLng: -123.2, swLat: 49.1, neLng: -123.0, neLat: 49.3 };
 const MAP_VIEW = { latitude: 49.2, longitude: -123.1, zoom: 12 };
+/** 111.32 km = one degree of latitude; at the equator also one degree of longitude. */
+const VIEWER_LOCATION = {
+  latitude: 0,
+  longitude: 10,
+  accuracyRadiusKm: 111.32,
+  countryCode: 'GA',
+};
+
+function geoItem(objectId: string, latitude: number, longitude: number) {
+  return {
+    object_id: objectId,
+    object_type: 'restaurant',
+    semantic_type: null,
+    weight: 1,
+    fields: { name: objectId, geo: { latitude, longitude } },
+    isFavorited: false,
+    hasSupervisedOwnership: false,
+    hasExclusiveOwnership: false,
+  };
+}
+
+function fitPositions(): number[][] {
+  const fitBounds = screen.getByTestId('map-fit-bounds');
+  return JSON.parse(fitBounds.getAttribute('data-positions') ?? '[]') as number[][];
+}
+
+function expectViewerAreaFit(): void {
+  const [sw = [], ne = []] = fitPositions();
+  expect(sw[0]).toBeCloseTo(-1);
+  expect(sw[1]).toBeCloseTo(9);
+  expect(ne[0]).toBeCloseTo(1);
+  expect(ne[1]).toBeCloseTo(11);
+}
 
 function renderPanel(
   props: Partial<React.ComponentProps<typeof DiscoverMapPanel>> = {},
@@ -148,6 +183,8 @@ describe('DiscoverMapPanel', () => {
     jest.useFakeTimers();
     fetchDiscoverObjects.mockReset();
     fetchDiscoverObjects.mockResolvedValue({ items: [], cursor: null, hasMore: false });
+    fetchDiscoverViewerLocation.mockReset();
+    fetchDiscoverViewerLocation.mockResolvedValue(null);
     latestOnViewportChange = undefined;
     latestOnViewChange = undefined;
     latestMapProps = {};
@@ -541,5 +578,131 @@ describe('DiscoverMapPanel', () => {
       ]);
     });
     expect(screen.getByText('R1')).toBeInTheDocument();
+  });
+  it('loads markers inside the viewer GeoIP area and frames that area', async () => {
+    fetchDiscoverViewerLocation.mockResolvedValue(VIEWER_LOCATION);
+    fetchDiscoverObjects.mockResolvedValue({
+      items: [geoItem('near', 0.5, 10.5)],
+      cursor: null,
+      hasMore: false,
+    });
+
+    renderPanel();
+
+    await waitFor(() => {
+      expect(screen.getByText('near')).toBeInTheDocument();
+    });
+    expect(fetchDiscoverObjects).toHaveBeenCalledTimes(1);
+    const { box: requestBox } = fetchDiscoverObjects.mock.calls[0]?.[0] as {
+      box: { swLng: number; swLat: number; neLng: number; neLat: number };
+    };
+    expect(requestBox.swLat).toBeCloseTo(-1);
+    expect(requestBox.swLng).toBeCloseTo(9);
+    expect(requestBox.neLat).toBeCloseTo(1);
+    expect(requestBox.neLng).toBeCloseTo(11);
+    await waitFor(() => {
+      expectViewerAreaFit();
+    });
+  });
+
+  it('falls back to the first listings when the viewer area has no located objects', async () => {
+    fetchDiscoverViewerLocation.mockResolvedValue(VIEWER_LOCATION);
+    fetchDiscoverObjects.mockImplementation(async (params: { box?: unknown }) => ({
+      items: params.box ? [] : [geoItem('r1', 49.2, -123.1), geoItem('r2', 49.3, -123.2)],
+      cursor: null,
+      hasMore: false,
+    }));
+
+    renderPanel();
+
+    await waitFor(() => {
+      expect(fitPositions()).toEqual([
+        [49.2, -123.1],
+        [49.3, -123.2],
+      ]);
+    });
+    expect(fetchDiscoverObjects).toHaveBeenCalledTimes(2);
+    expect(fetchDiscoverObjects.mock.calls[1]?.[0]).toEqual(
+      expect.objectContaining({ box: undefined }),
+    );
+  });
+
+  it('frames the viewer GeoIP area on the feed map without a search box', async () => {
+    fetchDiscoverViewerLocation.mockResolvedValue(VIEWER_LOCATION);
+    fetchDiscoverObjects.mockResolvedValue({
+      items: [geoItem('r1', 49.2, -123.1), geoItem('r2', 49.3, -123.2)],
+      cursor: null,
+      hasMore: false,
+    });
+
+    renderPanel({ variant: 'feed', mapView: MAP_VIEW });
+
+    await waitFor(() => {
+      expectViewerAreaFit();
+    });
+  });
+
+  it('waits for the GeoIP lookup before loading and framing the listings', async () => {
+    let answerLocation: (value: null) => void = () => undefined;
+    fetchDiscoverViewerLocation.mockReturnValue(
+      new Promise<null>((resolve) => {
+        answerLocation = resolve;
+      }),
+    );
+    fetchDiscoverObjects.mockResolvedValue({
+      items: [geoItem('r1', 49.2, -123.1), geoItem('r2', 49.3, -123.2)],
+      cursor: null,
+      hasMore: false,
+    });
+
+    renderPanel();
+
+    expect(fetchDiscoverObjects).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('map-fit-bounds')).not.toBeInTheDocument();
+
+    answerLocation(null);
+
+    await waitFor(() => {
+      expect(fitPositions()).toEqual([
+        [49.2, -123.1],
+        [49.3, -123.2],
+      ]);
+    });
+  });
+
+  it('frames only the first 10 listings when the viewer location is unknown', async () => {
+    const items = Array.from({ length: 12 }, (_, index) =>
+      geoItem(`r${index}`, index, index),
+    );
+    fetchDiscoverObjects.mockResolvedValue({ items, cursor: null, hasMore: false });
+
+    renderPanel();
+
+    await waitFor(() => {
+      expect(fitPositions()).toHaveLength(10);
+    });
+    expect(fitPositions()[9]).toEqual([9, 9]);
+  });
+
+  it('does not look up the viewer location when a search box is applied', async () => {
+    renderPanel({ box: APPLIED_BOX });
+
+    await waitFor(() => {
+      expect(fetchDiscoverObjects).toHaveBeenCalled();
+    });
+    expect(fetchDiscoverViewerLocation).not.toHaveBeenCalled();
+  });
+
+  it('keeps the URL camera on the rail even when the viewer location is known', async () => {
+    fetchDiscoverViewerLocation.mockResolvedValue(VIEWER_LOCATION);
+
+    renderPanel({ mapView: MAP_VIEW });
+
+    await waitFor(() => {
+      expect(fetchDiscoverObjects).toHaveBeenCalled();
+    });
+    expect(fetchDiscoverViewerLocation).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('map-fit-bounds')).not.toBeInTheDocument();
+    expect(latestMapProps.center).toEqual([MAP_VIEW.latitude, MAP_VIEW.longitude]);
   });
 });
