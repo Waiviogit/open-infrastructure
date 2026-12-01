@@ -1,4 +1,12 @@
-import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
+import { SystemErrorReporter } from '@opden-data-layer/system-alerts';
 import { ConfigService } from '@nestjs/config';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import type { Kysely } from 'kysely';
@@ -45,6 +53,7 @@ export class ObjectCategoriesWorker implements OnModuleInit, OnModuleDestroy {
     private readonly relatedSyncQueueRepository: ObjectCategoriesRelatedSyncQueueRepository,
     private readonly userCategoryScopeEnqueueService: UserCategoryScopeEnqueueService,
     @Inject(KYSELY) private readonly db: Kysely<Database>,
+    @Optional() private readonly reporter?: SystemErrorReporter,
   ) {}
 
   onModuleInit(): void {
@@ -185,6 +194,14 @@ export class ObjectCategoriesWorker implements OnModuleInit, OnModuleDestroy {
         `object_categories recompute '${objectId}': ${error instanceof Error ? error.message : String(error)}`,
       );
       if (task.attempts >= maxAttempts) {
+        void this.reporter?.report({
+          severity: 'error',
+          category: 'job',
+          title: 'Object categories task dropped',
+          lines: [`Dropped '${objectId}' after ${task.attempts} attempts.`],
+          error,
+          context: { objectId },
+        });
         await this.finishTask(task);
       } else {
         await this.objectCategoriesSyncQueueRepository.resetAttempt(objectId);

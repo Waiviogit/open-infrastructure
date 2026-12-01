@@ -103,5 +103,8 @@ export default () => {
       model: env.OPENAI_MODEL,
       requestTimeoutMs: externalTimeoutMs,
     },
+    systemAlerts: {
+      ingestToken: env.SYSTEM_ALERTS_INGEST_TOKEN,
+    },
   };
 };

@@ -1,9 +1,17 @@
 import { Logger, VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { MainModule } from './main.module';
+import {
+  reportBootstrapFailure,
+  useSystemAlertExceptionFilter,
+} from '@opden-data-layer/system-alerts';
+import { SYSTEM_ALERT_SOURCE } from './constants/system-alerts';
 
 async function bootstrap() {
-  const app = await NestFactory.create(MainModule);
+  const app = await NestFactory.create(MainModule, {
+    abortOnError: false,
+  });
+  useSystemAlertExceptionFilter(app);
   const globalPrefix = 'auth';
   app.setGlobalPrefix(globalPrefix);
   app.enableVersioning({
@@ -27,4 +35,10 @@ async function bootstrap() {
   );
 }
 
-bootstrap();
+bootstrap().catch((error: unknown) =>
+  reportBootstrapFailure({
+    source: SYSTEM_ALERT_SOURCE,
+    error,
+    redisUri: process.env['REDIS_URI'],
+  }),
+);

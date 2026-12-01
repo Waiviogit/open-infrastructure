@@ -34,7 +34,6 @@ import { WaivRewardPoolCache } from '../services/waiv-reward-pool.cache';
 import {
   DEFAULT_BLOCK_CURSOR_CHECKS,
   DEFAULT_BLOCK_LAG_BUFFER,
-  SystemAlertsPublisherModule,
   SystemHealthModule,
 } from '@opden-data-layer/system-alerts';
 
@@ -128,7 +127,6 @@ import {
       }),
       inject: [ConfigService],
     }),
-    SystemAlertsPublisherModule,
   ],
   providers: [
     SiteRegistryDailyRunner,

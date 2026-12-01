@@ -2,6 +2,11 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Kysely, PostgresDialect } from 'kysely';
 import { Pool } from 'pg';
+import {
+  kyselyConnectivityAlertLog,
+  SystemErrorReporter,
+  withPgPoolAlerts,
+} from '@opden-data-layer/system-alerts';
 import type { Database } from './types';
 
 export const KYSELY = Symbol('KYSELY');
@@ -11,8 +16,8 @@ export const KYSELY = Symbol('KYSELY');
   providers: [
     {
       provide: KYSELY,
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => {
+      inject: [ConfigService, SystemErrorReporter],
+      useFactory: (config: ConfigService, reporter: SystemErrorReporter) => {
         const postgres = config.get<{
           host: string;
           port: number;
@@ -24,17 +29,20 @@ export const KYSELY = Symbol('KYSELY');
         if (!postgres) {
           throw new Error('Database module: postgres config is missing');
         }
-        const dialect = new PostgresDialect({
-          pool: new Pool({
-            host: postgres.host,
-            port: postgres.port,
-            database: postgres.database,
-            user: postgres.user,
-            password: postgres.password,
-            max: postgres.poolMax,
-          }),
+        const pool = new Pool({
+          host: postgres.host,
+          port: postgres.port,
+          database: postgres.database,
+          user: postgres.user,
+          password: postgres.password,
+          max: postgres.poolMax,
         });
-        return new Kysely<Database>({ dialect });
+        return new Kysely<Database>({
+          dialect: new PostgresDialect({
+            pool: withPgPoolAlerts(pool, reporter),
+          }),
+          log: kyselyConnectivityAlertLog(reporter),
+        });
       },
     },
   ],

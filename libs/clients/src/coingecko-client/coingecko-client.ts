@@ -1,4 +1,10 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  EXTERNAL_API_ALERTS,
+  EXTERNAL_API_DETAIL_MAX_CHARS,
+  type ExternalApiAlerts,
+  reportOwnCredentialStatus,
+} from '../external-api-alerts';
 import {
   COINGECKO_CLIENT_MODULE_OPTIONS,
   type CoinGeckoClientModuleOptions,
@@ -33,6 +39,9 @@ export class CoinGeckoClient implements CoinGeckoClientInterface {
   constructor(
     @Inject(COINGECKO_CLIENT_MODULE_OPTIONS)
     private readonly options: CoinGeckoClientModuleOptions,
+    @Optional()
+    @Inject(EXTERNAL_API_ALERTS)
+    private readonly alerts?: ExternalApiAlerts,
   ) {}
 
   private baseUrl(): string {
@@ -84,7 +93,16 @@ export class CoinGeckoClient implements CoinGeckoClientInterface {
       });
       if (!res.ok) {
         const text = await res.text().catch(() => '');
-        this.logger.warn(`CoinGecko HTTP ${res.status}: ${text.slice(0, 200)}`);
+        const detail = text.slice(0, EXTERNAL_API_DETAIL_MAX_CHARS);
+        this.logger.warn(`CoinGecko HTTP ${res.status}: ${detail}`);
+        if (this.options.apiKey) {
+          reportOwnCredentialStatus(this.alerts, {
+            api: 'coingecko',
+            status: res.status,
+            credential: 'COINGECKO_API_KEY',
+            detail,
+          });
+        }
         return undefined;
       }
       return (await res.json()) as T;

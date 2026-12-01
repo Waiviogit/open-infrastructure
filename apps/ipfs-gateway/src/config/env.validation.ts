@@ -9,6 +9,8 @@ export const ipfsGatewayConfigSchema = z.object({
   /** Comma-separated peer ipfs-gateway base URLs (e.g. http://host:7300/ipfs-gateway) */
   IPFS_PEER_URLS: z.string().optional(),
   PIN_SYNC_INTERVAL_MS: z.coerce.number().optional().default(300_000),
+  /** Shared ODL Redis (db0); used for operator system alerts. */
+  REDIS_URI: z.string().min(1).default('redis://localhost:6379'),
 });
 
 export type IpfsGatewayEnv = z.infer<typeof ipfsGatewayConfigSchema>;

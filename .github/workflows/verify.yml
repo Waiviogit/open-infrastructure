@@ -32,6 +32,9 @@ jobs:
       - name: Verify web tsconfig aliases match tsconfig.base.json
         run: pnpm check:web-tsconfig-paths
 
+      - name: Verify every Nest app reports system alerts
+        run: pnpm check:system-alerts-wiring
+
   agent-docs:
     name: Agent docs — frontmatter and routing paths
     runs-on: ubuntu-latest

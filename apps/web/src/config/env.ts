@@ -103,6 +103,14 @@ const envSchema = z.object({
       const t = v?.trim().replace(/\/$/, '');
       return t || DEFAULT_HIVE_TX_EXPLORER_BASE_URL;
     }),
+  /**
+   * Shared with query-api: server errors are relayed to
+   * `POST /query/v1/internal/system-alerts` (ops Telegram alerts). Unset = off.
+   */
+  SYSTEM_ALERTS_INGEST_TOKEN: z
+    .string()
+    .optional()
+    .transform((v) => (v?.trim() ? v.trim() : undefined)),
 });
 
 const parsed = envSchema.parse(process.env);

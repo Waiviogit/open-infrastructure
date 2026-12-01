@@ -3,10 +3,17 @@ import {
   Injectable,
   Logger,
   OnModuleDestroy,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SchedulerRegistry } from '@nestjs/schedule';
-import { RedisClientFactory } from '@opden-data-layer/clients';
+import {
+  EXTERNAL_API_ALERTS,
+  type ExternalApiAlerts,
+  RedisClientFactory,
+  reportOwnCredentialStatus,
+} from '@opden-data-layer/clients';
+import { SystemErrorReporter } from '@opden-data-layer/system-alerts';
 import {
   downloadSkillsArchive,
   fetchSkillsHeadSha,
@@ -39,6 +46,10 @@ export class SkillsRefreshService implements OnModuleDestroy {
     private readonly config: ConfigService,
     private readonly redisFactory: RedisClientFactory,
     private readonly schedulerRegistry: SchedulerRegistry,
+    @Optional() private readonly reporter?: SystemErrorReporter,
+    @Optional()
+    @Inject(EXTERNAL_API_ALERTS)
+    private readonly externalApiAlerts?: ExternalApiAlerts,
   ) {}
 
   snapshotDir(): string {
@@ -140,12 +151,34 @@ export class SkillsRefreshService implements OnModuleDestroy {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.warn(`Skills refresh failed; keeping current index: ${message}`);
+      this.reportRefreshFailure(error);
     } finally {
       if (tmpDir) {
         await rm(tmpDir, { recursive: true, force: true });
       }
       await release();
     }
+  }
+
+  /** Our GitHub token rejected → critical via the port; anything else → warn (index stays stale). */
+  private reportRefreshFailure(error: unknown): void {
+    const status = error instanceof SkillsSourceError ? error.status : undefined;
+    if (status !== undefined && this.token()) {
+      reportOwnCredentialStatus(this.externalApiAlerts, {
+        api: 'github',
+        status,
+        credential: 'KNOWLEDGE_GITHUB_TOKEN',
+        operation: `skills ${this.repo()}`,
+        detail: error instanceof Error ? error.message : undefined,
+      });
+    }
+    void this.reporter?.report({
+      severity: 'warn',
+      category: 'job',
+      title: 'Skills refresh failed',
+      lines: ['Keeping the current skills index.'],
+      error,
+    });
   }
 
   private remoteEnabled(): boolean {

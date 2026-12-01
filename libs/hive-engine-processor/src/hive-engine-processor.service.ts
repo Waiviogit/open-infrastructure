@@ -3,14 +3,22 @@ import {
   Injectable,
   OnApplicationBootstrap,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { setTimeout } from 'node:timers/promises';
 import { HiveEngineClient } from '@opden-data-layer/clients';
+import {
+  ProgressStallMonitor,
+  SystemErrorReporter,
+} from '@opden-data-layer/system-alerts';
 import { BlockCacheService } from './block-cache.service';
 import { HIVE_ENGINE_BLOCK_PARSER } from './hive-engine-processor.options';
 import type { HiveEngineBlockParserInterface } from './hive-engine-processor.options';
 
 const LOG_EVERY_N_BLOCKS = 10;
+const RETRY_DELAY_MS = 2000;
+/** No new block for this long (node outage, stuck parser) raises a stuck-loop alert. */
+const BLOCK_LOOP_STALL_ALERT_MS = 5 * 60 * 1000;
 
 class BlockNotAvailableError extends Error {
   constructor(blockNumber: number) {
@@ -24,13 +32,21 @@ export class HiveEngineProcessorService implements OnApplicationBootstrap {
   private readonly logger = new Logger(HiveEngineProcessorService.name);
   private running = true;
   private blockTimesMs: number[] = [];
+  private readonly stallMonitor: ProgressStallMonitor;
 
   constructor(
     private readonly hiveEngineClient: HiveEngineClient,
     private readonly cache: BlockCacheService,
     @Inject(HIVE_ENGINE_BLOCK_PARSER)
     private readonly blockParser: HiveEngineBlockParserInterface,
-  ) {}
+    @Optional() reporter?: SystemErrorReporter,
+  ) {
+    this.stallMonitor = new ProgressStallMonitor({
+      reporter,
+      title: 'Hive Engine block loop stalled',
+      stallAfterMs: BLOCK_LOOP_STALL_ALERT_MS,
+    });
+  }
 
   onApplicationBootstrap() {
     this.logger.log('Hive Engine blockchain parser started');
@@ -41,13 +57,15 @@ export class HiveEngineProcessorService implements OnApplicationBootstrap {
     while (this.running) {
       try {
         await this.parseNextBlock();
+        this.stallMonitor.progressed();
       } catch (e) {
         if (e instanceof BlockNotAvailableError) {
           this.logger.debug(e.message);
         } else {
           this.logger.error(e);
         }
-        await this.sleep(2000);
+        this.stallMonitor.failed(e);
+        await this.sleep(RETRY_DELAY_MS);
       }
     }
   }

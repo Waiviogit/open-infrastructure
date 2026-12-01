@@ -2,11 +2,16 @@ import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { parseSchedulerArgv } from './argv.util';
 import { MainModule } from './main.module';
+import {
+  reportBootstrapFailure,
+} from '@opden-data-layer/system-alerts';
+import { SYSTEM_ALERT_SOURCE } from './constants/system-alerts';
 import { SchedulerDispatchService } from './scheduler/scheduler-dispatch.service';
 import { SchedulerWorkerService } from './scheduler/scheduler-worker.service';
 
 async function bootstrap() {
   const app = await NestFactory.createApplicationContext(MainModule, {
+    abortOnError: false,
     logger: ['log', 'error', 'warn'],
   });
 
@@ -53,4 +58,10 @@ async function bootstrap() {
   Logger.log('Scheduler service running (cron + worker)');
 }
 
-void bootstrap();
+bootstrap().catch((error: unknown) =>
+  reportBootstrapFailure({
+    source: SYSTEM_ALERT_SOURCE,
+    error,
+    redisUri: process.env['REDIS_URI'],
+  }),
+);

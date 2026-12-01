@@ -1,4 +1,11 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
+import { SystemErrorReporter } from '@opden-data-layer/system-alerts';
 import { ConfigService } from '@nestjs/config';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { AccountSyncQueueRow } from '@opden-data-layer/odl-db-types';
@@ -33,6 +40,7 @@ export class AccountSyncWorker implements OnModuleInit, OnModuleDestroy {
     private readonly socialGraphRepository: SocialGraphRepository,
     private readonly hiveClient: HiveClient,
     private readonly accountAuthorityService: AccountAuthorityService,
+    @Optional() private readonly reporter?: SystemErrorReporter,
   ) {}
 
   onModuleInit(): void {
@@ -188,6 +196,16 @@ export class AccountSyncWorker implements OnModuleInit, OnModuleDestroy {
           error instanceof Error ? error.message : String(error)
         }`,
       );
+      if (task.attempts >= maxAttempts) {
+        void this.reporter?.report({
+          severity: 'error',
+          category: 'job',
+          title: 'Account sync keeps failing',
+          lines: [`Account ${accountName} failed ${task.attempts} attempts; still retrying.`],
+          error,
+          context: { account: accountName },
+        });
+      }
       await this.accountSyncQueueRepository.resetAttempt(accountName);
     }
   }

@@ -1,4 +1,11 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
+import { SystemErrorReporter } from '@opden-data-layer/system-alerts';
 import { ConfigService } from '@nestjs/config';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { PostSyncQueueRow } from '@opden-data-layer/odl-db-types';
@@ -29,6 +36,7 @@ export class HivePostSyncWorker implements OnModuleInit, OnModuleDestroy {
     private readonly postReblogPendingRepository: PostReblogPendingRepository,
     private readonly postUpsertService: PostUpsertService,
     private readonly hiveClient: HiveClient,
+    @Optional() private readonly reporter?: SystemErrorReporter,
   ) {}
 
   onModuleInit(): void {
@@ -119,6 +127,16 @@ export class HivePostSyncWorker implements OnModuleInit, OnModuleDestroy {
             error instanceof Error ? error.message : String(error)
           }`,
         );
+        if (task.attempts >= maxAttempts) {
+          void this.reporter?.report({
+            severity: 'error',
+            category: 'job',
+            title: 'Post sync keeps failing',
+            lines: [`${author}/${permlink} failed ${task.attempts} attempts; still retrying.`],
+            error,
+            context: { post: `${author}/${permlink}` },
+          });
+        }
         await this.postSyncQueueRepository.resetAttempt(author, permlink);
         return;
       }

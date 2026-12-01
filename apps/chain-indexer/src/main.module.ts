@@ -19,6 +19,8 @@ import { UserObjectPowersModule } from './domain/user-object-powers/user-object-
 import { HiveEngineParserModule } from './domain/hive-engine-parser/hive-engine-parser.module';
 import { WaivPostRewardModule } from './domain/waiv-post-reward/waiv-post-reward.module';
 import { NotificationAdapterModule } from './domain/notification-adapter/notification-adapter.module';
+import { SystemAlertsModule } from '@opden-data-layer/system-alerts';
+import { SYSTEM_ALERT_SOURCE } from './constants/system-alerts';
 
 @Module({
   imports: [
@@ -27,6 +29,7 @@ import { NotificationAdapterModule } from './domain/notification-adapter/notific
       envFilePath: ['apps/chain-indexer/.env', '.env'],
       load: [chainIndexerConfig],
     }),
+    SystemAlertsModule.forRoot({ source: SYSTEM_ALERT_SOURCE }),
     EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),
     IpfsClientModule.forRootAsync({

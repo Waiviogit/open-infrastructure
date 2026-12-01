@@ -117,6 +117,11 @@ export const queryApiConfigSchema = z.object({
     .optional()
     .transform((s) => (s?.trim() ? s.trim() : undefined)),
   OPENAI_MODEL: z.string().optional().default('gpt-5.6-luna'),
+  /** Shared with apps/web: authorizes POST /query/v1/internal/system-alerts. Unset = endpoint disabled. */
+  SYSTEM_ALERTS_INGEST_TOKEN: z
+    .string()
+    .optional()
+    .transform((s) => (s?.trim() ? s.trim() : undefined)),
 });
 
 export type QueryApiConfig = z.infer<typeof queryApiConfigSchema>;

@@ -1,5 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import {
+  EXTERNAL_API_ALERTS,
+  EXTERNAL_API_DETAIL_MAX_CHARS,
+  type ExternalApiAlerts,
+  reportOwnCredentialStatus,
+} from '@opden-data-layer/clients';
 import { z } from 'zod';
 
 import {
@@ -39,7 +45,12 @@ export type PlacesDetailsResult =
 export class GooglePlacesClient {
   private readonly logger = new Logger(GooglePlacesClient.name);
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    @Optional()
+    @Inject(EXTERNAL_API_ALERTS)
+    private readonly alerts?: ExternalApiAlerts,
+  ) {}
 
   isEnabled(): boolean {
     return Boolean(this.apiKey());
@@ -148,9 +159,15 @@ export class GooglePlacesClient {
         return { status: 'not_found' };
       }
       if (!response.ok) {
-        this.logger.warn(
-          `Google Places HTTP ${response.status}: ${await describeGoogleError(response)}`,
-        );
+        const detail = await describeGoogleError(response);
+        this.logger.warn(`Google Places HTTP ${response.status}: ${detail}`);
+        reportOwnCredentialStatus(this.alerts, {
+          api: 'google-places',
+          status: response.status,
+          credential: 'GOOGLE_PLACES_API_KEY',
+          operation: new URL(url).pathname,
+          detail: detail.slice(0, EXTERNAL_API_DETAIL_MAX_CHARS),
+        });
         return { status: 'failed' };
       }
       return { status: 'ok', body: (await response.json()) as unknown };

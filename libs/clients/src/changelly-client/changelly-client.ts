@@ -6,7 +6,14 @@ import {
   type KeyObject,
 } from 'node:crypto';
 
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  EXTERNAL_API_ALERTS,
+  EXTERNAL_API_DETAIL_MAX_CHARS,
+  type ExternalApiAlerts,
+  classifyOwnCredentialStatus,
+  reportOwnCredentialStatus,
+} from '../external-api-alerts';
 
 import {
   CHANGELLY_CLIENT_MODULE_OPTIONS,
@@ -121,6 +128,9 @@ export class ChangellyClient implements ChangellyClientInterface {
   constructor(
     @Inject(CHANGELLY_CLIENT_MODULE_OPTIONS)
     private readonly options: ChangellyClientModuleOptions,
+    @Optional()
+    @Inject(EXTERNAL_API_ALERTS)
+    private readonly alerts?: ExternalApiAlerts,
   ) {}
 
   private resolveCredentials(): ChangellyCredentials | null {
@@ -162,6 +172,22 @@ export class ChangellyClient implements ChangellyClientInterface {
         signal: controller.signal,
       });
       clearTimeout(timeout);
+
+      if (classifyOwnCredentialStatus(response.status) !== 'other') {
+        const detail = (await response.text().catch(() => '')).slice(
+          0,
+          EXTERNAL_API_DETAIL_MAX_CHARS,
+        );
+        this.logger.warn(`Changelly HTTP ${response.status}: ${detail}`);
+        reportOwnCredentialStatus(this.alerts, {
+          api: 'changelly',
+          status: response.status,
+          credential: 'CHANGELLY_PRIVATE_KEY',
+          operation: message.method,
+          detail,
+        });
+        return { error: { message: 'Changelly unavailable' } };
+      }
 
       const data = (await response.json()) as {
         result?: T;

@@ -18,3 +18,15 @@ export const telegramOpsSentDedupKey = (
   buildRedisKey(APP, 'cache', 'telegram-ops', 'sent', streamId, chatId);
 
 export const TELEGRAM_OPS_SENT_DEDUP_TTL_SEC = 3600;
+
+/** Pending (unacked) ops alerts idle this long are re-claimed and retried. */
+export const TELEGRAM_OPS_PENDING_MIN_IDLE_MS = 30_000;
+
+/** How often the ops sender looks for pending alerts to retry. */
+export const TELEGRAM_OPS_RECLAIM_INTERVAL_MS = 30_000;
+
+export const TELEGRAM_OPS_STREAM_BATCH_SIZE = 5;
+
+export const TELEGRAM_OPS_READ_BLOCK_MS = 2000;
+
+export const TELEGRAM_OPS_POLL_ERROR_BACKOFF_MS = 1000;

@@ -1,6 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RedisClientFactory } from '@opden-data-layer/clients';
+import {
+  ProgressStallMonitor,
+  SystemErrorReporter,
+} from '@opden-data-layer/system-alerts';
 import {
   notificationEventSchema,
   type AnyNotificationEvent,
@@ -16,6 +20,9 @@ import {
 import { NotificationRouterService } from '../domain/notification-router.service';
 import type { INotificationConsumer } from './notification-consumer.interface';
 
+/** Stream reads failing for this long raise a stuck-loop alert. */
+const NOTIFICATION_POLL_STALL_ALERT_MS = 2 * 60 * 1000;
+
 @Injectable()
 export class RedisStreamNotificationConsumer implements INotificationConsumer {
   private readonly logger = new Logger(RedisStreamNotificationConsumer.name);
@@ -25,13 +32,21 @@ export class RedisStreamNotificationConsumer implements INotificationConsumer {
   private processedSinceLog = 0;
   private logWindowStartMs = Date.now();
 
+  private readonly pollStallMonitor: ProgressStallMonitor;
+
   constructor(
     private readonly config: ConfigService,
     private readonly redisFactory: RedisClientFactory,
     private readonly router: NotificationRouterService,
+    @Optional() private readonly reporter?: SystemErrorReporter,
   ) {
     this.consumerName =
       this.config.get<string>('consumer.name') ?? 'notifications-1';
+    this.pollStallMonitor = new ProgressStallMonitor({
+      reporter,
+      title: 'Notification stream consumer cannot read',
+      stallAfterMs: NOTIFICATION_POLL_STALL_ALERT_MS,
+    });
   }
 
   async start(): Promise<void> {
@@ -97,6 +112,7 @@ export class RedisStreamNotificationConsumer implements INotificationConsumer {
           [{ key: NOTIFICATION_STREAM_KEY, id: '>' }],
           { count: NOTIFICATION_STREAM_BATCH_SIZE, blockMs: 2000 },
         );
+        this.pollStallMonitor.progressed();
 
         if (entries.length === 0) {
           continue;
@@ -107,6 +123,7 @@ export class RedisStreamNotificationConsumer implements INotificationConsumer {
       } catch (err) {
         if (this.running) {
           this.logger.error(`Stream poll error: ${(err as Error).message}`);
+          this.pollStallMonitor.failed(err);
           await this.sleep(1000);
         }
       }
@@ -152,6 +169,15 @@ export class RedisStreamNotificationConsumer implements INotificationConsumer {
         this.logger.error(
           `Failed to route batch of ${events.length} after ${NOTIFICATION_ROUTE_MAX_ATTEMPTS} attempt(s): ${(err as Error).message}`,
         );
+        void this.reporter?.report({
+          severity: 'error',
+          category: 'job',
+          title: 'Notification batch dropped',
+          lines: [
+            `${events.length} event(s) acked without delivery after ${NOTIFICATION_ROUTE_MAX_ATTEMPTS} attempt(s).`,
+          ],
+          error: err,
+        });
       }
     }
   }

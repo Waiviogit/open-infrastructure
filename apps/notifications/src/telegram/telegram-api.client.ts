@@ -37,6 +37,8 @@ export interface TelegramSendMessageOptions {
       readonly callback_data?: string;
     }[][];
   };
+  /** Telegram formatting mode; text must be escaped accordingly. */
+  readonly parseMode?: 'HTML';
 }
 
 @Injectable()
@@ -98,6 +100,9 @@ export class TelegramApiClient {
     };
     if (options.replyMarkup) {
       payload.reply_markup = options.replyMarkup;
+    }
+    if (options.parseMode) {
+      payload.parse_mode = options.parseMode;
     }
     let res: Response;
     try {

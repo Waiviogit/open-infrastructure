@@ -6,7 +6,7 @@ type: spec
 status: active
 scope: notifications
 tags: [notifications, telegram, ops]
-updated_at: 2026-07-29
+updated_at: 2026-12-01
 related:
   - docs/apps/scheduler/spec/system-health.md
   - docs/apps/notifications/spec/telegram-channel.md
@@ -15,12 +15,12 @@ related:
 
 # Telegram ops bot
 
-Separate Bot API token from the **user notifications** bot. Delivers **system alerts** (indexer lag, future producer sources) to operator chats subscribed via `/start`.
+Separate Bot API token from the **user notifications** bot. Delivers **system alerts** from every app (crashes, rejected API keys, DB/Redis outages, stuck loops, indexer lag) to operator chats subscribed via `/start`. What producers send: [system-alerts-reporting.md](../../../spec/system-alerts-reporting.md).
 
 ## Flow
 
-1. Producers (e.g. `apps/scheduler` `system-health-check` job) publish `SystemAlert` payloads to Redis stream `notifications:queue:system-alerts` via `@opden-data-layer/system-alerts` `SystemAlertPublisherService`.
-2. `TelegramOpsSenderService` consumes the stream (group `system-alerts-ops`), validates with Zod, renders plain text, sends to all rows in `ops_telegram_subscribers`.
+1. Producers publish `SystemAlert` payloads to Redis stream `notifications:queue:system-alerts` via `@opden-data-layer/system-alerts` (`SystemErrorReporter`, or `SystemAlertPublisherService` for the scheduler health report).
+2. `TelegramOpsSenderService` consumes the stream (group `system-alerts-ops`), validates with Zod, renders Telegram HTML (`renderSystemAlertHtml`, `parse_mode: HTML`, ≤ 4096 chars, stack in `<pre>`), sends to all rows in `ops_telegram_subscribers`. Every 30 s it re-claims entries pending for ≥ 30 s (`XAUTOCLAIM`), so alerts left unacked by a Telegram 429 / 5xx or a dead consumer are retried.
 3. `TelegramOpsPollerService` long-polls with lock `notifications:lock:telegram-ops-poller` (independent from the user bot lock).
 
 Do **not** send ops alerts through the user `notifications:queue:telegram` stream or `TelegramNotificationService`.
@@ -59,6 +59,8 @@ Only **bot tokens** belong in this service. Public `t.me` links use `NOTIFICATIO
 
 - HTTP 403 — remove subscriber row for that `chat_id`
 - HTTP 429 — honor `retry_after`, do not ACK stream entry until sends complete
+- Network error / HTTP 5xx — do not ACK; the next re-claim retries
+- Other 4xx (bad ops bot token, malformed HTML) — logged as `error` and ACKed (alert lost). The sender never publishes an alert about itself.
 
 ## Code layout
 

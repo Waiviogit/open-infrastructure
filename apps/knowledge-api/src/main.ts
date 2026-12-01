@@ -5,9 +5,17 @@ import { SkillsRefreshService } from './bootstrap/skills-refresh.service';
 import { KNOWLEDGE_GLOBAL_PREFIX, configureHttp } from './configure-http';
 import { KNOWLEDGE_MCP_PUBLIC_PATH } from './constants/mcp';
 import { MainModule } from './main.module';
+import {
+  reportBootstrapFailure,
+  useSystemAlertExceptionFilter,
+} from '@opden-data-layer/system-alerts';
+import { SYSTEM_ALERT_SOURCE } from './constants/system-alerts';
 
 async function bootstrap() {
-  const app = await NestFactory.create(MainModule);
+  const app = await NestFactory.create(MainModule, {
+    abortOnError: false,
+  });
+  useSystemAlertExceptionFilter(app);
   configureHttp(app);
 
   const reindexBootstrap = app.get(KnowledgeReindexBootstrapService);
@@ -26,4 +34,10 @@ async function bootstrap() {
   );
 }
 
-bootstrap();
+bootstrap().catch((error: unknown) =>
+  reportBootstrapFailure({
+    source: SYSTEM_ALERT_SOURCE,
+    error,
+    redisUri: process.env['REDIS_URI'],
+  }),
+);

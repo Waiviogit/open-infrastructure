@@ -5,17 +5,25 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { RedisClientFactory } from '@opden-data-layer/clients';
 import {
-  renderSystemAlertText,
+  RedisClientFactory,
+  type RedisStreamEntry,
+} from '@opden-data-layer/clients';
+import {
+  renderSystemAlertHtml,
   SYSTEM_ALERT_CONSUMER_GROUP,
   SYSTEM_ALERT_STREAM_DATA_FIELD,
   SYSTEM_ALERT_STREAM_KEY,
   systemAlertSchema,
 } from '@opden-data-layer/system-alerts';
 import {
+  TELEGRAM_OPS_PENDING_MIN_IDLE_MS,
   TELEGRAM_OPS_PER_CHAT_MIN_INTERVAL_MS,
+  TELEGRAM_OPS_POLL_ERROR_BACKOFF_MS,
+  TELEGRAM_OPS_READ_BLOCK_MS,
+  TELEGRAM_OPS_RECLAIM_INTERVAL_MS,
   TELEGRAM_OPS_SENT_DEDUP_TTL_SEC,
+  TELEGRAM_OPS_STREAM_BATCH_SIZE,
   telegramOpsSentDedupKey,
 } from './telegram-ops.constants';
 import { OpsTelegramSubscribersRepository } from '../repositories/ops-telegram-subscribers.repository';
@@ -28,6 +36,7 @@ export class TelegramOpsSenderService implements OnModuleInit, OnModuleDestroy {
   private running = false;
   private loopPromise: Promise<void> | null = null;
   private lastGlobalSendMs = 0;
+  private lastReclaimMs = 0;
   private readonly lastChatSendMs = new Map<string, number>();
 
   constructor(
@@ -65,33 +74,65 @@ export class TelegramOpsSenderService implements OnModuleInit, OnModuleDestroy {
     return Math.ceil(1000 / Math.max(1, rate));
   }
 
+  /**
+   * Reads new alerts; every {@link TELEGRAM_OPS_RECLAIM_INTERVAL_MS} also re-claims
+   * unacked ones (Telegram 429 / 5xx, or a consumer that died) so they are retried.
+   */
   private async consumeLoop(): Promise<void> {
     const redis = this.redisFactory.getClient();
     while (this.running) {
       try {
+        await this.reclaimPendingIfDue();
         const entries = await redis.xReadGroup(
           SYSTEM_ALERT_CONSUMER_GROUP,
           this.consumerName,
           [{ key: SYSTEM_ALERT_STREAM_KEY, id: '>' }],
-          { count: 5, blockMs: 2000 },
+          { count: TELEGRAM_OPS_STREAM_BATCH_SIZE, blockMs: TELEGRAM_OPS_READ_BLOCK_MS },
         );
-        for (const entry of entries) {
-          const ack = await this.processEntry(entry.id, entry.fields);
-          if (ack) {
-            await redis.xAck(
-              SYSTEM_ALERT_STREAM_KEY,
-              SYSTEM_ALERT_CONSUMER_GROUP,
-              entry.id,
-            );
-          }
-        }
+        await this.processEntries(entries);
       } catch (err) {
         if (this.running) {
           this.logger.error(
             `Telegram ops sender poll: ${(err as Error).message}`,
           );
-          await this.sleep(1000);
+          await this.sleep(TELEGRAM_OPS_POLL_ERROR_BACKOFF_MS);
         }
+      }
+    }
+  }
+
+  private async reclaimPendingIfDue(): Promise<void> {
+    const now = Date.now();
+    if (now - this.lastReclaimMs < TELEGRAM_OPS_RECLAIM_INTERVAL_MS) {
+      return;
+    }
+    this.lastReclaimMs = now;
+    const redis = this.redisFactory.getClient();
+    let start = '0-0';
+    do {
+      const claimed = await redis.xAutoClaim(
+        SYSTEM_ALERT_STREAM_KEY,
+        SYSTEM_ALERT_CONSUMER_GROUP,
+        this.consumerName,
+        TELEGRAM_OPS_PENDING_MIN_IDLE_MS,
+        start,
+        TELEGRAM_OPS_STREAM_BATCH_SIZE,
+      );
+      await this.processEntries(claimed.entries);
+      start = claimed.nextStart;
+    } while (this.running && start !== '0-0');
+  }
+
+  private async processEntries(entries: RedisStreamEntry[]): Promise<void> {
+    const redis = this.redisFactory.getClient();
+    for (const entry of entries) {
+      const ack = await this.processEntry(entry.id, entry.fields);
+      if (ack) {
+        await redis.xAck(
+          SYSTEM_ALERT_STREAM_KEY,
+          SYSTEM_ALERT_CONSUMER_GROUP,
+          entry.id,
+        );
       }
     }
   }
@@ -116,7 +157,7 @@ export class TelegramOpsSenderService implements OnModuleInit, OnModuleDestroy {
       this.logger.warn('Skipping invalid system-alerts payload');
       return true;
     }
-    const text = renderSystemAlertText(alertResult.data);
+    const text = renderSystemAlertHtml(alertResult.data);
     const chatIds = await this.subscribers.findAllChatIds();
     if (chatIds.length === 0) {
       return true;
@@ -149,7 +190,9 @@ export class TelegramOpsSenderService implements OnModuleInit, OnModuleDestroy {
 
     await this.throttle(chatId);
 
-    const result = await this.api.sendMessage(chatId, text);
+    const result = await this.api.sendMessage(chatId, text, {
+      parseMode: 'HTML',
+    });
     if (result.ok) {
       return true;
     }
@@ -175,8 +218,10 @@ export class TelegramOpsSenderService implements OnModuleInit, OnModuleDestroy {
       return false;
     }
 
-    this.logger.warn(
-      `Telegram ops send failed (${result.errorCode}): ${result.description ?? 'unknown'}`,
+    // Not retryable (bad ops bot token, malformed HTML): the alert is lost, say so loudly.
+    // Do not publish a system alert from here — it would loop back into this sender.
+    this.logger.error(
+      `Telegram ops alert dropped (${result.errorCode}): ${result.description ?? 'unknown'}`,
     );
     return true;
   }

@@ -1,4 +1,10 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  EXTERNAL_API_ALERTS,
+  EXTERNAL_API_DETAIL_MAX_CHARS,
+  type ExternalApiAlerts,
+  reportOwnCredentialStatus,
+} from '../external-api-alerts';
 import {
   EXCHANGE_RATE_CLIENT_MODULE_OPTIONS,
   type ExchangeRateClientModuleOptions,
@@ -19,6 +25,9 @@ export class ExchangeRateClient implements ExchangeRateClientInterface {
   constructor(
     @Inject(EXCHANGE_RATE_CLIENT_MODULE_OPTIONS)
     private readonly options: ExchangeRateClientModuleOptions,
+    @Optional()
+    @Inject(EXTERNAL_API_ALERTS)
+    private readonly alerts?: ExternalApiAlerts,
   ) {}
 
   private baseUrl(): string {
@@ -78,9 +87,16 @@ export class ExchangeRateClient implements ExchangeRateClientInterface {
       });
       if (!res.ok) {
         const text = await res.text().catch(() => '');
-        this.logger.warn(
-          `ExchangeRate HTTP ${res.status}: ${text.slice(0, 200)}`,
-        );
+        const detail = text.slice(0, EXTERNAL_API_DETAIL_MAX_CHARS);
+        this.logger.warn(`ExchangeRate HTTP ${res.status}: ${detail}`);
+        if (this.options.accessKey) {
+          reportOwnCredentialStatus(this.alerts, {
+            api: 'exchangerate',
+            status: res.status,
+            credential: 'EXCHANGE_RATE_ACCESS_KEY',
+            detail,
+          });
+        }
         return undefined;
       }
       return (await res.json()) as T;

@@ -1,12 +1,23 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import {
+  EXTERNAL_API_ALERTS,
+  EXTERNAL_API_DETAIL_MAX_CHARS,
+  type ExternalApiAlerts,
+  reportOwnCredentialStatus,
+} from '@opden-data-layer/clients';
 import type { InstacartRecipePayload } from './instacart-ingredients';
 
 @Injectable()
 export class InstacartIdpClient {
   private readonly logger = new Logger(InstacartIdpClient.name);
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    @Optional()
+    @Inject(EXTERNAL_API_ALERTS)
+    private readonly alerts?: ExternalApiAlerts,
+  ) {}
 
   async createRecipe(
     payload: InstacartRecipePayload,
@@ -36,7 +47,16 @@ export class InstacartIdpClient {
         } catch {
           errorBody = await response.text();
         }
-        return { error: `HTTP ${response.status}: ${JSON.stringify(errorBody)}` };
+        const error = `HTTP ${response.status}: ${JSON.stringify(errorBody)}`;
+        this.logger.warn(`Instacart IDP ${error.slice(0, EXTERNAL_API_DETAIL_MAX_CHARS)}`);
+        reportOwnCredentialStatus(this.alerts, {
+          api: 'instacart',
+          status: response.status,
+          credential: 'INSTACART_KEY',
+          operation: 'POST /idp/v1/products/recipe',
+          detail: JSON.stringify(errorBody).slice(0, EXTERNAL_API_DETAIL_MAX_CHARS),
+        });
+        return { error };
       }
       const data = (await response.json()) as { products_link_url?: unknown };
       if (typeof data.products_link_url !== 'string' || !data.products_link_url.trim()) {

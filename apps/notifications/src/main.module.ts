@@ -13,6 +13,8 @@ import { DatabaseModule } from './database';
 import { DomainModule } from './domain/domain.module';
 import { TelegramOpsModule } from './telegram-ops/telegram-ops.module';
 import { WsModule } from './ws/ws.module';
+import { SystemAlertsModule } from '@opden-data-layer/system-alerts';
+import { SYSTEM_ALERT_SOURCE } from './constants/system-alerts';
 
 @Module({
   imports: [
@@ -21,6 +23,7 @@ import { WsModule } from './ws/ws.module';
       envFilePath: ['apps/notifications/.env', '.env'],
       load: [notificationsConfig],
     }),
+    SystemAlertsModule.forRoot({ source: SYSTEM_ALERT_SOURCE }),
     RedisClientModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (config: ConfigService) => ({

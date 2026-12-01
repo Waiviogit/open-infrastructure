@@ -14,6 +14,9 @@ export default () => {
       secret: env.JWT_SECRET,
     },
     port: env.PORT,
+    redis: {
+      uri: env.REDIS_URI,
+    },
     ipfs: {
       apiUrl: env.IPFS_API_URL,
       gatewayUrl: env.IPFS_GATEWAY_URL,

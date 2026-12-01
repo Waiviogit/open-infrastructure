@@ -39,6 +39,10 @@ export interface RedisClientInterface {
    */
   releaseLockIfValue(key: string, expectedValue: string): Promise<boolean>;
   del(key: string): Promise<void>;
+  /** INCR then EXPIRE in one MULTI. @returns the new value */
+  incrWithTtl(key: string, ttlSeconds: number): Promise<number>;
+  /** GETDEL: returns the value and deletes the key. */
+  getDel(key: string): Promise<string | null>;
   exists(key: string): Promise<boolean>;
   hGet(key: string, field: string): Promise<string | null>;
   hSet(key: string, field: string, value: string | number): Promise<void>;
@@ -113,6 +117,19 @@ export interface RedisClientInterface {
   lRange(key: string, start: number, stop: number): Promise<string[]>;
 }
 
+/** A Redis connection came back after being unreachable. */
+export interface RedisConnectionOutage {
+  readonly db: number;
+  readonly downMs: number;
+  readonly lastError: string;
+}
+
+export type RedisConnectionRestoredListener = (
+  outage: RedisConnectionOutage,
+) => void;
+
 export interface RedisClientFactoryInterface {
   getClient(db?: number): RedisClientInterface;
+  /** Called once per outage, when the connection is ready again. */
+  onConnectionRestored(listener: RedisConnectionRestoredListener): void;
 }

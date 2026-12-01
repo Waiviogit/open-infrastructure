@@ -58,6 +58,7 @@
     "check:object-create-playbooks": "tsx --tsconfig tsconfig.base.json scripts/check-object-create-playbooks.ts",
     "check:core-imports": "tsx --tsconfig tsconfig.base.json scripts/check-core-imports.ts",
     "check:web-tsconfig-paths": "node scripts/check-web-tsconfig-paths.cjs",
+    "check:system-alerts-wiring": "node scripts/check-system-alerts-wiring.cjs",
     "lint:changed": "node scripts/lint-changed.cjs",
     "i18n:add-keys": "node scripts/i18n-add-keys.cjs",
     "i18n:remove-keys": "node scripts/i18n-remove-keys.cjs",

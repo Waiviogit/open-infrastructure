@@ -147,6 +147,15 @@ One resolver for every Hive account picture: `avatarUrlFromJoinedAccountRow` in 
 - Use typed error classes for domain errors. Map domain errors to HTTP responses in controllers.
 - Do not expose stack traces to clients. Fail fast for unrecoverable errors (invalid config, missing connections).
 
+### System alerts (error monitoring)
+
+Every deployed Nest app reports failures that need an operator to the ops Telegram bot via `SystemErrorReporter` from `@opden-data-layer/system-alerts` (Redis stream `notifications:queue:system-alerts`, consumed by `apps/notifications`). Contract: [`docs/spec/system-alerts.md`](docs/spec/system-alerts.md). What to report, severities and wiring steps: [`docs/spec/system-alerts-reporting.md`](docs/spec/system-alerts-reporting.md). CI: `pnpm check:system-alerts-wiring`.
+
+- Wire every app: `SystemAlertsModule.forRoot({ source: '<nx-project>' })` in `main.module.ts`; `abortOnError: false` + `bootstrap().catch(reportBootstrapFailure)` in `main.ts`; `useSystemAlertExceptionFilter(app)` for HTTP apps; pg pool + Kysely alerts in `database.module.ts`.
+- Report: our API key rejected (401/402/403) → `critical`; DB/Redis unreachable → `critical`; crash → `critical`; job failed permanently / work dropped → `error`; loop without progress → `error` (`ProgressStallMonitor`); our key rate limited → `warn`. Keyed external clients use the `EXTERNAL_API_ALERTS` port (`reportOwnCredentialStatus`).
+- Keep `title` stable (ids go to `lines` / `context`). Credential **names** only — never secret values, headers, query strings or bodies.
+- Producers never call the Telegram API. The contract is copied in `open-data-layer-specialists` (`@odl-private/system-alerts`): change both repos together.
+
 ### Security
 
 - Validate and sanitize all external input (blockchain JSON, API requests).
@@ -258,6 +267,7 @@ Full agent testing rules: [`docs/standards/testing-rules.md`](docs/standards/tes
 - Always invoke the `nx-generate` skill first for any scaffolding task.
 - After scaffolding a new app, immediately add `apps/<app>/package.json` (the Nx Nest generator does not create it).
   - Format: `name: @opden-data-layer/<app>`, `version: 0.0.0`, `private: true`, dependencies include at minimum `@nestjs/common`, `@nestjs/core`, `@nestjs/platform-express`, `reflect-metadata`, `rxjs`. Match version ranges to root `package.json`.
+- Wire system alerts into every new Nest app (see **System alerts (error monitoring)** and [`docs/spec/system-alerts-reporting.md`](docs/spec/system-alerts-reporting.md#wiring-a-nest-app-required-for-every-new-app)); `pnpm check:system-alerts-wiring` fails otherwise.
 
 
 ### Package Management
@@ -344,6 +354,7 @@ Full standards: [`docs/standards/docs-standards.md`](docs/standards/docs-standar
 - Never hardcode secrets or connection strings — env vars only.
 - Never commit `.env` files or secrets.
 - Never use `console.log` in production code.
+- Never ship a Nest app without `SystemAlertsModule`, and never swallow a critical failure (our key rejected, DB/Redis down, dropped work) without reporting it — see **System alerts (error monitoring)**.
 - Never expose stack traces to API clients.
 - Never trust external input without validation.
 - Never violate `@nx/enforce-module-boundaries` constraints.

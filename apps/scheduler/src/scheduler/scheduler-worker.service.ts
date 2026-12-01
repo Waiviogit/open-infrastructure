@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SchedulerRegistry } from '@nestjs/schedule';
+import { SystemErrorReporter } from '@opden-data-layer/system-alerts';
 import { getJobByName } from '../jobs/jobs.registry';
 import {
   SchedulerRepository,
@@ -26,6 +27,7 @@ export class SchedulerWorkerService
     private readonly config: ConfigService,
     private readonly registry: SchedulerRegistry,
     private readonly repo: SchedulerRepository,
+    private readonly reporter: SystemErrorReporter,
   ) {}
 
   onModuleInit(): void {
@@ -84,6 +86,12 @@ export class SchedulerWorkerService
         this.logger.error(
           `Stale work recovery failed: ${(e as Error).message}`,
         );
+        void this.reporter.report({
+          severity: 'error',
+          category: 'job',
+          title: 'Scheduler stale work recovery failed',
+          error: e,
+        });
       }
       const batch = await this.repo.claimBatch(limit);
       for (const item of batch) {
@@ -92,6 +100,12 @@ export class SchedulerWorkerService
       return batch.length;
     } catch (e) {
       this.logger.error(`Worker round failed: ${(e as Error).message}`);
+      void this.reporter.report({
+        severity: 'error',
+        category: 'job',
+        title: 'Scheduler worker round failed',
+        error: e,
+      });
       return 0;
     }
   }
@@ -164,6 +178,14 @@ export class SchedulerWorkerService
         this.logger.error(
           `${item.jobName} failed after ${item.attempts} attempts: ${msg}`,
         );
+        void this.reporter.report({
+          severity: 'error',
+          category: 'job',
+          title: `Scheduler job ${item.jobName} failed permanently`,
+          lines: [`Gave up after ${item.attempts} attempts.`],
+          error: e,
+          context: { job: item.jobName, runId: item.runId },
+        });
         await this.repo.failPermanently(
           item.runId,
           item.queueId,

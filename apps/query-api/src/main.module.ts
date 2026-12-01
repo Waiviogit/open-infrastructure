@@ -24,6 +24,8 @@ import { GovernanceModule } from './domain/governance';
 import { GeoipModule } from './domain/geoip';
 import { ObjectProjectionModule } from './domain/object-projection';
 import { RepositoriesModule } from './repositories';
+import { SystemAlertsModule } from '@opden-data-layer/system-alerts';
+import { SYSTEM_ALERT_SOURCE } from './constants/system-alerts';
 
 @Module({
   imports: [
@@ -32,6 +34,7 @@ import { RepositoriesModule } from './repositories';
       envFilePath: ['apps/query-api/.env', '.env'],
       load: [queryApiConfig],
     }),
+    SystemAlertsModule.forRoot({ source: SYSTEM_ALERT_SOURCE }),
     ScheduleModule.forRoot(),
     RedisClientModule.forRootAsync({
       imports: [ConfigModule],

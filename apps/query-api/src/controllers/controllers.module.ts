@@ -45,6 +45,8 @@ import { PlacesModule } from '../domain/places';
 import { HubFeedModule } from '../domain/hub-feed';
 import { HubFeedController } from './hub-feed.controller';
 import { HubFeedFiltersController } from './hub-feed-filters.controller';
+import { SystemAlertsIngestModule } from '../domain/system-alerts-ingest';
+import { SystemAlertsController } from './system-alerts.controller';
 
 @Module({
   imports: [
@@ -70,6 +72,7 @@ import { HubFeedFiltersController } from './hub-feed-filters.controller';
     PlacesModule,
     // ActivityNotesModule,
     HubFeedModule,
+    SystemAlertsIngestModule,
   ],
   controllers: [
     ObjectsController,
@@ -94,6 +97,7 @@ import { HubFeedFiltersController } from './hub-feed-filters.controller';
     OblController,
     ChannelsController,
     PlacesController,
+    SystemAlertsController,
     // ActivityMessageNotesController,
   ],
 })

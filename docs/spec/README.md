@@ -121,6 +121,8 @@ Details: [architecture overview](../architecture/overview.md).
 | [monetization.md](monetization.md) | Plan tiers, entitlement mapping, gateway enforcement |
 | [acceptance-tests.md](acceptance-tests.md) | Acceptance criteria and non-functional targets |
 | [resolved-view-waivio-legacy.md](resolved-view-waivio-legacy.md) | Informative: legacy Waivio pipeline vs ODL resolution |
+| [system-alerts.md](system-alerts.md) | Operator alert contract, Redis stream, ops Telegram delivery (shared with open-data-layer-specialists) |
+| [system-alerts-reporting.md](system-alerts-reporting.md) | What every app reports to the ops bot, severities, wiring checklist |
 
 ### Open Business Layer (OBL)
 

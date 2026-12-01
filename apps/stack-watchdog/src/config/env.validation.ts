@@ -18,7 +18,17 @@ export type StackWatchdogValidatedEnv = {
   installDir: string;
   runtimeServiceNames: string[];
   extraPullServiceNames: string[];
+  /** Shared ODL Redis (db0); used for operator system alerts. */
+  redisUri: string;
 };
+
+const DEFAULT_REDIS_URI = 'redis://localhost:6379';
+
+function redisUriFrom(raw: Record<string, unknown>): string {
+  return typeof raw.REDIS_URI === 'string' && raw.REDIS_URI.length > 0
+    ? raw.REDIS_URI
+    : DEFAULT_REDIS_URI;
+}
 
 function parseCsvOptional(raw: string | undefined): string[] | undefined {
   if (raw === undefined || raw.trim() === '') {
@@ -70,6 +80,7 @@ export function validateStackWatchdogEnv(
       installDir: installFallback,
       runtimeServiceNames: [...DEFAULT_RUNTIME_SERVICE_NAMES],
       extraPullServiceNames: extraPull,
+      redisUri: redisUriFrom(raw),
     };
   }
 
@@ -89,5 +100,6 @@ export function validateStackWatchdogEnv(
     installDir: parsed.INSTALL_DIR,
     runtimeServiceNames: runtimeOverride ?? [...DEFAULT_RUNTIME_SERVICE_NAMES],
     extraPullServiceNames: extraPull,
+    redisUri: redisUriFrom(raw),
   };
 }

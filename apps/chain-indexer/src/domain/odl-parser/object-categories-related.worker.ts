@@ -1,4 +1,11 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
+import { SystemErrorReporter } from '@opden-data-layer/system-alerts';
 import { ConfigService } from '@nestjs/config';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { ObjectCategoriesRelatedSyncQueueRow } from '@opden-data-layer/odl-db-types';
@@ -33,6 +40,7 @@ export class ObjectCategoriesRelatedWorker implements OnModuleInit, OnModuleDest
     private readonly relatedSyncQueueRepository: ObjectCategoriesRelatedSyncQueueRepository,
     private readonly scopeRebuild: CategoryScopeRebuildService,
     private readonly typeScopeThrottle: CategoryTypeScopeThrottleService,
+    @Optional() private readonly reporter?: SystemErrorReporter,
   ) {}
 
   onModuleInit(): void {
@@ -98,6 +106,14 @@ export class ObjectCategoriesRelatedWorker implements OnModuleInit, OnModuleDest
         }`,
       );
       if (task.attempts >= maxAttempts) {
+        void this.reporter?.report({
+          severity: 'error',
+          category: 'job',
+          title: 'Related categories task dropped',
+          lines: [`Dropped ${task.scope_type}/${task.scope_key} after ${task.attempts} attempts.`],
+          error,
+          context: { scope: `${task.scope_type}/${task.scope_key}` },
+        });
         await this.finishTask(task);
       } else {
         await this.relatedSyncQueueRepository.resetAttempt(task.scope_type, task.scope_key);

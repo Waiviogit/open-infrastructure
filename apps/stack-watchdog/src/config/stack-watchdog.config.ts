@@ -11,6 +11,7 @@ export default () => {
       installDir: env.installDir,
       runtimeServiceNames: env.runtimeServiceNames,
       extraPullServiceNames: env.extraPullServiceNames,
+      redisUri: env.redisUri,
     },
   };
 };

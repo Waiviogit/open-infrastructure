@@ -19,13 +19,17 @@ export class BlockCacheService {
     this.defaultStartBlockNumber = options.startBlockNumber;
   }
 
+  /**
+   * Missing key → configured start block. A Redis error is re-thrown (the block
+   * loop retries): falling back to the start block would silently re-index history.
+   */
   async getBlockNumber(): Promise<number> {
     try {
       const cached = await this.client.get(this.blockNumberKey);
-      return cached ? parseInt(cached) : this.defaultStartBlockNumber;
+      return cached ? parseInt(cached, 10) : this.defaultStartBlockNumber;
     } catch (error) {
       this.logger.error(`Error getting block number from cache: ${error}`);
-      return this.defaultStartBlockNumber;
+      throw error;
     }
   }
 

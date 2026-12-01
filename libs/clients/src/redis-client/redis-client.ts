@@ -3,6 +3,7 @@ import Redis, { ChainableCommander } from 'ioredis';
 import {
   RedisClientInterface,
   RedisClientFactoryInterface,
+  RedisConnectionRestoredListener,
   RedisPipelineInterface,
   RedisStreamEntry,
 } from './interface';
@@ -116,6 +117,23 @@ class RedisClientWrapper implements RedisClientInterface {
 
   async del(key: string): Promise<void> {
     await this.client.del(key);
+  }
+
+  async incrWithTtl(key: string, ttlSeconds: number): Promise<number> {
+    const results = await this.client
+      .multi()
+      .incr(key)
+      .expire(key, ttlSeconds)
+      .exec();
+    const incrResult = results?.[0];
+    if (!incrResult || incrResult[0]) {
+      throw incrResult?.[0] ?? new Error(`INCR ${key} returned no result`);
+    }
+    return Number(incrResult[1]);
+  }
+
+  async getDel(key: string): Promise<string | null> {
+    return this.client.getdel(key);
   }
 
   async exists(key: string): Promise<boolean> {
@@ -376,6 +394,7 @@ export class RedisClientFactory
   private readonly logger = new Logger(RedisClientFactory.name);
   private readonly clients = new Map<number, RedisClientWrapper>();
   private readonly redisUri: string;
+  private readonly restoredListeners: RedisConnectionRestoredListener[] = [];
 
   constructor(@Inject(REDIS_MODULE_OPTIONS) options: RedisModuleOptions) {
     this.redisUri = options.uri;
@@ -393,18 +412,50 @@ export class RedisClientFactory
       maxRetriesPerRequest: 3,
     });
 
+    let downSinceMs: number | null = null;
+    let lastError = '';
+
     client.on('error', (err) => {
       this.logger.error(`Redis db:${db} error: ${err.message}`);
+      downSinceMs ??= Date.now();
+      lastError = err.message;
     });
 
     client.on('connect', () => {
       this.logger.log(`Redis db:${db} connected`);
     });
 
+    client.on('ready', () => {
+      if (downSinceMs === null) {
+        return;
+      }
+      const outage = { db, downMs: Date.now() - downSinceMs, lastError };
+      downSinceMs = null;
+      this.notifyRestored(outage);
+    });
+
     const wrapper = new RedisClientWrapper(client);
     this.clients.set(db, wrapper);
 
     return wrapper;
+  }
+
+  onConnectionRestored(listener: RedisConnectionRestoredListener): void {
+    this.restoredListeners.push(listener);
+  }
+
+  private notifyRestored(
+    outage: Parameters<RedisConnectionRestoredListener>[0],
+  ): void {
+    for (const listener of this.restoredListeners) {
+      try {
+        listener(outage);
+      } catch (e) {
+        this.logger.error(
+          `Redis restored listener failed: ${(e as Error).message}`,
+        );
+      }
+    }
   }
 
   async onModuleDestroy(): Promise<void> {

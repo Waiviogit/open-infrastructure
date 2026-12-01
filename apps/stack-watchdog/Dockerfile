@@ -34,4 +34,8 @@ RUN apt-get update \
 
 COPY --from=builder /deploy ./
 
+# Commit SHA shown on operator alerts (docs/spec/system-alerts.md).
+ARG GIT_SHA=unknown
+ENV APP_VERSION=$GIT_SHA
+
 CMD ["node", "main.js"]

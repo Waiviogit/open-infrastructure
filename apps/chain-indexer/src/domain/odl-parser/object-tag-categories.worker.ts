@@ -1,4 +1,11 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
+import { SystemErrorReporter } from '@opden-data-layer/system-alerts';
 import { ConfigService } from '@nestjs/config';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { UPDATE_TYPES } from '@opden-data-layer/core';
@@ -33,6 +40,7 @@ export class ObjectTagCategoriesWorker implements OnModuleInit, OnModuleDestroy 
     private readonly governanceCacheService: GovernanceCacheService,
     private readonly objectViewService: ObjectViewService,
     private readonly tagCategoryItemsRepository: ObjectTagCategoryItemsRepository,
+    @Optional() private readonly reporter?: SystemErrorReporter,
   ) {}
 
   onModuleInit(): void {
@@ -123,6 +131,14 @@ export class ObjectTagCategoriesWorker implements OnModuleInit, OnModuleDestroy 
         }`,
       );
       if (attempts >= maxAttempts) {
+        void this.reporter?.report({
+          severity: 'error',
+          category: 'job',
+          title: 'Tag categories task dropped',
+          lines: [`Dropped '${objectId}' after ${attempts} attempts.`],
+          error,
+          context: { objectId },
+        });
         await this.syncQueue.deleteOne(objectId);
       } else {
         await this.syncQueue.resetAttempt(objectId);

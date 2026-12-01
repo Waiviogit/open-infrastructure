@@ -5,9 +5,17 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { setupSwagger } from './openapi/setup-swagger';
 import { MainModule } from './main.module';
+import {
+  reportBootstrapFailure,
+  useSystemAlertExceptionFilter,
+} from '@opden-data-layer/system-alerts';
+import { SYSTEM_ALERT_SOURCE } from './constants/system-alerts';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(MainModule);
+  const app = await NestFactory.create<NestExpressApplication>(MainModule, {
+    abortOnError: false,
+  });
+  useSystemAlertExceptionFilter(app);
   const config = app.get(ConfigService);
   app.set('trust proxy', config.get<number>('http.trustProxy', 0));
   const globalPrefix = 'query';
@@ -39,4 +47,10 @@ async function bootstrap() {
   Logger.log(`MCP endpoint: http://localhost:${port}/${globalPrefix}/mcp`);
 }
 
-bootstrap();
+bootstrap().catch((error: unknown) =>
+  reportBootstrapFailure({
+    source: SYSTEM_ALERT_SOURCE,
+    error,
+    redisUri: process.env['REDIS_URI'],
+  }),
+);

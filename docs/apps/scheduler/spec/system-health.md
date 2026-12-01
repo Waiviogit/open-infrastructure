@@ -44,4 +44,4 @@ node dist/apps/scheduler/main.js --run-job=system-health-check
 
 ## Extending alerts
 
-New producers should depend on `@opden-data-layer/system-alerts` and call `SystemAlertPublisherService.publish()` with a typed `SystemAlert`. Do not call Telegram from scheduler or other apps directly.
+New producers use `SystemErrorReporter.report()` from `@opden-data-layer/system-alerts` (rules: [system-alerts-reporting.md](../../../spec/system-alerts-reporting.md)). The scheduler worker also reports jobs that fail permanently. Do not call Telegram from scheduler or other apps directly.

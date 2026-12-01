@@ -44,4 +44,8 @@ ENV KNOWLEDGE_WORKSPACE_ROOT=/app
 ENV KNOWLEDGE_STARTUP_REINDEX=true
 ENV KNOWLEDGE_SKILLS_REMOTE_ENABLED=true
 
+# Commit SHA shown on operator alerts (docs/spec/system-alerts.md).
+ARG GIT_SHA=unknown
+ENV APP_VERSION=$GIT_SHA
+
 CMD ["node", "main.js"]
