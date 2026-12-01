@@ -1,6 +1,6 @@
 /**
  * Stream MongoDB wobject JSON array export into ODL Postgres tables.
- * Usage: pnpm migrate:mongo-objects <path-to.json> [--skip-indexes]
+ * Usage: pnpm migrate:mongo-objects <path-to.json> [--skip-indexes | --default-names-only]
  *        pnpm migrate:mongo-objects --recreate-indexes
  * Requires POSTGRES_HOST, POSTGRES_USER, POSTGRES_DATABASE (and optionally POSTGRES_PASSWORD, POSTGRES_PORT).
  *
@@ -11,6 +11,13 @@
  *                 those tables (through 00059_object_updates_search_json_prefix).
  * --recreate-indexes  Only run index recreate (resume after a failed --skip-indexes
  *                 recreate; CREATE INDEX IF NOT EXISTS). No JSON file required.
+ * --default-names-only  Backfill: stream the dump and write only the `default_name` → `name`
+ *                 updates (plus creator votes) for objects already in Postgres. No core rows,
+ *                 fields, votes or authority rows. Not combinable with the index flags.
+ *
+ * `default_name`: written as a locale-neutral `name` update (id `legacy_default_name_<object_id>`)
+ * only when the dump has no `name` field of its own and Postgres has no `name` row for the
+ * object. Inserted objects are enqueued for an `object_search_docs` rebuild.
  *
  * Re-runs: inserts use ON CONFLICT DO NOTHING for child tables; objects_core
  * updates `created_at` when the export includes `createdAt` (COALESCE keeps
@@ -39,6 +46,7 @@ import type {
 import { OBJECT_TYPE_REGISTRY } from '../../../libs/core/src/object-type-registry';
 import { UPDATE_REGISTRY } from '../../../libs/core/src/update-registry';
 import { UPDATE_TYPES } from '../../../libs/core/src/update-registry/update-types';
+import { ObjectSearchQueueRepository } from '@opden-data-layer/object-search';
 import { Kysely, PostgresDialect, sql } from 'kysely';
 import { Pool } from 'pg';
 import streamArray from 'stream-json/streamers/stream-array.js';
@@ -69,8 +77,14 @@ import {
   transformTelephoneFromField,
 } from './value-strategies';
 import { mapMongoAuthorityField } from './authority-field-map';
+import {
+  buildDefaultNameUpdateId,
+  dumpHasOwnName,
+  pickDefaultName,
+} from './default-name';
 
 const BATCH_SIZE = 5000;
+const MS_PER_SECOND = 1000;
 /** ODL default rank context (see rankVotePayloadSchema). */
 const LEGACY_RANK_CONTEXT = 'default';
 
@@ -84,6 +98,17 @@ type InsertUpdateRow = Omit<
   /** Mirrors indexer: mean ODL rank (0–10000) across rank_votes for `aggregateRating` with `rank_aggregation: average`. */
   rank_score?: number | null;
 };
+
+/** `default_name` → `name` update with its creator `for` vote; written only when still nameless. */
+interface DefaultNameCandidate {
+  update: InsertUpdateRow;
+  vote: NewValidityVote;
+}
+
+interface MigrateOptions {
+  skipIndexes: boolean;
+  defaultNamesOnly: boolean;
+}
 
 interface MigrationStats {
   objectsSeen: number;
@@ -108,6 +133,10 @@ interface MigrationStats {
   rankRowsBuffered: number;
   rankVotesSkippedOutOfRange: number;
   rankVotesSkippedNoVoter: number;
+  defaultNamesBuffered: number;
+  defaultNamesInserted: number;
+  defaultNamesSkippedNameExists: number;
+  defaultNamesSkippedNoObject: number;
 }
 
 function fail(message: string): never {
@@ -265,6 +294,10 @@ class MongoToPgMigrator {
 
   private rankBuffer: NewRankVote[] = [];
 
+  private defaultNameBuffer: DefaultNameCandidate[] = [];
+
+  private readonly objectSearchQueue: ObjectSearchQueueRepository;
+
   readonly stats: MigrationStats = {
     objectsSeen: 0,
     objectsSkippedUnknownType: 0,
@@ -288,13 +321,21 @@ class MongoToPgMigrator {
     rankRowsBuffered: 0,
     rankVotesSkippedOutOfRange: 0,
     rankVotesSkippedNoVoter: 0,
+    defaultNamesBuffered: 0,
+    defaultNamesInserted: 0,
+    defaultNamesSkippedNameExists: 0,
+    defaultNamesSkippedNoObject: 0,
   };
 
-  constructor(connectionString: string) {
+  constructor(
+    connectionString: string,
+    private readonly defaultNamesOnly = false,
+  ) {
     const pool = new Pool({ connectionString });
     this.db = new Kysely<OdlDatabase>({
       dialect: new PostgresDialect({ pool }),
     });
+    this.objectSearchQueue = new ObjectSearchQueueRepository(this.db);
   }
 
   async destroy(): Promise<void> {
@@ -343,6 +384,84 @@ class MongoToPgMigrator {
       .values(rows as unknown as NewObjectUpdate[])
       .onConflict((oc) => oc.column('update_id').doNothing())
       .execute();
+  }
+
+  /**
+   * Writes buffered `default_name` candidates whose object exists and still has no `name` row
+   * (dump-side check is done at buffer time), with their creator votes, in one transaction so a
+   * crash never leaves a name without its vote. Inserted objects are enqueued for search docs.
+   */
+  private async flushDefaultNames(): Promise<void> {
+    if (this.defaultNameBuffer.length === 0) {
+      return;
+    }
+    const byObjectId = new Map<string, DefaultNameCandidate>();
+    for (const candidate of this.defaultNameBuffer) {
+      byObjectId.set(candidate.update.object_id, candidate);
+    }
+    this.defaultNameBuffer = [];
+
+    const existing = await this.db
+      .selectFrom('objects_core as oc')
+      .select((eb) => [
+        'oc.object_id',
+        eb
+          .exists(
+            eb
+              .selectFrom('object_updates as ou')
+              .select('ou.update_id')
+              .whereRef('ou.object_id', '=', 'oc.object_id')
+              .where('ou.update_type', '=', UPDATE_TYPES.NAME),
+          )
+          .as('has_name'),
+      ])
+      .where('oc.object_id', 'in', [...byObjectId.keys()])
+      .execute();
+
+    const eligible: DefaultNameCandidate[] = [];
+    for (const row of existing) {
+      const candidate = byObjectId.get(row.object_id);
+      if (!candidate) {
+        continue;
+      }
+      if (row.has_name) {
+        this.stats.defaultNamesSkippedNameExists += 1;
+        continue;
+      }
+      eligible.push(candidate);
+    }
+    this.stats.defaultNamesSkippedNoObject += byObjectId.size - existing.length;
+    if (eligible.length === 0) {
+      return;
+    }
+
+    await this.db.transaction().execute(async (trx) => {
+      const inserted = await trx
+        .insertInto('object_updates')
+        .values(eligible.map((c) => c.update) as unknown as NewObjectUpdate[])
+        .onConflict((oc) => oc.column('update_id').doNothing())
+        .returning(['update_id', 'object_id'])
+        .execute();
+      if (inserted.length === 0) {
+        return;
+      }
+      const insertedUpdateIds = new Set(inserted.map((r) => r.update_id));
+      await trx
+        .insertInto('validity_votes')
+        .values(
+          eligible
+            .filter((c) => insertedUpdateIds.has(c.update.update_id))
+            .map((c) => c.vote),
+        )
+        .onConflict((oc) => oc.columns(['update_id', 'voter']).doNothing())
+        .execute();
+      await this.objectSearchQueue.enqueueMany(
+        inserted.map((r) => r.object_id),
+        Math.floor(Date.now() / MS_PER_SECOND),
+        trx,
+      );
+      this.stats.defaultNamesInserted += inserted.length;
+    });
   }
 
   private async flushFavorites(): Promise<void> {
@@ -399,10 +518,11 @@ class MongoToPgMigrator {
       .execute();
   }
 
-  /** FK-safe order: core → updates → rank_votes → favorite/ownership → validity_votes. */
+  /** FK-safe order: core → updates → default names → rank_votes → favorite/ownership → validity_votes. */
   async flushAll(): Promise<void> {
     await this.flushCore();
     await this.flushUpdates();
+    await this.flushDefaultNames();
     await this.flushRankVotes();
     await this.flushFavorites();
     await this.flushOwnerships();
@@ -435,6 +555,11 @@ class MongoToPgMigrator {
       await this.flushUpdates();
       await this.flushRankVotes();
       await this.flushVotes();
+    }
+    if (this.defaultNameBuffer.length >= BATCH_SIZE) {
+      await this.flushCore();
+      await this.flushUpdates();
+      await this.flushDefaultNames();
     }
   }
 
@@ -506,6 +631,10 @@ class MongoToPgMigrator {
     }
 
     const objectTxId = buildObjectLegacyTransactionId(author, authorPermlink);
+    if (this.defaultNamesOnly) {
+      this.bufferDefaultName(doc, authorPermlink, creator, objectTxId);
+      return;
+    }
     this.pushCore({
       object_id: authorPermlink,
       object_type: objectType,
@@ -531,6 +660,54 @@ class MongoToPgMigrator {
         galleryAlbumIdToName,
       );
     }
+    this.bufferDefaultName(doc, authorPermlink, creator, objectTxId);
+  }
+
+  /**
+   * Legacy Waivio showed `default_name` when an object had no `name` field. Buffer it as a
+   * locale-neutral `name` update dated by the object's own ObjectId (block-0 event_seq, so any
+   * on-chain update outranks it) with the creator's auto `for` vote.
+   */
+  private bufferDefaultName(
+    doc: MongoWObject,
+    objectId: string,
+    creator: string,
+    objectTxId: string,
+  ): void {
+    const defaultName = pickDefaultName(doc);
+    if (!defaultName || dumpHasOwnName(doc.fields)) {
+      return;
+    }
+    const objectOidHex = mongoIdToString(doc._id);
+    const eventSeq = legacyEventSeqFromObjectIdHex(objectOidHex);
+    const createdAtUnix = objectOidHex
+      ? createdAtUnixFromObjectId(objectOidHex)
+      : Math.floor((parseMongoCreatedAt(doc.createdAt)?.getTime() ?? 0) / MS_PER_SECOND);
+    const updateId = buildDefaultNameUpdateId(objectId);
+    this.defaultNameBuffer.push({
+      update: {
+        update_id: updateId,
+        object_id: objectId,
+        update_type: UPDATE_TYPES.NAME,
+        creator,
+        locale: null,
+        created_at_unix: createdAtUnix,
+        event_seq: eventSeq,
+        transaction_id: objectTxId,
+        value_text: defaultName,
+        value_json: null,
+        value_geo: null,
+      },
+      vote: {
+        update_id: updateId,
+        object_id: objectId,
+        voter: creator,
+        vote: 'for',
+        event_seq: eventSeq,
+        transaction_id: objectTxId,
+      },
+    });
+    this.stats.defaultNamesBuffered += 1;
   }
 
   private processField(
@@ -1178,7 +1355,10 @@ async function recreateObjectUpdatesIndexes(db: Kysely<OdlDatabase>): Promise<vo
   console.log('Indexes recreated.');
 }
 
-async function migrateFile(filePath: string, skipIndexes: boolean): Promise<void> {
+async function migrateFile(
+  filePath: string,
+  { skipIndexes, defaultNamesOnly }: MigrateOptions,
+): Promise<void> {
   const resolved = path.resolve(filePath);
   if (!fs.existsSync(resolved)) {
     fail(`File not found: ${resolved}`);
@@ -1186,7 +1366,7 @@ async function migrateFile(filePath: string, skipIndexes: boolean): Promise<void
 
   const databaseUrl = resolveConnectionString();
 
-  const migrator = new MongoToPgMigrator(databaseUrl);
+  const migrator = new MongoToPgMigrator(databaseUrl, defaultNamesOnly);
 
   if (skipIndexes) {
     await dropObjectUpdatesIndexes(migrator.db);
@@ -1265,6 +1445,11 @@ function main(): void {
   const recreateIndexesOnly = args.includes('--recreate-indexes');
   const fileArg = args.find((a) => !a.startsWith('--'));
   const skipIndexes = args.includes('--skip-indexes');
+  const defaultNamesOnly = args.includes('--default-names-only');
+
+  if (defaultNamesOnly && (skipIndexes || recreateIndexesOnly)) {
+    fail('--default-names-only cannot be combined with --skip-indexes or --recreate-indexes');
+  }
 
   if (recreateIndexesOnly) {
     recreateIndexesStandalone().catch((err: unknown) => {
@@ -1276,12 +1461,12 @@ function main(): void {
 
   if (!fileArg?.trim()) {
     fail(
-      'Usage: tsx scripts/migrate-mongo-to-pg/objects/index.ts <path-to-wobjects.json> [--skip-indexes]\n' +
+      'Usage: tsx scripts/migrate-mongo-to-pg/objects/index.ts <path-to-wobjects.json> [--skip-indexes | --default-names-only]\n' +
         '       tsx scripts/migrate-mongo-to-pg/objects/index.ts --recreate-indexes',
     );
   }
 
-  migrateFile(fileArg, skipIndexes).catch((err: unknown) => {
+  migrateFile(fileArg, { skipIndexes, defaultNamesOnly }).catch((err: unknown) => {
     console.error(err);
     process.exit(1);
   });

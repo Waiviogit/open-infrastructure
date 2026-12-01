@@ -42,6 +42,22 @@ pnpm migrate:mongo-objects --recreate-indexes
 
 Re-running the same export is safe: child rows still use `ON CONFLICT DO NOTHING`, but existing `objects_core` rows get `created_at` updated from Mongo `createdAt` when present (no truncate required for that column).
 
+**`default_name`.** Waivio showed a wobject's top-level `default_name` when the object had no `name` field. The importer writes it as a `name` update (id `legacy_default_name_<object_id>`, locale-neutral, creator `for` vote, block-0 `event_seq` from the object's ObjectId so any on-chain update outranks it) only when:
+
+- the dump has no `name` field of its own (with an `_id` and a non-blank body), and
+- Postgres has no `name` row for the object yet (covers names added on chain after the import and re-runs).
+
+Objects that get a name are enqueued in `object_search_docs_sync_queue`.
+
+Backfill for objects imported before this rule existed (writes only these `name` rows; no core rows, fields, votes or authority rows):
+
+```bash
+pnpm migrate:mongo-objects <path-to-wobjects.json> --default-names-only
+pnpm search-docs:rebuild --queued   # or let the chain-indexer worker drain the queue
+```
+
+`--default-names-only` cannot be combined with `--skip-indexes` or `--recreate-indexes`.
+
 ### Posts
 
 ```bash
