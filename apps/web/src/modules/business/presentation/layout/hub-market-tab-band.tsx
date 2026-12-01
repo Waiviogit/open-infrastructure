@@ -1,7 +1,6 @@
 'use client';
 
 import { useI18n } from '@/i18n/providers/i18n-provider';
-import { Icon, type IconName } from '@/icons';
 import {
   OptimisticNavLink,
   profileSectionTabClass,
@@ -19,17 +18,6 @@ import {
   businessNavItems,
 } from '../../domain/business-nav';
 import type { BusinessNavId } from '../../domain/routes';
-
-const TAB_ICONS: Readonly<Record<BusinessNavId, IconName>> = {
-  discover: 'store',
-  offers: 'briefcase',
-  requests: 'hand-helping',
-  relationships: 'users',
-  arbitration: 'landmark',
-  'dispute-resolution': 'flag',
-};
-
-const TAB_ICON_SIZE = 18;
 
 /** Market sections as the hub's second-level band (same chrome as the Feed tab band). */
 export function MarketTabNavView({
@@ -62,14 +50,7 @@ export function MarketTabNavView({
             className={profileSectionTabClass(active, 'primary')}
             aria-current={active ? 'page' : undefined}
           >
-            <span className="inline-flex items-center gap-2">
-              <Icon
-                name={TAB_ICONS[item.id]}
-                size={TAB_ICON_SIZE}
-                className="shrink-0"
-              />
-              {t(item.labelKey)}
-            </span>
+            {t(item.labelKey)}
           </OptimisticNavLink>
         );
       })}

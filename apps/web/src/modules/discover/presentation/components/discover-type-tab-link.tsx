@@ -2,16 +2,12 @@
 
 import type { ReactNode } from 'react';
 
-import { Icon, type IconName } from '@/icons';
 import { OptimisticNavLink } from '@/shared/presentation';
 
 import { writeDiscoverObjectTypeCookie } from '../../domain/discover-type-cookie';
 
-export const DISCOVER_TAB_ICON_SIZE = 18;
-
 export type DiscoverTypeTabLinkProps = {
   href: string;
-  icon: IconName;
   label: ReactNode;
   active: boolean;
   className: string;
@@ -26,7 +22,6 @@ export type DiscoverTypeTabLinkProps = {
  */
 export function DiscoverTypeTabLink({
   href,
-  icon,
   label,
   active,
   className,
@@ -46,10 +41,7 @@ export function DiscoverTypeTabLink({
         onNavigate?.();
       }}
     >
-      <span className="inline-flex items-center gap-2 whitespace-nowrap">
-        <Icon name={icon} size={DISCOVER_TAB_ICON_SIZE} className="shrink-0" />
-        {label}
-      </span>
+      <span className="whitespace-nowrap">{label}</span>
     </OptimisticNavLink>
   );
 }

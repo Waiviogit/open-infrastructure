@@ -21,10 +21,6 @@ import {
   discoverMoreTypeTab,
   listDiscoverPopularObjectTypes,
 } from '../../domain/discover-registry';
-import {
-  DISCOVER_USERS_ICON,
-  iconForDiscoverObjectType,
-} from '../../domain/discover-type-icons';
 import { DiscoverMoreTypesMenu } from './discover-more-types-menu';
 import { DiscoverTypeTabLink } from './discover-type-tab-link';
 
@@ -57,7 +53,6 @@ export function DiscoverTypesNav({ search }: { search: string }) {
         <DiscoverTypeTabLink
           key={type}
           href={buildDiscoverHref({ type, q, sort })}
-          icon={iconForDiscoverObjectType(type)}
           label={formatObjectTypeLabel(type)}
           active={type === activeType}
           className={profileSectionTabClass(type === activeType, 'primary')}
@@ -66,7 +61,6 @@ export function DiscoverTypesNav({ search }: { search: string }) {
       ))}
       <DiscoverTypeTabLink
         href={buildDiscoverHref({ users: true, q, sort })}
-        icon={DISCOVER_USERS_ICON}
         label={t('discover_users_menu')}
         active={usersMode}
         className={profileSectionTabClass(usersMode, 'primary')}
@@ -74,7 +68,6 @@ export function DiscoverTypesNav({ search }: { search: string }) {
       {moreTypeTab ? (
         <DiscoverTypeTabLink
           href={buildDiscoverHref({ type: moreTypeTab, q, sort })}
-          icon={iconForDiscoverObjectType(moreTypeTab)}
           label={formatObjectTypeLabel(moreTypeTab)}
           active
           className={profileSectionTabClass(true, 'primary')}

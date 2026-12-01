@@ -57,14 +57,14 @@ Cookie `discover_object_type` stores the last picked registry object type (clien
 
 ## Type menu
 
-`HubDiscoverTabBand` (`modules/discover`), mounted in `(hub)/layout.tsx` next to the Feed and Market bands: a full-width band under the hub section nav with the same chrome (`ScrollableHorizontalTabNav`, primary tabs with a glyph from `@/icons`, centred when it fits, horizontal scroll with arrows when it does not). It follows the optimistic navigation target, so the active tab switches on click.
+`HubDiscoverTabBand` (`modules/discover`), mounted in `(hub)/layout.tsx` next to the Feed and Market bands: a full-width band under the hub section nav with the same chrome (`ScrollableHorizontalTabNav`, text-only primary tabs (no icons), centred when it fits, horizontal scroll with arrows when it does not). It follows the optimistic navigation target, so the active tab switches on click.
 
 Tabs, in order:
 
 1. **Popular types** — `product`, `business`, `restaurant`, `person`, `book` (`DISCOVER_POPULAR_OBJECT_TYPES`). No "Popular" heading.
 2. **Users** — `?users=1`.
 3. **Active More type** — when the active type was picked from More (e.g. `recipe`), it shows as an active tab here. Picking a popular type removes it.
-4. **More ▾** — popover with a type search (`discover_search_object_types`) and every other registry type, alphabetical, each with its glyph. The active type uses `bg-accent-soft`. Escape, an outside click or a pick closes it. It is portaled with fixed positioning so the scrollable tab row does not clip it.
+4. **More ▾** — popover with a type search (`discover_search_object_types`) and every other registry type, alphabetical, as text-only rows. The active type uses `bg-accent-soft`. Escape, an outside click or a pick closes it. It is portaled with fixed positioning so the scrollable tab row does not clip it.
 
 Type links replace the URL and keep `q` and `sort`; `tags`, `box` and `map` are dropped (they are type-specific). Mixed search results (`type=all`, from header search) leave every tab inactive.
 

@@ -2,10 +2,7 @@ import { OBJECT_TYPES, type ObjectType } from '@opden-data-layer/core/object-typ
 
 import type { IconName } from '@/icons';
 
-/** Glyph for the Users row in the discover sidebar. */
-export const DISCOVER_USERS_ICON = 'users' satisfies IconName;
-
-/** One Lucide glyph per registry object type, used by the discover sidebar and mobile type sheet. */
+/** One Lucide glyph per registry object type, used by the feed filter rail's type rows. */
 export const DISCOVER_TYPE_ICONS: Record<ObjectType, IconName> = {
   [OBJECT_TYPES.PRODUCT]: 'package',
   [OBJECT_TYPES.BOOK]: 'book',

@@ -25,7 +25,6 @@ import {
   listDiscoverMoreObjectTypes,
   matchesDiscoverTypeSearch,
 } from '../../domain/discover-registry';
-import { iconForDiscoverObjectType } from '../../domain/discover-type-icons';
 import { DiscoverTypeTabLink } from './discover-type-tab-link';
 
 const MENU_GAP_PX = 4;
@@ -201,7 +200,6 @@ export function DiscoverMoreTypesMenu({
                     <li key={type}>
                       <DiscoverTypeTabLink
                         href={buildDiscoverHref({ type, q, sort })}
-                        icon={iconForDiscoverObjectType(type)}
                         label={formatObjectTypeLabel(type)}
                         active={type === activeType}
                         className={moreRowClass(type === activeType)}
