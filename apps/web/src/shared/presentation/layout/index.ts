@@ -31,7 +31,11 @@ export type { MasonryGridProps } from './arrangements/masonry-grid';
 export { CenteredArticle } from './arrangements/centered-article';
 export type { CenteredArticleProps } from './arrangements/centered-article';
 
-export { PROFILE_RAIL_STICKY_CLASS, PROFILE_FILTER_RAIL_STICKY_CLASS } from './profile-filter-rail-classes';
+export {
+  PROFILE_RAIL_STICKY_CLASS,
+  PROFILE_RAIL_STATIC_CLASS,
+  PROFILE_FILTER_RAIL_STICKY_CLASS,
+} from './profile-filter-rail-classes';
 
 export {
   HORIZONTAL_TAB_NAV_SCROLL_CLASS,

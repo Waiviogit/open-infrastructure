@@ -9,7 +9,10 @@ import { ActivityFiltersFromUrl } from '@/modules/user-activity/presentation/com
 import { isUserProfileActivityTab } from '@/modules/user-activity/domain/activity-filters-url';
 import { MessagingProfileAboutRail } from '@/modules/messaging/presentation/messaging-profile-about-rail';
 import { isUserProfileWalletSection } from '../../domain/profile-transfers-url';
-import { PROFILE_FILTER_RAIL_STICKY_CLASS } from '@/shared/presentation/layout';
+import {
+  PROFILE_FILTER_RAIL_STICKY_CLASS,
+  PROFILE_RAIL_STATIC_CLASS,
+} from '@/shared/presentation/layout';
 import { isUserProfileMessagesTab } from './profile-path';
 import { isUserProfilePostsTab } from '../../domain/profile-post-filters-url';
 import { isUserProfileFavoritesTab } from '../../domain/profile-shop-filters-url';
@@ -84,12 +87,7 @@ function RightSidebarContent({ accountName, viewerUsername }: RightSidebarProps)
 
   if (isUserProfileWalletSection(pathname)) {
     return (
-      <aside
-        className={[
-          PROFILE_FILTER_RAIL_STICKY_CLASS,
-          'min-w-0 space-y-card-padding overflow-x-hidden',
-        ].join(' ')}
-      >
+      <aside className={[PROFILE_RAIL_STATIC_CLASS, 'space-y-card-padding'].join(' ')}>
         <WalletActionsSidebarTop
           accountName={accountName}
           viewerUsername={viewerUsername ?? null}

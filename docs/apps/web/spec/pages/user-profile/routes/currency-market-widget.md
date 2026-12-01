@@ -6,7 +6,7 @@ type: spec
 status: active
 scope: web
 tags: [web, page, user-profile, wallet, currency]
-updated_at: 2026-07-08
+updated_at: 2026-12-01
 related:
   - docs/apps/web/spec/pages/user-profile/routes/transfers.md
   - docs/apps/web/spec/pages/user-profile/routes/engine-wallet-operations.md
@@ -33,6 +33,7 @@ The transfers right sidebar stacks three blocks in legacy order:
 
 Implementation: `apps/web/src/modules/user-profile/presentation/components/right-sidebar.tsx`.
 
+- **Scrolls with the page:** the rail is not sticky and has no inner scrollbar (`PROFILE_RAIL_STATIC_CLASS`), so an expanded chart never adds a rail scrollbar on short screens.
 - **Desktop-only:** right rail is hidden below `lg` and in Instagram shell (`shell-hide-instagram`).
 - **Client-only fetch:** panel loads on mount via BFF (`GET /api/currency/market-panel`); skeleton until first response. No SSR prefetch today (profile shell is client-rendered).
 

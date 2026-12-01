@@ -109,6 +109,7 @@ Throws if used outside `LayoutProvider`.
 - Prefer **CSS** (Tailwind responsive variants on the element itself: `hidden lg:block`, `lg:hidden`) for responsive visibility — no wrapper component.
 - **Profile** default shell uses three columns at `lg+`; **about** uses two (main + right); **map** and **waiv-table** use a single column.
 - **Profile rails** (`PROFILE_RAIL_STICKY_CLASS`) are sticky below the header, cap height to `100dvh` minus header, scroll **vertically** only (`overflow-x-hidden`). Do not omit the X clip — Windows classic scrollbars plus `overflow-y-auto` otherwise paint a horizontal bar that Chrome device mode (overlay scrollbars) does not show.
+- **Wallet rail** (transfers tab) uses `PROFILE_RAIL_STATIC_CLASS` instead: not sticky, no height cap, no inner scrollbar — it scrolls with the page. Its content (actions + market card with an expanded chart + claim rewards) outgrows short viewports, where the sticky cap painted an inner scrollbar.
 - **Layout tokens** (`--shell-header-height`, `--shell-left-width`, `--shell-right-width`, `--shell-bottom-height`) are defined per theme in `theme.css` and mapped in `tailwind.config.js` — see [theme.md](theme.md).
 - **Horizontal tab menus** (profile primary/sub nav, object section tabs, hub `AppSectionNav`) use shared classes from `horizontal-tab-nav-classes.ts`: single row (`flex-nowrap`), `overflow-x-auto`, optional gutter/card bleed. Tab links use `shrink-0 whitespace-nowrap` via `profileSectionTabClass`. Scrollbar hidden on touch (`scrollbar-hide`).
 
