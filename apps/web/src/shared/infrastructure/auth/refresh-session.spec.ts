@@ -4,6 +4,7 @@ jest.mock('jose', () => ({
 
 import {
   fetchSessionTokenPairFromAuthApi,
+  REFRESH_ROTATION_REUSE_MS,
   resolveProxySessionRefresh,
 } from './refresh-session';
 import { shouldSkipProxySessionRefresh } from './proxy-session-paths';
@@ -104,6 +105,73 @@ describe('fetchSessionTokenPairFromAuthApi', () => {
 
     expect(a).toEqual(b);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  function okResponse(refreshToken: string): Response {
+    return {
+      ok: true,
+      json: async () => ({
+        accessToken: `access-${refreshToken}`,
+        refreshToken,
+        user: { username: 'alice' },
+      }),
+    } as Response;
+  }
+
+  it('hands a finished rotation to a late request still carrying the old token', async () => {
+    const fetchMock = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce(okResponse('rotated-1'))
+      .mockResolvedValueOnce({ ok: false, json: async () => ({}) } as Response);
+
+    const token = 'late-request-token';
+    const first = await fetchSessionTokenPairFromAuthApi(token, null, env);
+    const late = await fetchSessionTokenPairFromAuthApi(token, null, env);
+
+    expect(late).toEqual(first);
+    expect(late).toEqual(
+      expect.objectContaining({
+        status: 'ok',
+        tokens: expect.objectContaining({ refreshToken: 'rotated-1' }),
+      }),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls auth-api again once the reuse window has passed', async () => {
+    const start = 1_000_000;
+    const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(start);
+    const fetchMock = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce(okResponse('rotated-a'))
+      .mockResolvedValueOnce(okResponse('rotated-b'));
+
+    const token = 'expiring-reuse-token';
+    await fetchSessionTokenPairFromAuthApi(token, null, env);
+    nowSpy.mockReturnValue(start + REFRESH_ROTATION_REUSE_MS);
+    const second = await fetchSessionTokenPairFromAuthApi(token, null, env);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(second).toEqual(
+      expect.objectContaining({
+        tokens: expect.objectContaining({ refreshToken: 'rotated-b' }),
+      }),
+    );
+  });
+
+  it('does not reuse a failed refresh', async () => {
+    const fetchMock = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce({ ok: false, json: async () => ({}) } as Response)
+      .mockResolvedValueOnce(okResponse('rotated-after-failure'));
+
+    const token = 'failed-then-ok-token';
+    const failed = await fetchSessionTokenPairFromAuthApi(token, null, env);
+    const retried = await fetchSessionTokenPairFromAuthApi(token, null, env);
+
+    expect(failed).toEqual({ status: 'auth_failed' });
+    expect(retried).toEqual(expect.objectContaining({ status: 'ok' }));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -1,57 +1,52 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
-import { authApiUrl } from '@/shared/infrastructure/auth/bff-proxy';
+import {
+  applySessionTokensToResponse,
+  fetchSessionTokenPairFromAuthApi,
+} from '@/shared/infrastructure/auth/refresh-session';
 import { AUTH_REFRESH_COOKIE } from '@/shared/infrastructure/auth/session-cookie';
-import { setSessionCookiesFromAuthApiResponse } from '@/shared/infrastructure/auth/set-session-on-response';
-import type { AuthApiTokenResponse } from '@/shared/infrastructure/auth/session-tokens';
 
-export async function POST(req: Request) {
-  let body = await req.text();
-  if (!body || body === '{}') {
-    const rt = (await cookies()).get(AUTH_REFRESH_COOKIE)?.value;
-    if (rt) {
-      body = JSON.stringify({ refreshToken: rt });
-    }
-  }
-  const ua = req.headers.get('user-agent');
-  const res = await fetch(authApiUrl('/refresh'), {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(ua ? { 'user-agent': ua } : {}),
-    },
-    body,
-  });
+const UNAUTHORIZED_STATUS = 401;
+const SERVICE_UNAVAILABLE_STATUS = 503;
 
-  const text = await res.text();
-  if (!res.ok) {
-    return new NextResponse(text, {
-      status: res.status,
-      headers: {
-        'Content-Type': res.headers.get('content-type') ?? 'application/json',
-      },
-    });
-  }
-
-  let json: AuthApiTokenResponse;
+async function readRefreshToken(req: Request): Promise<string | null> {
   try {
-    json = JSON.parse(text) as AuthApiTokenResponse;
+    const body = (await req.json()) as { refreshToken?: unknown };
+    if (typeof body?.refreshToken === 'string' && body.refreshToken.trim()) {
+      return body.refreshToken.trim();
+    }
   } catch {
-    return new NextResponse(text, {
-      status: res.status,
-      headers: {
-        'Content-Type': res.headers.get('content-type') ?? 'application/json',
-      },
-    });
+    // Empty or non-JSON body: fall back to the session cookie.
+  }
+  return (await cookies()).get(AUTH_REFRESH_COOKIE)?.value?.trim() || null;
+}
+
+/**
+ * Manual refresh. Shares the proxy's coalesced rotation, so it never revokes the token a
+ * concurrent page request is about to present.
+ */
+export async function POST(req: Request) {
+  const refreshToken = await readRefreshToken(req);
+  if (!refreshToken) {
+    return NextResponse.json({ message: 'Unauthorized' }, { status: UNAUTHORIZED_STATUS });
   }
 
-  const out = NextResponse.json(
-    { user: json.user ?? { username: '' } },
-    { status: 200 },
+  const result = await fetchSessionTokenPairFromAuthApi(
+    refreshToken,
+    req.headers.get('user-agent'),
   );
+  if (result.status === 'unavailable') {
+    return NextResponse.json(
+      { message: 'Auth service unavailable' },
+      { status: SERVICE_UNAVAILABLE_STATUS },
+    );
+  }
+  if (result.status === 'auth_failed') {
+    return NextResponse.json({ message: 'Unauthorized' }, { status: UNAUTHORIZED_STATUS });
+  }
 
-  setSessionCookiesFromAuthApiResponse(out, json);
-
+  const out = NextResponse.json({ user: result.tokens.user }, { status: 200 });
+  applySessionTokensToResponse(out, result.tokens);
   return out;
 }

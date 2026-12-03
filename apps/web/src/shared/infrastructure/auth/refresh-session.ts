@@ -16,8 +16,44 @@ import {
   type SessionTokenPair,
 } from './session-tokens';
 
-/** Coalesce parallel proxy refreshes using the same refresh cookie (rotation race). */
-const refreshInflightByToken = new Map<string, Promise<FetchSessionTokenPairResult>>();
+/**
+ * auth-api revokes a refresh token on use. A request sent with the old cookie before the browser
+ * stored the new pair (link prefetches, a click during another request) would get 401 and render
+ * the page as a guest. A successful rotation is handed to any request presenting the old token
+ * for this long.
+ */
+export const REFRESH_ROTATION_REUSE_MS = 30_000;
+
+type RefreshEntry = {
+  result: Promise<FetchSessionTokenPairResult>;
+  /** `null` while the call to auth-api is in flight. */
+  reusableUntil: number | null;
+};
+
+const REFRESH_REGISTRY_KEY = Symbol.for('odl.web.sessionRefreshByToken');
+
+type RefreshRegistryHost = typeof globalThis & {
+  [REFRESH_REGISTRY_KEY]?: Map<string, RefreshEntry>;
+};
+
+/**
+ * Coalesces refreshes for one refresh cookie: in flight, then for {@link REFRESH_ROTATION_REUSE_MS}.
+ * Kept on `globalThis`: `proxy.ts` and the `/api/auth/refresh` route are separate bundles, each with
+ * its own copy of this module, but they run in one process and must share rotations.
+ */
+const refreshRegistryHost = globalThis as RefreshRegistryHost;
+const refreshByToken = (refreshRegistryHost[REFRESH_REGISTRY_KEY] ??= new Map<
+  string,
+  RefreshEntry
+>());
+
+function pruneExpiredRefreshes(now: number): void {
+  for (const [token, entry] of refreshByToken) {
+    if (entry.reusableUntil !== null && entry.reusableUntil <= now) {
+      refreshByToken.delete(token);
+    }
+  }
+}
 
 export async function isAccessTokenValid(
   accessToken: string,
@@ -65,18 +101,38 @@ export async function fetchSessionTokenPairFromAuthApi(
   userAgent: string | null,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<FetchSessionTokenPairResult> {
-  const inflight = refreshInflightByToken.get(refreshToken);
-  if (inflight) {
-    return inflight;
+  pruneExpiredRefreshes(Date.now());
+  const existing = refreshByToken.get(refreshToken);
+  if (existing) {
+    return existing.result;
   }
 
-  const promise = fetchSessionTokenPairFromAuthApiOnce(refreshToken, userAgent, env).finally(
-    () => {
-      refreshInflightByToken.delete(refreshToken);
-    },
-  );
-  refreshInflightByToken.set(refreshToken, promise);
-  return promise;
+  const entry: RefreshEntry = {
+    result: rotateRefreshToken(refreshToken, userAgent, env),
+    reusableUntil: null,
+  };
+  refreshByToken.set(refreshToken, entry);
+  return entry.result;
+}
+
+async function rotateRefreshToken(
+  refreshToken: string,
+  userAgent: string | null,
+  env: NodeJS.ProcessEnv,
+): Promise<FetchSessionTokenPairResult> {
+  try {
+    const result = await fetchSessionTokenPairFromAuthApiOnce(refreshToken, userAgent, env);
+    const entry = refreshByToken.get(refreshToken);
+    if (result.status === 'ok' && entry) {
+      entry.reusableUntil = Date.now() + REFRESH_ROTATION_REUSE_MS;
+    } else {
+      refreshByToken.delete(refreshToken);
+    }
+    return result;
+  } catch (error) {
+    refreshByToken.delete(refreshToken);
+    throw error;
+  }
 }
 
 async function fetchSessionTokenPairFromAuthApiOnce(
