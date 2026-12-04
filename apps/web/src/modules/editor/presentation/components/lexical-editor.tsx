@@ -34,7 +34,7 @@ import { EditorBlankDocumentResetPlugin } from './editor-blank-document-reset-pl
 import { EditorFormatToolbar } from './editor-format-toolbar';
 import { EditorHashObjectSearchPlugin } from './editor-hash-object-search-plugin';
 import { EditorImageDropOverlay } from './editor-image-drop-overlay';
-import { EditorInsertCaretOverlay } from './editor-insert-menu';
+import { EditorInsertCaretOverlay, type InsertButtonPlacement } from './editor-insert-menu';
 import { EditorImageKeyboardPlugin } from './editor-image-keyboard-plugin';
 import { EditorPasteImagePlugin } from './editor-paste-image-plugin';
 import { EditorPasteObjectLinksPlugin } from './editor-paste-object-links-plugin';
@@ -142,35 +142,53 @@ const POST_EDITOR_CONTENT_CLASSES = [
  */
 export type EditorVariant = 'document' | 'compose';
 
+export type ComposeLayout = 'pill' | 'bar';
+
 type VariantChrome = {
   theme: typeof lexicalTheme | typeof postLexicalTheme;
   shellClass: string;
   contentClass: string;
   placeholderClass: string;
-  /** (+) pinned to the vertical centre of the field instead of following the caret line. */
-  pinInsertCenterVertical: boolean;
+  insertPlacement: InsertButtonPlacement;
 };
 
 const DOCUMENT_CHROME: VariantChrome = {
   theme: postLexicalTheme,
-  shellClass: 'min-h-[12rem]',
+  shellClass: 'w-full min-h-[12rem]',
   contentClass: `${POST_EDITOR_CONTENT_CLASSES} px-4 ps-8 py-3 min-h-[12rem]`,
   placeholderClass: 'start-8 top-3 font-editorial leading-editorial',
-  pinInsertCenterVertical: false,
+  insertPlacement: 'caret',
 };
 
-function composeChrome(composeTrailingInset: boolean): VariantChrome {
+/** Single text line of the compose field: 44px with the body line height centred. */
+const COMPOSE_LINE_PADDING = 'py-[calc((2.75rem-1.43em)/2)]';
+
+function composeChrome(composeLayout: ComposeLayout): VariantChrome {
+  if (composeLayout === 'bar') {
+    return {
+      theme: composeLexicalTheme,
+      // Room for (+) outside the start edge; ~5 lines, then the field scrolls.
+      shellClass: 'ms-11 min-w-0 min-h-11',
+      contentClass: [
+        'relative text-body leading-body text-fg outline-none ps-3 pe-10',
+        COMPOSE_LINE_PADDING,
+        'min-h-11 max-h-36 overflow-y-auto overscroll-contain',
+      ].join(' '),
+      placeholderClass: 'start-3 top-1/2 -translate-y-1/2 leading-body',
+      insertPlacement: 'outside-bottom',
+    };
+  }
   return {
     theme: composeLexicalTheme,
-    shellClass: 'min-h-11 max-h-32',
+    shellClass: 'w-full min-h-11 max-h-32',
     contentClass: [
-      'relative text-body leading-body text-fg outline-none',
+      'relative text-body leading-body text-fg outline-none pe-4',
       PILL_COMPOSE_TEXT_INSET,
-      composeTrailingInset ? 'pe-24' : 'pe-4',
-      'py-[calc((2.75rem-1.43em)/2)] min-h-11 max-h-32 resize-y overflow-y-auto',
+      COMPOSE_LINE_PADDING,
+      'min-h-11 max-h-32 resize-y overflow-y-auto',
     ].join(' '),
     placeholderClass: `${PILL_COMPOSE_PLACEHOLDER_START} top-1/2 -translate-y-1/2 leading-body`,
-    pinInsertCenterVertical: true,
+    insertPlacement: 'center',
   };
 }
 
@@ -315,8 +333,12 @@ export type LexicalEditorProps = {
   onObjectLinkedFromEditor?: (result: SearchObjectResult) => void;
   /** Enables `#` object search; pass it wherever there is a signed-in author. */
   hashObjectSearch?: HashObjectSearchConfig;
-  /** `compose`: room on the right for in-field controls (lock + send in the DM bar). */
-  composeTrailingInset?: boolean;
+  /**
+   * `compose` layout chrome: `pill` (default) keeps (+) on the start border; `bar` (DM composer)
+   * puts (+) outside the field at the bottom start, leaves room for one in-field control at the
+   * bottom end, and grows the field upward to ~5 lines.
+   */
+  composeLayout?: ComposeLayout;
   /** Object activity metadata: show Date in the insert menu. */
   enableOriginalCreatedAt?: boolean;
   /** Object activity: open the insert panel below (+). */
@@ -332,15 +354,15 @@ export function LexicalPostEditor({
   onBodyChange,
   onObjectLinkedFromEditor,
   hashObjectSearch,
-  composeTrailingInset = false,
+  composeLayout = 'pill',
   enableOriginalCreatedAt,
   insertPanelPreferBelow,
   renderOriginalDatePicker,
   onOriginalCreatedAtSelected,
 }: LexicalEditorProps) {
   const chrome = useMemo(
-    () => (variant === 'document' ? DOCUMENT_CHROME : composeChrome(composeTrailingInset)),
-    [composeTrailingInset, variant],
+    () => (variant === 'document' ? DOCUMENT_CHROME : composeChrome(composeLayout)),
+    [composeLayout, variant],
   );
 
   const initialConfig = useMemo(
@@ -359,7 +381,7 @@ export function LexicalPostEditor({
     <LexicalComposer initialConfig={initialConfig}>
       <div
         className={[
-          'relative w-full overflow-visible rounded-card border border-border bg-surface shadow-card',
+          'relative overflow-visible rounded-card border border-border bg-surface shadow-card',
           chrome.shellClass,
         ].join(' ')}
       >
@@ -373,7 +395,7 @@ export function LexicalPostEditor({
         />
         <EditorImageDropOverlay />
         <EditorInsertCaretOverlay
-          pinInsertCenterVertical={chrome.pinInsertCenterVertical}
+          insertPlacement={chrome.insertPlacement}
           onObjectLinkedFromEditor={onObjectLinkedFromEditor}
           enableOriginalCreatedAt={enableOriginalCreatedAt}
           insertPanelPreferBelow={insertPanelPreferBelow}

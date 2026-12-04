@@ -1,16 +1,19 @@
 'use client';
 
-import { useRef, type ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
 
 import {
-  MESSAGING_CENTER_VIEWPORT_SHELL_CLASS,
+  MESSAGING_CHAT_SHELL_CLASS,
+  MESSAGING_EDGE_CARD_CLASS,
+  MESSAGING_KEYBOARD_FIT_CARD_CLASS,
   MESSAGING_LAYOUT_CARD_CLASS,
-  MESSAGING_MAXIMIZED_CARD_CLASS,
   MESSAGING_MAXIMIZED_SHELL_CLASS,
+  MESSAGING_TOP_OFFSET_VAR,
+  MESSAGING_VIEWPORT_SHELL_CLASS,
 } from './messaging-layout.constants';
-import { useKeepChatInViewOnKeyboard } from './use-keep-chat-in-view-on-keyboard';
+import { useFillViewportBelow } from './use-fill-viewport-below';
+import { useFitChatToVisualViewport } from './use-fit-chat-to-visual-viewport';
 import { useMaximizedChat } from './use-maximized-chat';
-import { useScrollChatIntoViewOnOpen } from './use-scroll-chat-into-view-on-open';
 
 export type MessagingLayoutProps = {
   list?: ReactNode;
@@ -25,6 +28,11 @@ export type MessagingLayoutProps = {
   onExitMaximized?: () => void;
 };
 
+/**
+ * Profile inbox. Phones show one screen at a time: the chat list under the profile tabs, or the
+ * open chat as a fixed screen under the site header. `lg` and up: list (or the profile rail), chat
+ * and about side by side.
+ */
 export function MessagingLayout({
   list,
   chat,
@@ -35,22 +43,27 @@ export function MessagingLayout({
   onExitMaximized,
 }: MessagingLayoutProps) {
   const listVisibleOnMobile = Boolean(list) && mobileView === 'list';
-  const chatHiddenOnMobile = Boolean(list) && mobileView === 'list';
   const listHiddenOnDesktop = listDesktopHidden && !maximized;
   const shellRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-  useScrollChatIntoViewOnOpen(shellRef, !chatHiddenOnMobile && !maximized);
-  useKeepChatInViewOnKeyboard(cardRef);
   useMaximizedChat(maximized, onExitMaximized, shellRef);
+  const listTopOffset = useFillViewportBelow(shellRef, listVisibleOnMobile && !maximized);
+  const keyboardFit = useFitChatToVisualViewport(cardRef);
 
   return (
     <div
       ref={shellRef}
-      className={maximized ? MESSAGING_MAXIMIZED_SHELL_CLASS : MESSAGING_CENTER_VIEWPORT_SHELL_CLASS}
+      className={shellClass(maximized, listVisibleOnMobile)}
+      style={
+        listTopOffset === null
+          ? undefined
+          : ({ [MESSAGING_TOP_OFFSET_VAR]: `${listTopOffset}px` } as CSSProperties)
+      }
     >
       <div
         ref={cardRef}
-        className={maximized ? MESSAGING_MAXIMIZED_CARD_CLASS : MESSAGING_LAYOUT_CARD_CLASS}
+        className={cardClass(maximized, listVisibleOnMobile, keyboardFit !== null)}
+        style={keyboardFit ? { top: keyboardFit.top, height: keyboardFit.height } : undefined}
       >
       {list ? (
         <div
@@ -66,7 +79,7 @@ export function MessagingLayout({
       <div
         className={[
           'flex min-h-0 min-w-0 flex-1 flex-col',
-          chatHiddenOnMobile ? 'hidden lg:flex' : 'flex',
+          listVisibleOnMobile ? 'hidden lg:flex' : 'flex',
         ].join(' ')}
       >
         {chat}
@@ -77,4 +90,18 @@ export function MessagingLayout({
       </div>
     </div>
   );
+}
+
+function shellClass(maximized: boolean, listVisibleOnMobile: boolean): string {
+  if (maximized) {
+    return MESSAGING_MAXIMIZED_SHELL_CLASS;
+  }
+  return listVisibleOnMobile ? MESSAGING_VIEWPORT_SHELL_CLASS : MESSAGING_CHAT_SHELL_CLASS;
+}
+
+function cardClass(maximized: boolean, listVisibleOnMobile: boolean, keyboardUp: boolean): string {
+  if (keyboardUp) {
+    return MESSAGING_KEYBOARD_FIT_CARD_CLASS;
+  }
+  return maximized || !listVisibleOnMobile ? MESSAGING_EDGE_CARD_CLASS : MESSAGING_LAYOUT_CARD_CLASS;
 }

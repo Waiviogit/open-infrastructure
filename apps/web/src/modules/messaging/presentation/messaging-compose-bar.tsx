@@ -16,7 +16,7 @@ import {
   writeEncryptLockCookie,
   writeEncryptLockEnabled,
 } from '../domain/messaging.helpers';
-import { MESSAGING_COLUMN_FOOTER_SHELL_CLASS } from './messaging-layout.constants';
+import { MESSAGING_COMPOSE_FOOTER_SHELL_CLASS } from './messaging-layout.constants';
 import { EncryptedSendModal } from './encrypted-send-modal';
 import { LockIcon, LockOpenIcon, SendHorizontalIcon } from '@/icons';
 import {
@@ -308,7 +308,7 @@ export function MessagingComposeBar({
 
   return (
     <>
-      <div className={MESSAGING_COLUMN_FOOTER_SHELL_CLASS}>
+      <div className={MESSAGING_COMPOSE_FOOTER_SHELL_CLASS}>
         {composeIntent ? (
           <MessagingComposeIntentStrip
             intent={composeIntent}
@@ -329,22 +329,19 @@ export function MessagingComposeBar({
             ))}
           </select>
         ) : null}
-        <div className="relative w-full min-w-0 pl-5">
-          <LexicalPostEditor
-            key={editorKey}
-            variant="compose"
-            composeTrailingInset
-            initialBody={initialBody}
-            hashObjectSearch={viewer ? { username: viewer, googlePlaces: false } : undefined}
-            bodyPlaceholder={t('messaging_write_message')}
-            onBodyChange={setBodyLexicalJson}
-          />
-          <div className="pointer-events-none absolute end-1.5 top-1/2 z-[65] flex -translate-y-1/2 items-center gap-0.5">
-            {sending ? (
-              <span className="pointer-events-none pe-1 text-caption text-fg-secondary">
-                {t('messaging_sending')}
-              </span>
-            ) : null}
+        {/* Chat-app bar: (+) outside at the bottom start (editor chrome), the field grows upward,
+            the lock sits inside at the bottom end and send outside it; buttons stay on the last line. */}
+        <div className="flex w-full min-w-0 items-end gap-1.5">
+          <div className="relative min-w-0 flex-1">
+            <LexicalPostEditor
+              key={editorKey}
+              variant="compose"
+              composeLayout="bar"
+              initialBody={initialBody}
+              hashObjectSearch={viewer ? { username: viewer, googlePlaces: false } : undefined}
+              bodyPlaceholder={t('messaging_write_message')}
+              onBodyChange={setBodyLexicalJson}
+            />
             {!hideEncryptToggle ? (
               <button
                 type="button"
@@ -362,7 +359,7 @@ export function MessagingComposeBar({
                 disabled={lockDisabled}
                 onClick={handleEncryptToggle}
                 className={[
-                  'pointer-events-auto flex size-10 shrink-0 items-center justify-center rounded-circle',
+                  'absolute bottom-1 end-0.5 z-[65] flex size-9 shrink-0 items-center justify-center rounded-circle',
                   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
                   'disabled:cursor-not-allowed',
                   encryptEnabled
@@ -371,36 +368,41 @@ export function MessagingComposeBar({
                 ].join(' ')}
               >
                 {encryptEnabled ? (
-                  <LockIcon className="size-7" />
+                  <LockIcon className="size-6" />
                 ) : (
-                  <LockOpenIcon className="size-7" />
+                  <LockOpenIcon className="size-6" />
                 )}
               </button>
             ) : null}
-            <button
-              type="button"
-              title={sendAriaLabel}
-              aria-label={sendAriaLabel}
-              aria-busy={sending}
-              disabled={!canSend}
-              onClick={requestSend}
-              className={[
-                'pointer-events-auto flex size-10 shrink-0 items-center justify-center rounded-circle bg-accent leading-none text-accent-fg',
-                '[&_svg]:block',
-                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
-                'disabled:cursor-not-allowed disabled:opacity-50',
-              ].join(' ')}
-            >
-              {sending ? (
-                <span
-                  className="inline-block size-4 animate-spin rounded-circle border-2 border-current border-t-transparent"
-                  aria-hidden
-                />
-              ) : (
-                <SendHorizontalIcon size={20} />
-              )}
-            </button>
           </div>
+          <button
+            type="button"
+            title={sendAriaLabel}
+            aria-label={sendAriaLabel}
+            aria-busy={sending}
+            disabled={!canSend}
+            onClick={requestSend}
+            className={[
+              'mb-0.5 flex size-10 shrink-0 items-center justify-center rounded-circle bg-accent leading-none text-accent-fg',
+              '[&_svg]:block',
+              'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+              'disabled:cursor-not-allowed disabled:opacity-50',
+            ].join(' ')}
+          >
+            {sending ? (
+              <span
+                className="inline-block size-4 animate-spin rounded-circle border-2 border-current border-t-transparent"
+                aria-hidden
+              />
+            ) : (
+              <SendHorizontalIcon size={20} />
+            )}
+          </button>
+          {sending ? (
+            <span role="status" className="sr-only">
+              {t('messaging_sending')}
+            </span>
+          ) : null}
         </div>
         {showBodyTooLong ? (
           <p role="alert" className="mt-2 text-body-sm text-error">

@@ -30,7 +30,8 @@ Profile inbox uses three columns on desktop: channel list (left rail), chat (cen
 
 | Shell | Class / variant | Notes |
 |-------|-----------------|-------|
-| Center chat | `MESSAGING_CENTER_VIEWPORT_SHELL_CLASS` | Same viewport height as the side rails. Inbox is not under the Posts submenu. |
+| Inbox, list showing | `MESSAGING_VIEWPORT_SHELL_CLASS` | Same viewport height as the side rails. Inbox is not under the Posts submenu. |
+| Inbox, chat open | `MESSAGING_CHAT_SHELL_CLASS` | Below `lg` a fixed screen under the site header; `lg` and up the same column height. |
 | Left list + right About | `MessagingViewportShell` `variant="sideRail"` | Profile inbox |
 | Object activity | Plain `FeedColumn` section | Top `ObjectActivityComposeBar`; `ObjectActivityFeedList` + bottom infinite scroll |
 
@@ -42,13 +43,16 @@ Column height (`messaging-layout.constants.ts`):
 
 | Viewport | Height | Behavior |
 |----------|--------|----------|
-| Below `lg` | `100dvh − header` | Opening a thread (first render, or the mobile list switching to a thread) scrolls the page past the profile hero so the card sits under the sticky header with the compose bar on screen (`useScrollChatIntoViewOnOpen`; skipped while a history scroll restore is pending). |
+| Below `lg`, list | `100dvh − --messaging-top-offset` | The profile hero's account band is hidden on the Messages tab, so the screen is site header, profile tabs and the chat list. `useFillViewportBelow` measures the list's document top, so the list fills the rest of the screen and the page itself does not scroll. |
+| Below `lg`, chat open | `fixed`, from the site header to the bottom | The chat is its own screen (like a chat app), at `z-[60]` under the header. Page scroll cannot move it. That includes the editor keeping its caret in view: Lexical scrolls the window by the caret's overflow, smoothly, and on a scrollable page those steps added up and pushed the compose bar below the screen. |
 | `lg` and up | `max(100dvh − header − --shell-messaging-rail-chrome, min(100dvh − header, --shell-messaging-min-height))` | The floor (`16rem`, capped at the space under the header) keeps the three columns from collapsing to 0 on a short viewport. |
 
-In-app browsers (Hive Keychain, Android WebViews) shrink `100dvh` to the area above the keyboard. Browsers that overlay the keyboard (iOS Safari, Chrome Android) keep it. For the in-app case:
+Keyboard on phones, two models:
 
-- the card shrinks with the viewport, so the compose bar stays above the keyboard;
-- when the viewport shrinks below `lg` while focus is in the card, `useKeepChatInViewOnKeyboard` scrolls the card bottom into view;
+| Model | Browsers | Behavior |
+|-------|----------|----------|
+| Resize | Hive Keychain on iOS | The layout viewport shrinks above the keyboard. The fixed chat screen's `bottom-0` follows it, so the compose bar sits on the keyboard. |
+| Overlay | iOS Safari, Chrome Android, the Android Keychain WebView | Only the visual viewport shrinks, and the browser pans just far enough to show the caret. While focus is in the chat and the gap is over `MESSAGING_KEYBOARD_MIN_HEIGHT_PX` (120), `useFitChatToVisualViewport` pins the card to the visual viewport (`MESSAGING_KEYBOARD_FIT_CARD_CLASS`, `top` / `height` from `visualViewport`, site header covered). The thread shrinks and the compose bar sits on the keyboard. |
 
 The open-thread header is one row on every viewport: below `lg` a back arrow (to the channel list), then the avatar and title, then the **Maximize chat** / **Restore chat** toggle.
 
@@ -61,7 +65,7 @@ The header toggle puts the inbox over the whole viewport (`MESSAGING_MAXIMIZED_S
 | Stacking | `z-[100]`: above the sticky site header (`z-[70]`), below every `ModalShell` dialog (110), so send, delete and new-message dialogs open on top. |
 | `lg` and up | The channel list shows beside the chat (the profile left rail is covered). |
 | Below `lg` | Edge to edge with no site header; list and thread switch as usual. |
-| Keyboard (in-app browsers) | `h-dvh` follows a viewport that shrinks above the keyboard, so the compose bar stays visible. |
+| Keyboard | `h-dvh` follows a viewport that shrinks above the keyboard; an overlaid keyboard pins the card as above. |
 | Draft and scroll | The chat stays mounted in place (no portal), so the composer draft and the thread scroll survive the toggle. |
 | Escape | `useMaximizedChat` joins the `ModalShell` stack and locks page scroll. Escape first closes a dialog or popup on top, then restores the chat. |
 | Persistence | Kept across channel switches; not stored. |
@@ -98,6 +102,14 @@ After confirmation, send, edit and delete call `revalidateMessagingAfterBroadcas
 A `?peer=` URL resolves to the existing direct channel before rendering (`getDirectChannelIdForPeerQuery`: alias `dm:<pairHash>`, then id `dm-<pairHash>`) and redirects to `?channel=`. That lookup is tagged with the viewer's channel list. After the first message to a new peer, the post-send refresh therefore lands in the new channel with the message shown, and the draft stays until then. Opening `?peer=` for a peer you already talk to shows the history.
 
 ## Compose bar (plain + encrypted)
+
+Layout is a chat-app bar (`LexicalPostEditor` `composeLayout="bar"`, editor chrome only):
+
+- **(+)** (Insert menu) sits outside the field at the bottom start;
+- the lock sits inside the field at the bottom end;
+- send sits outside the field at the end.
+
+All three stay on the last line while the field grows upward. The field holds about 5 lines, then scrolls inside. Phones use tighter footer gutters (`MESSAGING_COMPOSE_FOOTER_SHELL_CLASS`), so the field is wider. While sending, the send button spins and a visually hidden status reads Sending.
 
 Two icon buttons in `MessagingComposeBar`:
 

@@ -60,7 +60,7 @@ user-profile/[name]/layout.tsx          validate name on the profile head (not-f
 
 | Region | Component | When hidden |
 |--------|-----------|-------------|
-| Hero | `UserProfileHeroClient`. A cover fills the identity band down to the primary nav (min 240px) with a bottom scrim. | `(profile)/layout.tsx` only — not on `(article)/post/*` |
+| Hero | `UserProfileHeroClient`. A cover fills the identity band down to the primary nav (min 240px) with a bottom scrim. Below `lg` the Messages tab hides the identity band and keeps the primary nav ([messaging.md](../../messaging.md)). | `(profile)/layout.tsx` only — not on `(article)/post/*` |
 | Primary nav | `UserMenu` in hero | See [user-menu.md](components/user-menu.md) |
 | Left rail | `@leftSidebar` → `ProfileAccountSidebar` on default routes; `FavoritesRail` (category nav of the active type, empty without categories; types are in the center submenu) on favorites; vertical `UserMenu` in twitter mode | Hidden below `lg` |
 | Center | Route `page.tsx` children | — |

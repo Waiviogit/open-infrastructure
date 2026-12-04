@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import { ShellFullBleedBand, ShellInset } from '@/shared/presentation/layout';
 import { HIDDEN_ON_DESKTOP_CLASS, shouldHideHeroOnDesktop, useShellMode } from '@/shell-mode';
 
+import { isUserProfileMessagesTab } from './profile-path';
 import type { UserHeaderProps } from './user-header';
 import { UserHeader } from './user-header';
 import { UserHeroCoverImage } from './user-hero-cover-image';
@@ -32,10 +33,15 @@ export function UserHero(props: UserHeroProps) {
 
   const hiddenOnDesktop = shouldHideHeroOnDesktop(resolvedMode);
   const hasCoverPhoto = Boolean(headerProps.hasCover && headerProps.coverImage);
+  // Phones: Messages is a full-height app view (tabs + chats), so the account band would only add
+  // a page scroll on top of the list scroll.
+  const headHiddenOnMobile = isUserProfileMessagesTab(pathname);
 
   return (
     <header className={hiddenOnDesktop ? HIDDEN_ON_DESKTOP_CLASS : undefined}>
-      <ShellFullBleedBand className="relative overflow-x-clip">
+      <ShellFullBleedBand
+        className={['relative overflow-x-clip', headHiddenOnMobile ? 'hidden lg:block' : ''].join(' ')}
+      >
         <div
           className={[
             'overflow-hidden border-b border-border',

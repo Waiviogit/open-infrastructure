@@ -63,6 +63,10 @@ function clampInsertPanelCenterX(centerX: number, panelWidth: number | undefined
   return max < min ? window.innerWidth / 2 : Math.min(max, Math.max(min, centerX));
 }
 const INSERT_BTN_RADIUS = INSERT_BTN_SIZE_PX / 2;
+/** `outside-bottom`: centres the 40px (+) on the 44px single line (`min-h-11`), then stays there. */
+const INSERT_OUTSIDE_BOTTOM_PX = 2;
+/** Before the field's start edge (mirrors in RTL), bottom-aligned; the field reserves `ms-11`. */
+const INSERT_OUTSIDE_BOTTOM_CLASS = 'end-full bottom-0.5 me-1';
 
 type InsertLabelKey =
   | 'editor_insert_photo'
@@ -275,9 +279,17 @@ function computeInsertOverlayTop(
   return Math.max(8, Math.min(maxTop, topPx));
 }
 
+/**
+ * Where (+) sits:
+ * - `caret`: on the start border, following the caret line (post editor);
+ * - `center`: on the start border, at the vertical centre (single-line pill: comments, threads);
+ * - `outside-bottom`: outside the field before its start edge, level with the bottom line (DM bar:
+ *   the field grows upward and the button stays put, like a chat app).
+ */
+export type InsertButtonPlacement = 'caret' | 'center' | 'outside-bottom';
+
 export type EditorInsertCaretOverlayProps = {
-  /** Single-line bar (e.g. comment): pin (+) to vertical center instead of caret line. */
-  pinInsertCenterVertical?: boolean;
+  insertPlacement?: InsertButtonPlacement;
   /** When user picks an object from inline search (Insert → Object). */
   onObjectLinkedFromEditor?: (result: SearchObjectResult) => void;
   /** Object activity: show Date insert item and original publish picker. */
@@ -295,7 +307,7 @@ export type EditorInsertCaretOverlayProps = {
  * vertically aligned with the current caret / active line.
  */
 export function EditorInsertCaretOverlay({
-  pinInsertCenterVertical = false,
+  insertPlacement = 'caret',
   onObjectLinkedFromEditor,
   enableOriginalCreatedAt = false,
   insertPanelPreferBelow = false,
@@ -304,6 +316,8 @@ export function EditorInsertCaretOverlay({
 }: EditorInsertCaretOverlayProps = {}) {
   const [editor] = useLexicalComposerContext();
   const { t } = useI18n();
+  const pinInsertCenterVertical = insertPlacement !== 'caret';
+  const insertOutside = insertPlacement === 'outside-bottom';
   const [open, setOpen] = useState(false);
   /** Inline field at the caret line instead of the (+) panel: object search or video link. */
   const [inlineMode, setInlineMode] = useState<'object' | 'video' | null>(null);
@@ -614,9 +628,11 @@ export function EditorInsertCaretOverlay({
         ref={shellRef}
         className={[
           'pointer-events-auto absolute z-[70]',
-          // Phones: the 16px page gutter is narrower than half the (+); keep it on screen.
-          'start-0 -translate-x-[40%] sm:-translate-x-1/2',
-          pinInsertCenterVertical ? 'top-1/2 -translate-y-1/2' : '',
+          insertOutside
+            ? INSERT_OUTSIDE_BOTTOM_CLASS
+            : // Phones: the 16px page gutter is narrower than half the (+); keep it on screen.
+              'start-0 -translate-x-[40%] sm:-translate-x-1/2',
+          insertPlacement === 'center' ? 'top-1/2 -translate-y-1/2' : '',
         ].join(' ')}
         style={pinInsertCenterVertical ? undefined : { top: buttonTop }}
       >
@@ -671,12 +687,11 @@ export function EditorInsertCaretOverlay({
         <div
           ref={inlineInputRef}
           className="pointer-events-auto absolute z-[70] flex items-center pe-3"
-          style={{
-            top: buttonTop,
-            left: INSERT_BTN_RADIUS + 12,
-            right: 0,
-            height: INSERT_BTN_SIZE_PX,
-          }}
+          style={
+            insertOutside
+              ? { bottom: INSERT_OUTSIDE_BOTTOM_PX, left: 12, right: 0, height: INSERT_BTN_SIZE_PX }
+              : { top: buttonTop, left: INSERT_BTN_RADIUS + 12, right: 0, height: INSERT_BTN_SIZE_PX }
+          }
         >
           {inlineMode === 'video' ? (
             <EditorInlineVideoInput
