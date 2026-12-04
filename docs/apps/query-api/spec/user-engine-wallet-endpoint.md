@@ -22,7 +22,7 @@ Returns live Hive Engine token balances for the profile account:
 
 | Field | Description |
 |-------|-------------|
-| `pinnedTokens` | Always three rows: `SWAP.HIVE`, `SWAP.LTC`, `SWAP.BTC` (zero balance when absent on chain) |
+| `pinnedTokens` | Always four rows, in this order: `SWAP.HIVE`, `SWAP.HBD`, `SWAP.BTC`, `SWAP.LTC` (zero balance when absent on chain). Source: `ENGINE_PINNED_SWAP_SYMBOLS` in `@opden-data-layer/core/hive-engine-history` |
 | `tokens` | Other tokens with liquid or staked balance ≥ `0.001`, excluding `WAIV` and pinned SWAP symbols |
 | `powerEligibleTokens` | Staking-enabled tokens with any liquid or staked balance (no `0.001` display floor), excluding `ENGINE_WALLET_EXCLUDED_SYMBOLS` only — used for power up/down asset lists |
 | `estimatedAccountValueUsd` | Sum of row `usdEstimate` values |

@@ -22,6 +22,15 @@ const LTC_POOL = {
   precision: 8,
 };
 
+describe('buildDoubleSwapToWaivHops', () => {
+  it('routes SWAP.HBD to WAIV through the SWAP.HIVE:SWAP.HBD pool', () => {
+    expect(buildDoubleSwapToWaivHops('SWAP.HBD', 'WAIV')).toEqual([
+      { tokenPair: 'SWAP.HIVE:SWAP.HBD', inputSymbol: 'SWAP.HBD' },
+      { tokenPair: 'SWAP.HIVE:WAIV', inputSymbol: 'SWAP.HIVE' },
+    ]);
+  });
+});
+
 describe('executeSwapSequence', () => {
   it('returns multi-hop swap json and minAmountOut for WAIV to SWAP.LTC', () => {
     const poolsByPair = buildPoolsByPair([WAIV_POOL, LTC_POOL] as never);

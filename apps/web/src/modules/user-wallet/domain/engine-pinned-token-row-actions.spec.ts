@@ -27,6 +27,7 @@ function pinnedToken(
 describe('peggedSwapWithdrawL1Symbol', () => {
   it('maps pinned SWAP symbols to L1 withdraw outputs', () => {
     expect(peggedSwapWithdrawL1Symbol('SWAP.HIVE')).toBe('HIVE');
+    expect(peggedSwapWithdrawL1Symbol('SWAP.HBD')).toBe('HBD');
     expect(peggedSwapWithdrawL1Symbol('SWAP.LTC')).toBe('LTC');
     expect(peggedSwapWithdrawL1Symbol('SWAP.BTC')).toBe('BTC');
   });
@@ -40,6 +41,15 @@ describe('shouldShowEnginePinnedTokenQuickActions', () => {
   it('shows quick actions for owner with positive liquid pinned balance', () => {
     expect(
       shouldShowEnginePinnedTokenQuickActions(pinnedToken(), true),
+    ).toBe(true);
+  });
+
+  it('shows quick actions for a pinned SWAP.HBD row with balance', () => {
+    expect(
+      shouldShowEnginePinnedTokenQuickActions(
+        pinnedToken({ symbol: 'SWAP.HBD', name: 'HBD Pegged', balance: '5' }),
+        true,
+      ),
     ).toBe(true);
   });
 

@@ -60,9 +60,11 @@ On `/@name/transfers`, `TransfersWalletPageClient` alone provides account-scoped
 
 ## ENGINE pinned-row actions
 
-On the ENGINE tab, each pinned SWAP token row (`SWAP.HIVE`, `SWAP.LTC`, `SWAP.BTC`) with liquid balance > 0 exposes inline owner actions when the viewer owns the wallet:
+The ENGINE tab always starts with four pinned SWAP token rows, in this order, even at zero balance: `SWAP.HIVE`, `SWAP.HBD`, `SWAP.BTC`, `SWAP.LTC`. Their logos are bundled in `public/images/icons/cryptocurrencies/swap/` and take precedence over the token's on-chain `metadata.icon` (SWAP.HBD's points at a dead host); other tokens use the on-chain icon.
 
-- **Primary** — **Swap to WAIV** (opens swap modal with `fromSymbol` preset to the row token and `toSymbol: WAIV`).
+Each pinned row with liquid balance > 0 exposes inline owner actions when the viewer owns the wallet:
+
+- **Primary** — **Swap to WAIV** (opens swap modal with `fromSymbol` preset to the row token and `toSymbol: WAIV`). `SWAP.HBD`, `SWAP.BTC` and `SWAP.LTC` have no direct WAIV pool, so the quote routes them through `SWAP.HIVE` (`ENGINE_DOUBLE_SWAP_TO_WAIV_SYMBOLS`).
 - **Menu** — **Swap** (general swap modal with `fromSymbol` preset only) and **Withdraw to {L1}** (opens withdraw modal with the matching pegged→L1 pair, e.g. `SWAP.HIVE`→`HIVE`).
 
 Zero-balance pinned rows and non-pinned tokens have no inline row actions. `SWAP.ETH` is not shown on the balance tab (compromised pegged token).

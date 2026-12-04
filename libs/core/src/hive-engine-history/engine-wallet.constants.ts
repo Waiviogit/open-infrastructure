@@ -1,8 +1,9 @@
 /** Pinned pegged SWAP tokens shown first on the Hive Engine wallet tab. */
 export const ENGINE_PINNED_SWAP_SYMBOLS = [
   'SWAP.HIVE',
-  'SWAP.LTC',
+  'SWAP.HBD',
   'SWAP.BTC',
+  'SWAP.LTC',
 ] as const;
 
 export type EnginePinnedSwapSymbol = (typeof ENGINE_PINNED_SWAP_SYMBOLS)[number];
@@ -30,8 +31,9 @@ export const ENGINE_DISABLED_WITHDRAW_L1_SYMBOLS = ['ETH'] as const;
 
 /** Two-hop WAIV routes (excludes SWAP.HIVE and disabled pegged). */
 export const ENGINE_DOUBLE_SWAP_TO_WAIV_SYMBOLS = [
-  'SWAP.LTC',
+  'SWAP.HBD',
   'SWAP.BTC',
+  'SWAP.LTC',
 ] as const;
 
 export function isEngineDisabledPeggedSwapSymbol(symbol: string): boolean {

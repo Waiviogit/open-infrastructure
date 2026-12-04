@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 
-import { getEnginePinnedTokenFallbackIconSrc } from '../../../domain/engine-pinned-token-icon';
+import { getEnginePinnedTokenIconSrc } from '../../../domain/engine-pinned-token-icon';
 
 type EngineWalletTokenIconProps = {
   symbol: string;
@@ -14,15 +14,16 @@ export function EngineWalletTokenIcon({
   symbol,
   iconUrl,
 }: EngineWalletTokenIconProps) {
-  const fallbackSrc = getEnginePinnedTokenFallbackIconSrc(symbol);
+  const localSrc = getEnginePinnedTokenIconSrc(symbol);
   const [remoteFailed, setRemoteFailed] = useState(false);
 
   useEffect(() => {
     setRemoteFailed(false);
   }, [iconUrl, symbol]);
 
-  const remoteSrc = iconUrl && !remoteFailed ? iconUrl : null;
-  const src = remoteSrc ?? fallbackSrc;
+  const remoteSrc =
+    !localSrc && iconUrl && !remoteFailed ? iconUrl : null;
+  const src = localSrc ?? remoteSrc;
 
   if (!src) {
     return (

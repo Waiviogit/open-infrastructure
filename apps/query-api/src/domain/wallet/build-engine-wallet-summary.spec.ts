@@ -129,8 +129,9 @@ describe('buildEngineWalletSummary', () => {
 
     expect(summary.pinnedTokens.map((row) => row.symbol)).toEqual([
       'SWAP.HIVE',
-      'SWAP.LTC',
+      'SWAP.HBD',
       'SWAP.BTC',
+      'SWAP.LTC',
     ]);
     expect(summary.pinnedTokens.every((row) => row.isPinned)).toBe(true);
     expect(summary.tokens).toHaveLength(1);
@@ -164,7 +165,13 @@ describe('buildEngineWalletSummary', () => {
     });
 
     expect(summary.tokens).toHaveLength(0);
-    expect(summary.pinnedTokens).toHaveLength(3);
+    expect(summary.pinnedTokens).toHaveLength(4);
+    expect(summary.pinnedTokens.map((row) => row.balance)).toEqual([
+      '0',
+      '0',
+      '0',
+      '0',
+    ]);
     expect(summary.powerEligibleTokens).toHaveLength(0);
   });
 

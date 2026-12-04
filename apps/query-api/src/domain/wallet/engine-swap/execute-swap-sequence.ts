@@ -95,7 +95,7 @@ export function isDoubleSwapToWaiv(fromSymbol: string, toSymbol: string): boolea
   );
 }
 
-/** Two-hop route: SWAP.{LTC|BTC} <-> WAIV via SWAP.HIVE. */
+/** Two-hop route: SWAP.{HBD|BTC|LTC} <-> WAIV via SWAP.HIVE. */
 export function buildDoubleSwapToWaivHops(
   fromSymbol: string,
   toSymbol: string,

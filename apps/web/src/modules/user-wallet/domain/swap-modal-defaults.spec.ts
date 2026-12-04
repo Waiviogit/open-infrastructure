@@ -5,7 +5,9 @@ import {
   type SwapListToken,
 } from './swap-modal-defaults';
 
-function peggedToken(symbol: 'SWAP.LTC' | 'SWAP.BTC' | 'SWAP.HIVE'): SwapListToken {
+function peggedToken(
+  symbol: 'SWAP.LTC' | 'SWAP.BTC' | 'SWAP.HBD' | 'SWAP.HIVE',
+): SwapListToken {
   return {
     symbol,
     name: symbol,
@@ -69,11 +71,13 @@ describe('isDoubleSwapToWaiv', () => {
   it('returns true for pegged tokens to WAIV', () => {
     expect(isDoubleSwapToWaiv('SWAP.LTC', 'WAIV')).toBe(true);
     expect(isDoubleSwapToWaiv('SWAP.BTC', 'WAIV')).toBe(true);
+    expect(isDoubleSwapToWaiv('SWAP.HBD', 'WAIV')).toBe(true);
   });
 
   it('returns true for WAIV to pegged tokens', () => {
     expect(isDoubleSwapToWaiv('WAIV', 'SWAP.LTC')).toBe(true);
     expect(isDoubleSwapToWaiv('WAIV', 'SWAP.BTC')).toBe(true);
+    expect(isDoubleSwapToWaiv('WAIV', 'SWAP.HBD')).toBe(true);
   });
 
   it('returns false for non-double-hop pairs', () => {
@@ -94,6 +98,12 @@ describe('resolveInitialSwapSymbols', () => {
     expect(
       resolveInitialSwapSymbols([peggedToken('SWAP.BTC')], 'SWAP.BTC', 'WAIV'),
     ).toEqual({ fromSymbol: 'SWAP.BTC', toSymbol: 'WAIV' });
+  });
+
+  it('resolves SWAP.HBD to WAIV without a direct pair', () => {
+    expect(
+      resolveInitialSwapSymbols([peggedToken('SWAP.HBD')], 'SWAP.HBD', 'WAIV'),
+    ).toEqual({ fromSymbol: 'SWAP.HBD', toSymbol: 'WAIV' });
   });
 
   it('keeps direct pair selection when requested', () => {
