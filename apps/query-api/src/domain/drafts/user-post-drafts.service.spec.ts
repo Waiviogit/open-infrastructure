@@ -117,6 +117,14 @@ describe('UserPostDraftsService', () => {
     expect(postsRepo.findPostsByKeys).not.toHaveBeenCalled();
   });
 
+  it('returns lastUpdated as a number when pg hands the bigint over as a string', async () => {
+    const row = draftRow({ last_updated: '1796383689643' as unknown as number });
+    draftsRepo.findByAuthorAndDraftId.mockResolvedValue(row);
+
+    const v = await service.getOne('alice', 'd1', undefined);
+    expect(v.lastUpdated).toBe(1796383689643);
+  });
+
   it('getOne by draftId throws when missing', async () => {
     draftsRepo.findByAuthorAndDraftId.mockResolvedValue(null);
     await expect(service.getOne('alice', 'missing', undefined)).rejects.toBeInstanceOf(

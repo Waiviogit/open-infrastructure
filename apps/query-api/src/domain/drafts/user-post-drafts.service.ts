@@ -74,7 +74,8 @@ export class UserPostDraftsService {
       parentPermlink: row.parent_permlink,
       permlink: row.permlink,
       beneficiaries: row.beneficiaries,
-      lastUpdated: row.last_updated,
+      // `last_updated` is a Postgres bigint: `pg` hands it over as a string.
+      lastUpdated: Number(row.last_updated),
     };
   }
 
