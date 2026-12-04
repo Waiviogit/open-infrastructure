@@ -27,6 +27,7 @@ import {
   RedisClientModule,
 } from '@opden-data-layer/clients';
 import { BLOCK_PARSER } from '@opden-data-layer/hive-processor';
+import { SystemAlertsModule } from '@opden-data-layer/system-alerts';
 
 const REPO = path.resolve(__dirname, '../../../..');
 const SRC = path.join(REPO, 'apps/chain-indexer/src');
@@ -47,6 +48,8 @@ const NOTIFICATION_STREAM_KEY = 'chain-indexer:notifications:stream';
   imports: [
     ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [chainIndexerConfig] }),
     EventEmitterModule.forRoot(),
+    // DatabaseModule reports pool failures through SystemErrorReporter (alerts land in the test Redis).
+    SystemAlertsModule.forRoot({ source: 'chain-indexer' }),
     // Workers under the parser tree inject SchedulerRegistry.
     ScheduleModule.forRoot(),
     IpfsClientModule.forRootAsync({

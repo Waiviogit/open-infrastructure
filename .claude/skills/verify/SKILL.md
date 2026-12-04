@@ -101,5 +101,10 @@ pnpm test:db:down                                # stops Postgres and Redis
 - `ScheduleModule.forRoot()` is required: workers under the parser tree inject `SchedulerRegistry`.
 - `RedisClientInterface` has no `XRANGE`; the harness reads the notification stream with its own ioredis connection.
 - Console errors for `ws://localhost:7200/notifications` are expected (notifications service not running).
-- Wallet broadcasts (Keychain / HiveSigner) are not driven — they would hit the real chain. Verify op building
-  and the indexer side instead, and say so in the report.
+- Wallet broadcasts never go to the real chain. To drive a real UI send end to end, stub `window.hive_keychain`
+  in Playwright (`localStorage.odl_keychain_active = '1'`). Its `requestBroadcast` writes the signed ops to a file
+  and runs `scenarios/replay-ops.scenario.ts replay`, which indexes them through the real parsers.
+  Example: `scenarios/dm-new-message.web.cjs`. The web signs with testnet ids in dev, so run the replay with
+  `ODL_NETWORK=testnet`. Memo encryption (`requestEncodeMessage`) is not stubbed.
+- The harness imports `SystemAlertsModule`: `DatabaseModule` injects `SystemErrorReporter`. Alerts go to the
+  test Redis.
