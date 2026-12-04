@@ -48,44 +48,24 @@ export default async function UserProfileMessagesPage({
     }
   }
 
+  // Bare URL: the latest chat is loaded for lg+, where it shows beside the list; phones show the
+  // list. Not a redirect, so a phone's Messages tab never lands in a chat.
+  let autoOpenedChannelId: string | null = null;
   if (!channelFromUrl && !initialPeer) {
     for (const item of initialChannels.items) {
       const channelId = item.channel_id?.trim();
-      if (!channelId) {
-        continue;
-      }
-      const detail = await getChannelByIdQuery(channelId, viewer);
-      if (detail) {
-        redirect(
-          `/@${accountName}/messages?${new URLSearchParams({
-            channel: channelId,
-          }).toString()}`,
-        );
+      if (channelId && (await getChannelByIdQuery(channelId, viewer))) {
+        autoOpenedChannelId = channelId;
+        break;
       }
     }
   }
 
-  const initialChannelId = channelFromUrl;
+  const initialChannelId = channelFromUrl ?? autoOpenedChannelId;
 
-  if (initialChannelId && !initialPeer) {
-    const requestedDetail = await getChannelByIdQuery(initialChannelId, viewer);
-    if (!requestedDetail) {
-      for (const item of initialChannels.items) {
-        const channelId = item.channel_id?.trim();
-        if (!channelId || channelId === initialChannelId) {
-          continue;
-        }
-        const detail = await getChannelByIdQuery(channelId, viewer);
-        if (detail) {
-          redirect(
-            `/@${accountName}/messages?${new URLSearchParams({
-              channel: channelId,
-            }).toString()}`,
-          );
-        }
-      }
-      redirect(`/@${accountName}/messages`);
-    }
+  // A channel the viewer cannot open (left, deleted, stale link) falls back to the bare inbox.
+  if (channelFromUrl && !initialPeer && !(await getChannelByIdQuery(channelFromUrl, viewer))) {
+    redirect(`/@${accountName}/messages`);
   }
 
   const initialMessages =
@@ -104,6 +84,7 @@ export default async function UserProfileMessagesPage({
       accountName={accountName}
       initialChannels={initialChannels}
       initialChannelId={initialChannelId}
+      initialChannelAutoOpened={autoOpenedChannelId !== null}
       initialPeer={initialPeer}
       initialMessages={initialMessages}
       initialChannelDetail={initialChannelDetail}

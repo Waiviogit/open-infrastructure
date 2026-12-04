@@ -7,6 +7,9 @@ export const MESSAGING_MOBILE_VIEWPORT_QUERY = '(max-width: 1023px)';
  */
 export const MESSAGING_KEYBOARD_MIN_HEIGHT_PX = 120;
 
+/** Keyboard open / close animations end within this; the chat re-reads the viewport after it. */
+export const MESSAGING_KEYBOARD_SETTLE_MS = 400;
+
 /**
  * Document top of the phone chat list (`useFillViewportBelow`); unset, the list starts right under
  * the sticky header.
@@ -33,16 +36,18 @@ export const MESSAGING_VIEWPORT_SHELL_CLASS = [
 ].join(' ');
 
 /**
- * Inbox with a chat open. Below `lg` the chat is its own screen under the sticky header (like a chat
- * app): fixed, so neither page scroll nor the editor keeping its caret in view (Lexical scrolls the
- * window by the caret's overflow, smoothly, and the steps add up) can push the compose bar off the
- * screen. `bottom-0` follows in-app browsers that shrink the layout viewport for the keyboard;
+ * Inbox with a chat open. Below `lg` the chat is its own full screen over the site header, like a
+ * chat app: its header row (back, avatar, name) stays on top and the compose bar at the bottom.
+ * Fixed, so neither page scroll nor the editor keeping its caret in view (Lexical scrolls the
+ * window by the caret's overflow, smoothly, and the steps add up) can move it. The top pads the
+ * safe-area inset like the site header does (some in-app WebViews report one under their own
+ * toolbar). `bottom-0` follows in-app browsers that shrink the layout viewport for the keyboard;
  * browsers that overlay the keyboard get the card pinned above it (`useFitChatToVisualViewport`).
- * Under the header (`z-[70]`), so its menus open on top. `lg` and up: the column shell.
+ * Same tier as the maximized chat, below every `ModalShell` dialog. `lg` and up: the column shell.
  */
 export const MESSAGING_CHAT_SHELL_CLASS = [
   'flex min-h-0 flex-col overflow-hidden',
-  'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[var(--shell-header-height,3.5rem)] max-lg:z-[60] max-lg:bg-bg',
+  'max-lg:fixed max-lg:inset-0 max-lg:z-[100] max-lg:bg-bg max-lg:pt-[env(safe-area-inset-top)]',
   MESSAGING_LG_HEIGHT_CLASS,
 ].join(' ');
 

@@ -70,6 +70,7 @@ import { MessagingChannelAbout } from './messaging-channel-about';
 import { MessagingChannelList } from './messaging-channel-list';
 import { MessagingComposeBar } from './messaging-compose-bar';
 import { MessagingLayout } from './messaging-layout';
+import { MESSAGING_MOBILE_VIEWPORT_QUERY } from './messaging-layout.constants';
 import { MessagingMessageList } from './messaging-message-list';
 import { EditGroupModal } from './edit-group-modal';
 import { LeaveGroupModal } from './leave-group-modal';
@@ -83,6 +84,11 @@ export type MessagingInboxClientProps = {
   accountName: string;
   initialChannels: ChannelListPage;
   initialChannelId: string | null;
+  /**
+   * The bare `/messages` URL loaded the latest chat for lg+ (shown beside the list). Phones show the
+   * list instead; lg+ pins the chat into the URL so a later refresh keeps it.
+   */
+  initialChannelAutoOpened?: boolean;
   initialPeer: string | null;
   initialMessages: MessageHistoryPage;
   initialChannelDetail: ChannelDetail | null;
@@ -96,6 +102,7 @@ export function MessagingInboxClient({
   accountName,
   initialChannels,
   initialChannelId,
+  initialChannelAutoOpened = false,
   initialPeer,
   initialMessages,
   initialChannelDetail,
@@ -115,7 +122,7 @@ export function MessagingInboxClient({
     initialChannelDetail,
   );
   const [mobileView, setMobileView] = useState<'list' | 'chat'>(() =>
-    initialChannelId || initialPeer ? 'chat' : 'list',
+    (initialChannelId && !initialChannelAutoOpened) || initialPeer ? 'chat' : 'list',
   );
   /** Chat covers the viewport (header button); kept across channel switches. */
   const [maximized, setMaximized] = useState(false);
@@ -307,7 +314,7 @@ export function MessagingInboxClient({
       setActiveChannelId(initialChannelId);
       setChannelDetail(initialChannelDetail);
       setPendingPeer(null);
-      setMobileView('chat');
+      setMobileView(initialChannelAutoOpened ? 'list' : 'chat');
     } else if (!initialPeer) {
       setActiveChannelId(null);
       setChannelDetail(null);
@@ -315,12 +322,34 @@ export function MessagingInboxClient({
     }
   }, [
     initialChannelDetail,
+    initialChannelAutoOpened,
     initialChannelId,
     initialMessages.cursor,
     initialMessages.hasMore,
     initialMessages.items,
     initialPeer,
   ]);
+
+  useEffect(() => {
+    if (
+      !initialChannelAutoOpened ||
+      !initialChannelId ||
+      window.matchMedia(MESSAGING_MOBILE_VIEWPORT_QUERY).matches
+    ) {
+      return;
+    }
+    // Native `replaceState` without Next's state: the router adopts the URL without a request.
+    window.history.replaceState(null, '', buildMessagesHref(accountName, initialChannelId));
+  }, [accountName, initialChannelAutoOpened, initialChannelId]);
+
+  /**
+   * Phone chat header back: the list at once, then the bare URL rendered for real, so a refresh
+   * and the browser's Back / Forward land on the list rather than on this chat.
+   */
+  const backToList = useCallback(() => {
+    setMobileView('list');
+    router.replace(buildMessagesHref(accountName), { scroll: false });
+  }, [accountName, router]);
 
   useLayoutEffect(() => {
     const el = listRef.current;
@@ -427,7 +456,10 @@ export function MessagingInboxClient({
       setLeaveOpen(false);
       setChannels((prev) => {
         const remaining = prev.filter((item) => item.channel_id !== channelId);
-        const nextChannelId = pickNextChannelAfterLeave(prev, channelId);
+        // Phones go back to the list; lg+ opens the next chat beside it.
+        const nextChannelId = window.matchMedia(MESSAGING_MOBILE_VIEWPORT_QUERY).matches
+          ? null
+          : pickNextChannelAfterLeave(prev, channelId);
         router.replace(buildMessagesHref(accountName, nextChannelId));
         return remaining;
       });
@@ -463,7 +495,8 @@ export function MessagingInboxClient({
   const mobileList = (
     <MessagingChannelList
       channels={channels}
-      activeChannelId={activeChannelId}
+      // Phones: no row is "open" while the list shows (the bare URL loads the latest chat for lg+).
+      activeChannelId={maximized || mobileView === 'chat' ? activeChannelId : null}
       onSelectChannel={selectChannel}
       onNewMessage={() => setNewMessageOpen(true)}
       followingSet={followingSet}
@@ -643,7 +676,7 @@ export function MessagingInboxClient({
                   type="button"
                   className="-ms-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-pill text-accent hover:bg-surface-control lg:hidden"
                   aria-label={t('back')}
-                  onClick={() => setMobileView('list')}
+                  onClick={backToList}
                 >
                   <ChevronLeftIcon size={20} className="rtl:rotate-180" />
                 </button>
@@ -665,9 +698,10 @@ export function MessagingInboxClient({
                     </p>
                   ) : null}
                 </div>
+                {/* Phones: the open chat is already a full screen. */}
                 <button
                   type="button"
-                  className="ms-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-pill text-muted hover:bg-surface-control hover:text-fg"
+                  className="ms-auto hidden h-9 w-9 shrink-0 items-center justify-center rounded-pill text-muted hover:bg-surface-control hover:text-fg lg:flex"
                   aria-label={maximized ? t('messaging_chat_restore') : t('messaging_chat_maximize')}
                   aria-pressed={maximized}
                   title={maximized ? t('messaging_chat_restore') : t('messaging_chat_maximize')}

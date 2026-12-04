@@ -66,7 +66,7 @@ describe('MessagingLayout', () => {
     expect(shell.style.getPropertyValue(MESSAGING_TOP_OFFSET_VAR)).toBe('0px');
   });
 
-  it('opens the chat as a fixed screen under the header on phones', () => {
+  it('opens the chat as a full screen over the site header on phones', () => {
     const { container } = render(
       <MessagingLayout list={<div>List</div>} chat={<div>Chat</div>} mobileView="chat" />,
     );
@@ -74,6 +74,7 @@ describe('MessagingLayout', () => {
     const shell = container.firstElementChild as HTMLElement;
     expect(shell.className).toBe(MESSAGING_CHAT_SHELL_CLASS);
     expect(shell.className).toContain('max-lg:fixed');
+    expect(shell.className).toContain('max-lg:inset-0');
     expect(shell.style.getPropertyValue(MESSAGING_TOP_OFFSET_VAR)).toBe('');
   });
 
