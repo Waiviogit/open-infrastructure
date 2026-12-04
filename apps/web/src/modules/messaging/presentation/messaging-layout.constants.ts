@@ -39,15 +39,16 @@ export const MESSAGING_VIEWPORT_SHELL_CLASS = [
  * Inbox with a chat open. Below `lg` the chat is its own full screen over the site header, like a
  * chat app: its header row (back, avatar, name) stays on top and the compose bar at the bottom.
  * Fixed, so neither page scroll nor the editor keeping its caret in view (Lexical scrolls the
- * window by the caret's overflow, smoothly, and the steps add up) can move it. The top pads the
- * safe-area inset like the site header does (some in-app WebViews report one under their own
- * toolbar). `bottom-0` follows in-app browsers that shrink the layout viewport for the keyboard;
+ * window by the caret's overflow, smoothly, and the steps add up) can move it. No safe-area top
+ * padding: the site has no standalone (PWA) mode, browsers report 0 there in portrait, and the
+ * Android Keychain WebView reports an inset under its own toolbar that only adds an empty band.
+ * `bottom-0` follows in-app browsers that shrink the layout viewport for the keyboard;
  * browsers that overlay the keyboard get the card pinned above it (`useFitChatToVisualViewport`).
  * Same tier as the maximized chat, below every `ModalShell` dialog. `lg` and up: the column shell.
  */
 export const MESSAGING_CHAT_SHELL_CLASS = [
   'flex min-h-0 flex-col overflow-hidden',
-  'max-lg:fixed max-lg:inset-0 max-lg:z-[100] max-lg:bg-bg max-lg:pt-[env(safe-area-inset-top)]',
+  'max-lg:fixed max-lg:inset-0 max-lg:z-[100] max-lg:bg-bg',
   MESSAGING_LG_HEIGHT_CLASS,
 ].join(' ');
 
