@@ -135,9 +135,9 @@
     "stream-chain": "^3.6.0",
     "stream-json": "^3.7.0",
     "swagger-ui-dist": "^5.32.8",
-    "tar": "^7.5.22",
+    "tar": "^8.1.2",
     "tslib": "^2.3.0",
-    "ws": "^8.21.0",
+    "ws": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -246,7 +246,7 @@
       "tmp": "^0.2.6",
       "vite": "7.3.7",
       "webpack-dev-server": "^5.2.6",
-      "ws": "^8.21.0",
+      "ws": "^8.23.1",
       "yaml": "^2.8.3",
       "shell-quote": "^1.11.0",
       "@babel/core": "^7.29.6",
@@ -254,17 +254,17 @@
       "form-data": "^4.0.6",
       "js-yaml": "^4.3.2",
       "launch-editor": "^2.14.2",
-      "http-proxy-middleware": "^3.0.7",
+      "http-proxy-middleware": "^3.0.11",
       "piscina": "^4.9.4",
       "@xhmikosr/decompress": "^11.1.4",
-      "websocket-driver": "^0.7.5",
+      "websocket-driver": "^0.8.3",
       "body-parser@1": "^1.20.9",
       "body-parser@2": "^2.4.0",
       "adm-zip": "^0.6.1",
       "hono": "^4.13.16",
       "@hono/node-server": "^2.1.6",
       "glob@>=9": "^14.0.6",
-      "minimatch": "^11.0.4",
+      "minimatch": "^11.0.10",
       "immutable": "^5.1.8",
       "svgo@3": "^3.3.5",
       "sharp": "^0.35.5",
@@ -284,7 +284,8 @@
       "proxy-addr": "^2.0.8",
       "compression": "^1.8.2",
       "http-cache-semantics": "^4.3.0",
-      "cross-spawn@7": "^7.1.0"
+      "cross-spawn@7": "^7.1.0",
+      "terser": "^5.51.4"
     }
   }
 }
