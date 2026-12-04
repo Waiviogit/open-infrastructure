@@ -92,11 +92,30 @@ function inlineCodeSpan(text: string): string {
   return `${fence}${pad}${text}${pad}${fence}`;
 }
 
+/** Leading whitespace, the text between, trailing whitespace. */
+const EDGE_WHITESPACE = /^(\s*)([\s\S]*?)(\s*)$/;
+
+/**
+ * Markdown emphasis cannot open before or close after whitespace (`**bold **` stays literal), so
+ * spaces at the edges of a formatted run go outside the markers. Inline code keeps them inside:
+ * there they are part of the code.
+ */
 function formatInlineText(text: string, format: number): string {
   if (!text) {
     return '';
   }
-  let out = format & FORMAT_CODE ? inlineCodeSpan(text) : escapeMarkdownText(text);
+  if (format & FORMAT_CODE) {
+    return wrapInlineFormat(inlineCodeSpan(text), format);
+  }
+  const [, leading = '', core = '', trailing = ''] = EDGE_WHITESPACE.exec(text) ?? [];
+  if (!core) {
+    return text;
+  }
+  return `${leading}${wrapInlineFormat(escapeMarkdownText(core), format)}${trailing}`;
+}
+
+function wrapInlineFormat(inner: string, format: number): string {
+  let out = inner;
   if (format & FORMAT_STRIKETHROUGH) {
     out = `~~${out}~~`;
   }

@@ -55,13 +55,14 @@ const lexicalTheme = {
   paragraph: 'mb-2 text-body text-fg font-weight-body leading-body',
   quote:
     'mb-2 border-s-4 border-border ps-4 text-body italic text-fg-secondary leading-body',
+  /** Same face and scale as rendered bodies (`post-body-typography.ts`): bold sans, `text-prose-h*`. */
   heading: {
-    h1: 'mb-2 font-display text-section text-heading leading-display',
-    h2: 'mb-2 font-display text-body-lg text-heading leading-body',
-    h3: 'mb-2 font-display text-body text-heading leading-body',
-    h4: 'mb-1 font-display text-body-sm text-heading leading-compressed',
-    h5: 'mb-1 font-label text-body-sm text-heading leading-compressed',
-    h6: 'mb-1 font-label text-caption text-fg-secondary leading-compressed',
+    h1: 'mb-2 font-body font-weight-strong text-prose-h1 text-heading',
+    h2: 'mb-2 font-body font-weight-strong text-prose-h2 text-heading',
+    h3: 'mb-1.5 font-body font-weight-strong text-prose-h3 text-heading',
+    h4: 'mb-1 font-body font-weight-strong text-prose-h4 text-heading',
+    h5: 'mb-1 font-body font-weight-strong text-prose-h5 text-heading',
+    h6: 'mb-1 font-body font-weight-strong text-prose-h6 text-heading',
   },
   list: {
     ul: 'mb-2 list-disc ps-6 text-body text-fg leading-body',
@@ -103,7 +104,7 @@ const composeLexicalTheme = {
 };
 
 /**
- * Full post editor: paragraphs, quotes, H1–H3 and lists take their look from the content area
+ * Full post editor: paragraphs, quotes, headings and lists take their look from the content area
  * (`POST_BODY_BLOCK_CLASSES`, same as the published post / preview), so these node classes stay minimal.
  */
 const postLexicalTheme = {
@@ -111,10 +112,12 @@ const postLexicalTheme = {
   paragraph: undefined,
   quote: undefined,
   heading: {
-    ...lexicalTheme.heading,
     h1: undefined,
     h2: undefined,
     h3: undefined,
+    h4: undefined,
+    h5: undefined,
+    h6: undefined,
   },
   list: {
     ...lexicalTheme.list,

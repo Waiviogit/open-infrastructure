@@ -134,6 +134,7 @@ Focus: `--color-focus` is for `outline-color` / focus rings (`outline outline-2 
 | `--font-size-body-xs` | `text-body-xs` | Small labels, descriptions |
 | `--font-size-micro` | `text-micro` | Fine print, small labels |
 | `--font-size-nano` | `text-nano` | Legal, overline, smallest readable tier |
+| `--font-size-prose-h1` … `--font-size-prose-h6` | `text-prose-h1` … `text-prose-h6` | Headings in markdown bodies (post, preview, editor, comments, messages, notes), in `em` of the text around them: 1.6 / 1.4 / 1.2 / 1.1 / 1 / 0.9 (legacy Waivio scale); bold sans via `post-body-typography.ts` |
 | `--font-weight-display` | `font-weight-display` | Display headline weight |
 | `--font-weight-body` | `font-weight-body` | Body text weight |
 | `--font-weight-label` | `font-weight-label` | UI label weight |

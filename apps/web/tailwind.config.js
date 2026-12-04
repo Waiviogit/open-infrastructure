@@ -121,6 +121,30 @@ module.exports = {
           'var(--font-size-nano)',
           { lineHeight: 'var(--leading-compressed)' },
         ],
+        'prose-h1': [
+          'var(--font-size-prose-h1)',
+          { lineHeight: 'var(--leading-body)' },
+        ],
+        'prose-h2': [
+          'var(--font-size-prose-h2)',
+          { lineHeight: 'var(--leading-body)' },
+        ],
+        'prose-h3': [
+          'var(--font-size-prose-h3)',
+          { lineHeight: 'var(--leading-body)' },
+        ],
+        'prose-h4': [
+          'var(--font-size-prose-h4)',
+          { lineHeight: 'var(--leading-body)' },
+        ],
+        'prose-h5': [
+          'var(--font-size-prose-h5)',
+          { lineHeight: 'var(--leading-body)' },
+        ],
+        'prose-h6': [
+          'var(--font-size-prose-h6)',
+          { lineHeight: 'var(--leading-body)' },
+        ],
       },
       fontWeight: {
         'weight-display': 'var(--font-weight-display)',

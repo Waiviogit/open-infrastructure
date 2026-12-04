@@ -94,6 +94,13 @@
   --font-size-body-xs: 0.8125rem;
   --font-size-micro: 0.8125rem;
   --font-size-nano: 0.8125rem;
+  /** Post prose headings, relative to the surrounding text (legacy Waivio scale). */
+  --font-size-prose-h1: 1.6em;
+  --font-size-prose-h2: 1.4em;
+  --font-size-prose-h3: 1.2em;
+  --font-size-prose-h4: 1.1em;
+  --font-size-prose-h5: 1em;
+  --font-size-prose-h6: 0.9em;
   --font-weight-display: 400;
   --font-weight-body: 400;
   --font-weight-label: 400;
@@ -219,6 +226,13 @@
   --font-size-body-xs: 0.8125rem;
   --font-size-micro: 0.8125rem;
   --font-size-nano: 0.8125rem;
+  /** Post prose headings, relative to the surrounding text (legacy Waivio scale). */
+  --font-size-prose-h1: 1.6em;
+  --font-size-prose-h2: 1.4em;
+  --font-size-prose-h3: 1.2em;
+  --font-size-prose-h4: 1.1em;
+  --font-size-prose-h5: 1em;
+  --font-size-prose-h6: 0.9em;
   --font-weight-display: 400;
   --font-weight-body: 400;
   --font-weight-label: 400;
@@ -343,6 +357,13 @@
   --font-size-body-xs: 0.8125rem;
   --font-size-micro: 0.75rem;
   --font-size-nano: 0.625rem;
+  /** Post prose headings, relative to the surrounding text (legacy Waivio scale). */
+  --font-size-prose-h1: 1.6em;
+  --font-size-prose-h2: 1.4em;
+  --font-size-prose-h3: 1.2em;
+  --font-size-prose-h4: 1.1em;
+  --font-size-prose-h5: 1em;
+  --font-size-prose-h6: 0.9em;
   --font-weight-display: 600;
   --font-weight-body: 400;
   --font-weight-label: 500;
@@ -469,6 +490,13 @@
   --font-size-body-xs: 0.8125rem;
   --font-size-micro: 0.75rem;
   --font-size-nano: 0.625rem;
+  /** Post prose headings, relative to the surrounding text (legacy Waivio scale). */
+  --font-size-prose-h1: 1.6em;
+  --font-size-prose-h2: 1.4em;
+  --font-size-prose-h3: 1.2em;
+  --font-size-prose-h4: 1.1em;
+  --font-size-prose-h5: 1em;
+  --font-size-prose-h6: 0.9em;
   --font-weight-display: 600;
   --font-weight-body: 400;
   --font-weight-label: 500;
@@ -592,6 +620,13 @@
   --font-size-body-xs: 0.8125rem;
   --font-size-micro: 0.75rem;
   --font-size-nano: 0.625rem;
+  /** Post prose headings, relative to the surrounding text (legacy Waivio scale). */
+  --font-size-prose-h1: 1.6em;
+  --font-size-prose-h2: 1.4em;
+  --font-size-prose-h3: 1.2em;
+  --font-size-prose-h4: 1.1em;
+  --font-size-prose-h5: 1em;
+  --font-size-prose-h6: 0.9em;
   --font-weight-display: 600;
   --font-weight-body: 400;
   --font-weight-label: 500;
@@ -710,6 +745,13 @@
   --font-size-body-xs: 0.8125rem;
   --font-size-micro: 0.75rem;
   --font-size-nano: 0.625rem;
+  /** Post prose headings, relative to the surrounding text (legacy Waivio scale). */
+  --font-size-prose-h1: 1.6em;
+  --font-size-prose-h2: 1.4em;
+  --font-size-prose-h3: 1.2em;
+  --font-size-prose-h4: 1.1em;
+  --font-size-prose-h5: 1em;
+  --font-size-prose-h6: 0.9em;
   --font-weight-display: 600;
   --font-weight-body: 400;
   --font-weight-label: 500;
@@ -826,6 +868,13 @@
   --font-size-body-xs: 0.8125rem;
   --font-size-micro: 0.75rem;
   --font-size-nano: 0.6875rem;
+  /** Post prose headings, relative to the surrounding text (legacy Waivio scale). */
+  --font-size-prose-h1: 1.6em;
+  --font-size-prose-h2: 1.4em;
+  --font-size-prose-h3: 1.2em;
+  --font-size-prose-h4: 1.1em;
+  --font-size-prose-h5: 1em;
+  --font-size-prose-h6: 0.9em;
   --font-weight-display: 700;
   --font-weight-body: 400;
   --font-weight-label: 500;

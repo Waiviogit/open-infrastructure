@@ -25,6 +25,46 @@ describe('lexicalStateToMarkdown', () => {
     expect(lexicalStateToMarkdown(json, { resolveImageUrl })).toBe('Hello **world**');
   });
 
+  it('keeps edge spaces of a formatted run outside the markers so it still parses', () => {
+    const paragraph = (children: object[]) =>
+      JSON.stringify({ root: { children: [{ type: 'paragraph', children }] } });
+
+    expect(
+      lexicalStateToMarkdown(
+        paragraph([
+          { type: 'text', text: 'bold text ', format: 1 },
+          { type: 'text', text: 'plain', format: 0 },
+        ]),
+        { resolveImageUrl },
+      ),
+    ).toBe('**bold text** plain');
+    expect(
+      lexicalStateToMarkdown(
+        paragraph([
+          { type: 'text', text: 'a', format: 0 },
+          { type: 'text', text: ' both ', format: 3 },
+          { type: 'text', text: 'b', format: 0 },
+        ]),
+        { resolveImageUrl },
+      ),
+    ).toBe('a ***both*** b');
+    expect(
+      lexicalStateToMarkdown(
+        paragraph([
+          { type: 'text', text: 'a', format: 0 },
+          { type: 'text', text: '  ', format: 1 },
+          { type: 'text', text: 'b', format: 0 },
+        ]),
+        { resolveImageUrl },
+      ),
+    ).toBe('a  b');
+    expect(
+      lexicalStateToMarkdown(paragraph([{ type: 'text', text: ' x ', format: 16 }]), {
+        resolveImageUrl,
+      }),
+    ).toBe('` x `');
+  });
+
   it('converts heading and link', () => {
     const json = JSON.stringify({
       root: {
