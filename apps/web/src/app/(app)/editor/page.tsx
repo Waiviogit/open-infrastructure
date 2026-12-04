@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { getRequestLocale } from '@/i18n/runtime/get-request-locale';
 import { loadMessages } from '@/i18n/runtime/load-messages';
 import {
+  EDITOR_SIDEBAR_DRAFTS_LIMIT,
   EditorScreen,
   type LastDraftSidebarItem,
 } from '@/modules/editor';
@@ -87,7 +88,9 @@ export default async function EditorPage({
       : null;
 
   let sidebarDrafts: LastDraftSidebarItem[] = [];
-  const listRes = await fetchUserDraftListServer(user.username, { limit: 5 });
+  const listRes = await fetchUserDraftListServer(user.username, {
+    limit: EDITOR_SIDEBAR_DRAFTS_LIMIT,
+  });
   if (listRes.ok) {
     sidebarDrafts = listRes.value.items.map((d) => ({
       draftId: d.draftId,
@@ -107,6 +110,7 @@ export default async function EditorPage({
         initialTitle={initialDraft?.title ?? publishedPost?.title ?? ''}
         initialBody={initialDraft?.body ?? publishedPost?.body ?? ''}
         initialDraftId={initialDraft?.draftId ?? null}
+        initialDraftUpdatedAt={initialDraft?.lastUpdated ?? null}
         initialJsonMetadata={
           initialDraft?.jsonMetadata ??
           (publishedPost ? editorJsonMetadataFromPublishedPost(publishedPost.jsonMetadata) : null)

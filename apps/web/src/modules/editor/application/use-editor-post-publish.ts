@@ -52,6 +52,8 @@ export type UseEditorPostPublishInput = {
   draftId: string | null;
   legalAccepted: boolean;
   flushSave: () => Promise<void>;
+  /** After the post is on chain: drop the editor's local copy of it. */
+  onPublished: () => void;
   /** "Like this post": author upvotes the new post in the same transaction. */
   selfUpvote: boolean;
   /** Set when editing a published post: same permlink, `comment` only. */
@@ -70,6 +72,7 @@ export function useEditorPostPublish({
   draftId,
   legalAccepted,
   flushSave,
+  onPublished,
   selfUpvote,
   editTarget,
 }: UseEditorPostPublishInput) {
@@ -170,6 +173,7 @@ export function useEditorPostPublish({
       if (draftId) {
         await deleteUserDraftAction(username, { draftId });
       }
+      onPublished();
 
       await refreshAfterBroadcast(router, async () => {
         await revalidateUserFeedAfterBroadcast(username);
@@ -191,6 +195,7 @@ export function useEditorPostPublish({
     contentBaseUrl,
     draftId,
     flushSave,
+    onPublished,
     jsonMetadata,
     linkedObjects,
     beneficiaries,

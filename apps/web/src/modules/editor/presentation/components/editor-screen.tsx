@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
   useCallback,
   useEffect,
@@ -18,7 +18,14 @@ import {
 import { useI18n } from '@/i18n/providers/i18n-provider';
 
 import { hasLexicalDraftBodyContent } from '../../application/editor-body-serialization';
-import { hasDraftWorthSaving } from '../../application/editor-draft-autosave';
+import {
+  editorDraftBackupSlot,
+  hasDraftWorthSaving,
+  isSameDraftContent,
+  NEW_POST_BACKUP_SLOT,
+  shouldRestoreDraftBackup,
+  type EditorDraftPersistSnapshot,
+} from '../../application/editor-draft-autosave';
 import {
   addPostEditorTagForHashtagObject,
   initialPostEditorTags,
@@ -51,24 +58,65 @@ import {
   createUserDraftAction,
   patchUserDraftAction,
 } from '../../infrastructure/drafts.actions';
+import {
+  pruneEditorDraftBackups,
+  readEditorDraftBackup,
+  removeEditorDraftBackup,
+  writeEditorDraftBackup,
+} from '../../infrastructure/editor-draft-backup.storage';
 import { EditorAdvancedSettingsPanel } from './editor-advanced-settings-panel';
 import { EditorAttachedObjectsPanel } from './editor-attached-objects-panel';
 import { EditorCreateObjectModal } from './editor-create-object-modal';
 import { EditorPostPreviewModal } from './editor-post-preview-modal';
 import { EditorPublishDock } from './editor-publish-dock';
 import { LexicalPostEditor } from './lexical-editor';
+import { EDITOR_SIDEBAR_DRAFTS_LIMIT } from '../../domain/editor-last-drafts';
 import {
   LastDraftsSidebar,
   type LastDraftSidebarItem,
 } from './last-drafts-sidebar';
 
 const POST_TITLE_MAX_LENGTH = 255;
-const AUTOSAVE_DEBOUNCE_MS = 3000;
+/** Server save after a pause in typing; every change is also copied locally at once. */
+const AUTOSAVE_DEBOUNCE_MS = 1500;
 
-type RunSaveOptions = {
-  /** When false, skip `router.replace` after creating a draft (avoids remount before leaving editor). */
-  syncDraftUrl?: boolean;
+type EditorDraftState = {
+  title: string;
+  body: string;
+  draftId: string | null;
+  jsonMetadata: unknown;
+  linkedObjects: PostEditorLinkedObject[];
+  tags: string[];
+  rewardMode: PostEditorRewardMode;
+  selfUpvote: boolean;
+  beneficiaries: PostEditorBeneficiary[];
 };
+
+function persistSnapshotOf(state: EditorDraftState): EditorDraftPersistSnapshot {
+  return {
+    title: state.title,
+    body: state.body,
+    draftId: state.draftId,
+    linkedObjectsJson: serializeLinkedObjectsForPersist(state.linkedObjects),
+    tagsJson: JSON.stringify(state.tags),
+    rewardMode: state.rewardMode,
+    selfUpvote: state.selfUpvote,
+    beneficiariesJson: serializeBeneficiariesForPersist(state.beneficiaries),
+  };
+}
+
+function jsonMetadataPayloadOf(state: EditorDraftState): unknown {
+  return mergeSelfUpvoteIntoJsonMetadata(
+    mergeRewardModeIntoJsonMetadata(
+      mergeTagsIntoJsonMetadata(
+        mergeJsonMetadataWithObjects(state.jsonMetadata, state.linkedObjects),
+        state.tags,
+      ),
+      state.rewardMode,
+    ),
+    state.selfUpvote,
+  );
+}
 
 export type EditorScreenProps = {
   username: string;
@@ -76,6 +124,8 @@ export type EditorScreenProps = {
   initialBody?: string;
   /** Resolved draft id when loading by permlink/draftId on the server. */
   initialDraftId?: string | null;
+  /** Server `lastUpdated` of the loaded draft: decides whether a local copy is newer. */
+  initialDraftUpdatedAt?: number | null;
   /** Draft `jsonMetadata` from query-api (includes `objects`). */
   initialJsonMetadata?: unknown;
   /** From server env (`getPostEditorDefaultBeneficiary`). */
@@ -93,6 +143,7 @@ export function EditorScreen({
   initialTitle = '',
   initialBody = '',
   initialDraftId = null,
+  initialDraftUpdatedAt = null,
   initialJsonMetadata = null,
   defaultBeneficiary = null,
   initialBeneficiaries = null,
@@ -101,8 +152,6 @@ export function EditorScreen({
   googlePlacesEnabled = false,
 }: EditorScreenProps) {
   const { t } = useI18n();
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const attachHandledRef = useRef(false);
   const [title, setTitle] = useState(initialTitle);
@@ -132,23 +181,18 @@ export function EditorScreen({
       parseBeneficiariesFromDraft(initialBeneficiaries, defaultBeneficiary, username),
   );
 
+  /** Remounts the Lexical editor with a body restored from the local copy. */
+  const [editorMount, setEditorMount] = useState({ key: 0, body: initialBody });
+  /** The draft this screen saved, shown in "Last drafts" without a server round trip. */
+  const [savedDraftItem, setSavedDraftItem] = useState<LastDraftSidebarItem | null>(null);
+
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const initialLinked = parseLinkedObjectsFromJsonMetadata(initialJsonMetadata);
-  const lastPersistedRef = useRef({
-    title: initialTitle,
-    body: initialBody,
-    draftId: initialDraftId,
-    linkedObjectsJson: serializeLinkedObjectsForPersist(initialLinked),
-    tagsJson: JSON.stringify(
-      initialPostEditorTags(initialJsonMetadata, initialDraftId === null),
-    ),
-    rewardMode: parseRewardModeFromJsonMetadata(initialJsonMetadata),
-    selfUpvote: parseSelfUpvoteFromJsonMetadata(initialJsonMetadata),
-    beneficiariesJson: serializeBeneficiariesForPersist(
-      parseBeneficiariesFromDraft(initialBeneficiaries, defaultBeneficiary, username),
-    ),
-  });
-  const stateRef = useRef({
+  /** Saves run one at a time, so a slow create is never followed by a second create. */
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const serverUpdatedAtRef = useRef<number | null>(initialDraftUpdatedAt);
+  /** The local copy is only written after the mount check has read the previous one. */
+  const backupCheckedRef = useRef(false);
+  const stateRef = useRef<EditorDraftState>({
     title,
     body,
     draftId,
@@ -159,6 +203,44 @@ export function EditorScreen({
     selfUpvote,
     beneficiaries,
   });
+  const lastPersistedRef = useRef<EditorDraftPersistSnapshot>(
+    persistSnapshotOf(stateRef.current),
+  );
+  const editPermlink = editTarget?.permlink ?? null;
+
+  /**
+   * Writes the local copy synchronously, or drops it once the server holds the same text.
+   * Safe to call from `pagehide`: nothing here is async.
+   */
+  const syncLocalBackup = useCallback(() => {
+    if (!backupCheckedRef.current) {
+      return;
+    }
+    const state = stateRef.current;
+    const slot = editorDraftBackupSlot({ draftId: state.draftId, editPermlink });
+    const snapshot = persistSnapshotOf(state);
+    const nothingToKeep =
+      isSameDraftContent(snapshot, lastPersistedRef.current) ||
+      (slot === NEW_POST_BACKUP_SLOT &&
+        !hasDraftWorthSaving({
+          title: state.title,
+          body: state.body,
+          linkedObjectCount: state.linkedObjects.length,
+        }));
+    if (nothingToKeep) {
+      removeEditorDraftBackup(username, slot);
+      return;
+    }
+    writeEditorDraftBackup(username, slot, {
+      title: state.title,
+      body: state.body,
+      jsonMetadata: jsonMetadataPayloadOf(state),
+      beneficiaries: state.beneficiaries,
+      baseUpdatedAt: serverUpdatedAtRef.current,
+      savedAt: Date.now(),
+    });
+  }, [username, editPermlink]);
+
   useEffect(() => {
     stateRef.current = {
       title,
@@ -171,7 +253,9 @@ export function EditorScreen({
       selfUpvote,
       beneficiaries,
     };
+    syncLocalBackup();
   }, [
+    syncLocalBackup,
     title,
     body,
     draftId,
@@ -227,120 +311,91 @@ export function EditorScreen({
     [],
   );
 
-  const runSave = useCallback(async (options?: RunSaveOptions) => {
-    const syncDraftUrl = options?.syncDraftUrl !== false;
-    const {
-      title: t0,
-      body: b0,
-      draftId: id0,
-      jsonMetadata: meta0,
-      linkedObjects: linked0,
-      tags: tags0,
-      rewardMode: reward0,
-      selfUpvote: upvote0,
-      beneficiaries: ben0,
-    } = stateRef.current;
-    const linkedJson = serializeLinkedObjectsForPersist(linked0);
-    const tagsJson = JSON.stringify(tags0);
-    const beneficiariesJson = serializeBeneficiariesForPersist(ben0);
-    const last = lastPersistedRef.current;
+  const runSave = useCallback(async () => {
+    const state = stateRef.current;
+    const snapshot = persistSnapshotOf(state);
+    if (state.draftId !== null && isSameDraftContent(snapshot, lastPersistedRef.current)) {
+      return;
+    }
     if (
-      t0 === last.title &&
-      b0 === last.body &&
-      id0 === last.draftId &&
-      linkedJson === last.linkedObjectsJson &&
-      tagsJson === last.tagsJson &&
-      reward0 === last.rewardMode &&
-      upvote0 === last.selfUpvote &&
-      beneficiariesJson === last.beneficiariesJson &&
-      id0 !== null
+      !state.draftId &&
+      !hasDraftWorthSaving({
+        title: state.title,
+        body: state.body,
+        linkedObjectCount: state.linkedObjects.length,
+      })
     ) {
       return;
     }
-    const jsonMetadataPayload = mergeSelfUpvoteIntoJsonMetadata(
-      buildJsonMetadataPayload(meta0, linked0, tags0, reward0),
-      upvote0,
-    );
-    if (
-      !id0 &&
-      !hasDraftWorthSaving({ title: t0, body: b0, linkedObjectCount: linked0.length })
-    ) {
+    const payload = {
+      title: state.title,
+      body: state.body,
+      jsonMetadata: jsonMetadataPayloadOf(state),
+      beneficiaries: state.beneficiaries,
+    };
+    let result: Awaited<ReturnType<typeof createUserDraftAction>>;
+    try {
+      result = state.draftId
+        ? await patchUserDraftAction(username, { draftId: state.draftId }, payload)
+        : await createUserDraftAction(username, {
+            ...payload,
+            ...(editTarget
+              ? { permlink: editTarget.permlink, parentPermlink: editTarget.parentPermlink }
+              : {}),
+          });
+    } catch {
+      // Network failure: the local copy keeps the text, the next change or flush retries.
       return;
     }
-    if (!id0) {
-      const r = await createUserDraftAction(username, {
-        title: t0,
-        body: b0,
-        jsonMetadata: jsonMetadataPayload,
-        beneficiaries: ben0,
-        ...(editTarget
-          ? { permlink: editTarget.permlink, parentPermlink: editTarget.parentPermlink }
-          : {}),
-      });
-      if (r.ok) {
-        const newId = r.value.draftId;
-        setDraftId(newId);
-        setJsonMetadata(r.value.jsonMetadata);
-        lastPersistedRef.current = {
-          title: t0,
-          body: b0,
-          draftId: newId,
-          linkedObjectsJson: linkedJson,
-          tagsJson,
-          rewardMode: reward0,
-          selfUpvote: upvote0,
-          beneficiariesJson,
-        };
-        stateRef.current = {
-          ...stateRef.current,
-          draftId: newId,
-          jsonMetadata: r.value.jsonMetadata,
-        };
-        if (syncDraftUrl && !editTarget) {
-          router.replace(`/editor?draftId=${encodeURIComponent(newId)}`);
-          router.refresh();
-        }
-      }
+    if (!result.ok) {
       return;
     }
-    const r = await patchUserDraftAction(
-      username,
-      { draftId: id0 },
-      {
-        title: t0,
-        body: b0,
-        jsonMetadata: jsonMetadataPayload,
-        beneficiaries: ben0,
-      },
-    );
-    if (r.ok) {
-      setJsonMetadata(r.value.jsonMetadata);
-      lastPersistedRef.current = {
-        title: t0,
-        body: b0,
-        draftId: id0,
-        linkedObjectsJson: linkedJson,
-        tagsJson,
-        rewardMode: reward0,
-        selfUpvote: upvote0,
-        beneficiariesJson,
-      };
-      router.refresh();
+    const saved = result.value;
+    lastPersistedRef.current = { ...snapshot, draftId: saved.draftId };
+    serverUpdatedAtRef.current = saved.lastUpdated;
+    stateRef.current = {
+      ...stateRef.current,
+      draftId: saved.draftId,
+      jsonMetadata: saved.jsonMetadata,
+    };
+    setDraftId(saved.draftId);
+    setJsonMetadata(saved.jsonMetadata);
+    setSavedDraftItem({
+      draftId: saved.draftId,
+      title: saved.title,
+      lastUpdated: saved.lastUpdated,
+    });
+    if (!state.draftId && !editTarget) {
+      removeEditorDraftBackup(username, NEW_POST_BACKUP_SLOT);
+      // Router-synced URL change without a server render: the screen is not remounted,
+      // so text typed while this save ran stays in the editor.
+      window.history.replaceState(
+        null,
+        '',
+        `/editor?draftId=${encodeURIComponent(saved.draftId)}`,
+      );
     }
-  }, [username, router, buildJsonMetadataPayload, editTarget]);
+    syncLocalBackup();
+  }, [username, editTarget, syncLocalBackup]);
 
   const runSaveRef = useRef(runSave);
   useEffect(() => {
     runSaveRef.current = runSave;
   }, [runSave]);
 
-  const flushSave = useCallback(async (options?: RunSaveOptions) => {
+  const enqueueSave = useCallback((): Promise<void> => {
+    const next = saveQueueRef.current.then(() => runSaveRef.current());
+    saveQueueRef.current = next.catch(() => undefined);
+    return next;
+  }, []);
+
+  const flushSave = useCallback(async () => {
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
     }
-    await runSaveRef.current(options);
-  }, []);
+    await enqueueSave();
+  }, [enqueueSave]);
 
   const scheduleSave = useCallback(() => {
     if (debounceTimerRef.current) {
@@ -348,9 +403,9 @@ export function EditorScreen({
     }
     debounceTimerRef.current = setTimeout(() => {
       debounceTimerRef.current = null;
-      void runSaveRef.current();
+      void enqueueSave();
     }, AUTOSAVE_DEBOUNCE_MS);
-  }, []);
+  }, [enqueueSave]);
 
   const handleLinkedObjectsChange = useCallback(
     (next: PostEditorLinkedObject[]) => {
@@ -488,7 +543,7 @@ export function EditorScreen({
   );
 
   const handleOpenCreateObject = useCallback(async () => {
-    await flushSave({ syncDraftUrl: false });
+    await flushSave();
     setCreateObjectOpen(true);
   }, [flushSave]);
 
@@ -500,22 +555,81 @@ export function EditorScreen({
     attachHandledRef.current = true;
     void (async () => {
       await attachReturnedObject(attachId);
-      const params = new URLSearchParams(searchParams.toString());
-      params.delete(EDITOR_ATTACH_OBJECT_QUERY);
-      const qs = params.toString();
-      const href = qs ? `${pathname}?${qs}` : pathname;
-      router.replace(href, { scroll: false });
+      // Read the URL after the save: creating the draft may have added `draftId`.
+      const url = new URL(window.location.href);
+      url.searchParams.delete(EDITOR_ATTACH_OBJECT_QUERY);
+      window.history.replaceState(null, '', `${url.pathname}${url.search}`);
     })();
+  }, [attachReturnedObject, searchParams]);
+
+  /**
+   * Once per mount: a local copy left by a reload, a closed tab or a failed save comes
+   * back into the editor (unless the server draft changed since) and goes to the server.
+   */
+  useEffect(() => {
+    if (backupCheckedRef.current) {
+      return;
+    }
+    pruneEditorDraftBackups(Date.now());
+    const slot = editorDraftBackupSlot({ draftId: initialDraftId, editPermlink });
+    const backup = readEditorDraftBackup(username, slot);
+    backupCheckedRef.current = true;
+    if (!backup) {
+      return;
+    }
+    if (
+      !shouldRestoreDraftBackup({
+        baseUpdatedAt: backup.baseUpdatedAt,
+        serverUpdatedAt: initialDraftUpdatedAt,
+      })
+    ) {
+      removeEditorDraftBackup(username, slot);
+      return;
+    }
+    const restored: EditorDraftState = {
+      title: backup.title,
+      body: backup.body,
+      draftId: initialDraftId,
+      jsonMetadata: backup.jsonMetadata,
+      linkedObjects: parseLinkedObjectsFromJsonMetadata(backup.jsonMetadata),
+      tags: initialPostEditorTags(backup.jsonMetadata, initialDraftId === null),
+      rewardMode: parseRewardModeFromJsonMetadata(backup.jsonMetadata),
+      selfUpvote: parseSelfUpvoteFromJsonMetadata(backup.jsonMetadata),
+      beneficiaries: parseBeneficiariesFromDraft(
+        backup.beneficiaries,
+        defaultBeneficiary,
+        username,
+      ),
+    };
+    if (isSameDraftContent(persistSnapshotOf(restored), lastPersistedRef.current)) {
+      removeEditorDraftBackup(username, slot);
+      return;
+    }
+    stateRef.current = restored;
+    setTitle(restored.title);
+    setBody(restored.body);
+    setJsonMetadata(restored.jsonMetadata);
+    setLinkedObjects(restored.linkedObjects);
+    setTags(restored.tags);
+    setRewardMode(restored.rewardMode);
+    setSelfUpvote(restored.selfUpvote);
+    setBeneficiaries(restored.beneficiaries);
+    setEditorMount((prev) => ({ key: prev.key + 1, body: restored.body }));
+    void flushSave();
   }, [
-    attachReturnedObject,
-    pathname,
-    router,
-    searchParams,
+    defaultBeneficiary,
+    editPermlink,
+    flushSave,
+    initialDraftId,
+    initialDraftUpdatedAt,
+    username,
   ]);
 
   useEffect(() => {
     const flush = () => {
-      void runSaveRef.current();
+      // Synchronous, so it lands even when the page is going away and the request is cancelled.
+      syncLocalBackup();
+      void flushSave();
     };
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
@@ -527,13 +641,27 @@ export function EditorScreen({
     return () => {
       window.removeEventListener('pagehide', flush);
       document.removeEventListener('visibilitychange', onVisibility);
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-        debounceTimerRef.current = null;
-      }
       flush();
     };
-  }, []);
+  }, [syncLocalBackup, flushSave]);
+
+  const shownSidebarDrafts = useMemo(
+    () =>
+      savedDraftItem
+        ? [
+            savedDraftItem,
+            ...sidebarDrafts.filter((d) => d.draftId !== savedDraftItem.draftId),
+          ].slice(0, EDITOR_SIDEBAR_DRAFTS_LIMIT)
+        : sidebarDrafts,
+    [savedDraftItem, sidebarDrafts],
+  );
+
+  const clearLocalBackup = useCallback(() => {
+    removeEditorDraftBackup(
+      username,
+      editorDraftBackupSlot({ draftId: stateRef.current.draftId, editPermlink }),
+    );
+  }, [username, editPermlink]);
 
   const objectValidation = validateLinkedObjectPercents(linkedObjects);
   const hasTitle = title.trim().length > 0;
@@ -575,6 +703,7 @@ export function EditorScreen({
     draftId,
     legalAccepted,
     flushSave,
+    onPublished: clearLocalBackup,
     selfUpvote,
     editTarget,
   });
@@ -612,9 +741,10 @@ export function EditorScreen({
           </div>
 
           <LexicalPostEditor
+            key={editorMount.key}
             variant="document"
             bodyPlaceholder={t('story_placeholder')}
-            initialBody={initialBody || undefined}
+            initialBody={editorMount.body || undefined}
             onBodyChange={(serialized) => {
               setBody(serialized);
               scheduleSave();
@@ -646,7 +776,7 @@ export function EditorScreen({
         </div>
 
         <div className="min-w-0 self-start">
-          <LastDraftsSidebar drafts={sidebarDrafts} />
+          <LastDraftsSidebar drafts={shownSidebarDrafts} />
         </div>
       </div>
 

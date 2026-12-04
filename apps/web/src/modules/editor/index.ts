@@ -1,4 +1,5 @@
 export { EditorScreen, LexicalPostEditor, CompactComposeEditor } from './presentation';
+export { EDITOR_SIDEBAR_DRAFTS_LIMIT } from './domain/editor-last-drafts';
 export type {
   EditorScreenProps,
   LastDraftSidebarItem,
