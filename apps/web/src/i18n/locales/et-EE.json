@@ -993,6 +993,8 @@
   "messaging_selected_users": "Valitud kasutajad",
   "messaging_send": "Saada",
   "messaging_body_too_long": "See sõnum on saatmiseks liiga pikk. Lühenda seda või eemalda mõned pildid või tabelid.",
+  "messaging_chat_maximize": "Maksimeeri vestlus",
+  "messaging_chat_restore": "Taasta vestlus",
   "messaging_sending": "Saatmine…",
   "messaging_slots_remaining_one": "{count} vaba koht",
   "messaging_slots_remaining_other": "{count} vaba kohta",

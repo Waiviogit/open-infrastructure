@@ -1013,6 +1013,8 @@
   "messaging_selected_users": "المستخدمون المحددون",
   "messaging_send": "إرسال",
   "messaging_body_too_long": "هذه الرسالة طويلة جدًا بحيث لا يمكن إرسالها. اختصرها أو احذف بعض الصور أو الجداول.",
+  "messaging_chat_maximize": "تكبير المحادثة",
+  "messaging_chat_restore": "استعادة حجم المحادثة",
   "messaging_sending": "جارٍ الإرسال…",
   "messaging_slots_remaining_zero": "الأماكن المتبقية: {count}",
   "messaging_slots_remaining_one": "الأماكن المتبقية: {count}",

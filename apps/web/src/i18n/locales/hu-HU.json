@@ -993,6 +993,8 @@
   "messaging_selected_users": "Kiválasztott felhasználók",
   "messaging_send": "Küldés",
   "messaging_body_too_long": "Ez az üzenet túl hosszú a küldéshez. Rövidítsd le, vagy távolíts el néhány képet vagy táblázatot.",
+  "messaging_chat_maximize": "Csevegés teljes méretben",
+  "messaging_chat_restore": "Csevegés visszaállítása",
   "messaging_sending": "Küldés…",
   "messaging_slots_remaining_one": "{count} szabad hely",
   "messaging_slots_remaining_other": "{count} szabad hely",

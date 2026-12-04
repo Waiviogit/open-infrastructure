@@ -988,6 +988,8 @@
   "messaging_selected_users": "Pengguna yang dipilih",
   "messaging_send": "Kirim",
   "messaging_body_too_long": "Pesan ini terlalu panjang untuk dikirim. Persingkat atau hapus beberapa gambar atau tabel.",
+  "messaging_chat_maximize": "Perbesar obrolan",
+  "messaging_chat_restore": "Pulihkan obrolan",
   "messaging_sending": "Mengirim…",
   "messaging_slots_remaining_other": "Sisa {count} slot",
   "messaging_start_chat": "Mulai obrolan",

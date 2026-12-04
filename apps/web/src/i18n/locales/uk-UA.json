@@ -1003,6 +1003,8 @@
   "messaging_selected_users": "Вибрані користувачі",
   "messaging_send": "Надіслати",
   "messaging_body_too_long": "Це повідомлення задовге для надсилання. Скоротіть його або приберіть частину зображень чи таблиць.",
+  "messaging_chat_maximize": "Розгорнути чат",
+  "messaging_chat_restore": "Згорнути чат",
   "messaging_sending": "Надсилання…",
   "messaging_slots_remaining_one": "Залишилося {count} місце",
   "messaging_slots_remaining_few": "Залишилося {count} місця",

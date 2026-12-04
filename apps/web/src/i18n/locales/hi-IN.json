@@ -993,6 +993,8 @@
   "messaging_selected_users": "चुने गए यूज़र",
   "messaging_send": "भेजें",
   "messaging_body_too_long": "यह संदेश भेजने के लिए बहुत लंबा है। इसे छोटा करें या कुछ चित्र या तालिकाएँ हटाएँ।",
+  "messaging_chat_maximize": "चैट बड़ी करें",
+  "messaging_chat_restore": "चैट का आकार पुनर्स्थापित करें",
   "messaging_sending": "भेजा जा रहा है…",
   "messaging_slots_remaining_one": "{count} स्लॉट बाकी",
   "messaging_slots_remaining_other": "{count} स्लॉट बाकी",

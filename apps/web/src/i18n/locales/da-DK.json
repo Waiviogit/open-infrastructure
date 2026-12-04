@@ -993,6 +993,8 @@
   "messaging_selected_users": "Valgte brugere",
   "messaging_send": "Send",
   "messaging_body_too_long": "Denne besked er for lang til at blive sendt. Gør den kortere, eller fjern nogle billeder eller tabeller.",
+  "messaging_chat_maximize": "Maksimer chat",
+  "messaging_chat_restore": "Gendan chat",
   "messaging_sending": "Sender…",
   "messaging_slots_remaining_one": "{count} plads tilbage",
   "messaging_slots_remaining_other": "{count} pladser tilbage",

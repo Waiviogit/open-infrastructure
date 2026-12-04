@@ -1003,6 +1003,8 @@
   "messaging_selected_users": "Vybraní uživatelé",
   "messaging_send": "Odeslat",
   "messaging_body_too_long": "Tato zpráva je příliš dlouhá na odeslání. Zkraťte ji nebo odeberte některé obrázky či tabulky.",
+  "messaging_chat_maximize": "Zvětšit chat",
+  "messaging_chat_restore": "Obnovit chat",
   "messaging_sending": "Odesílání…",
   "messaging_slots_remaining_one": "Zbývá {count} místo",
   "messaging_slots_remaining_few": "Zbývají {count} místa",

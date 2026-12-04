@@ -988,6 +988,8 @@
   "messaging_selected_users": "Pengguna dipilih",
   "messaging_send": "Hantar",
   "messaging_body_too_long": "Mesej ini terlalu panjang untuk dihantar. Pendekkannya atau buang beberapa imej atau jadual.",
+  "messaging_chat_maximize": "Maksimumkan sembang",
+  "messaging_chat_restore": "Pulihkan sembang",
   "messaging_sending": "Menghantar…",
   "messaging_slots_remaining_other": "Tinggal {count} slot",
   "messaging_start_chat": "Mulakan sembang",

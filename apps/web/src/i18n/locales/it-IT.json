@@ -998,6 +998,8 @@
   "messaging_selected_users": "Utenti selezionati",
   "messaging_send": "Invia",
   "messaging_body_too_long": "Questo messaggio è troppo lungo per essere inviato. Accorcialo o rimuovi alcune immagini o tabelle.",
+  "messaging_chat_maximize": "Ingrandisci chat",
+  "messaging_chat_restore": "Ripristina chat",
   "messaging_sending": "Invio…",
   "messaging_slots_remaining_one": "Resta {count} posto",
   "messaging_slots_remaining_many": "Restano {count} posti",

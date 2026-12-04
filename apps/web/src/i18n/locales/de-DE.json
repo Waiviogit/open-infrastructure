@@ -993,6 +993,8 @@
   "messaging_selected_users": "Ausgewählte Nutzer",
   "messaging_send": "Senden",
   "messaging_body_too_long": "Diese Nachricht ist zu lang zum Senden. Kürze sie oder entferne einige Bilder oder Tabellen.",
+  "messaging_chat_maximize": "Chat maximieren",
+  "messaging_chat_restore": "Chat verkleinern",
   "messaging_sending": "Wird gesendet…",
   "messaging_slots_remaining_one": "{count} Platz frei",
   "messaging_slots_remaining_other": "{count} Plätze frei",

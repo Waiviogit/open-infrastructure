@@ -1038,6 +1038,8 @@
   "messaging_selected_users": "Selected users",
   "messaging_send": "Send",
   "messaging_body_too_long": "This message is too long to send. Shorten it or remove some images or tables.",
+  "messaging_chat_maximize": "Maximize chat",
+  "messaging_chat_restore": "Restore chat",
   "messaging_sending": "Sending…",
   "messaging_slots_remaining_one": "{count} slot left",
   "messaging_slots_remaining_other": "{count} slots left",

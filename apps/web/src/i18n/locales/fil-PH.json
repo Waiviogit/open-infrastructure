@@ -993,6 +993,8 @@
   "messaging_selected_users": "Mga napiling user",
   "messaging_send": "Ipadala",
   "messaging_body_too_long": "Masyadong mahaba ang mensaheng ito para maipadala. Paikliin ito o alisin ang ilang larawan o talahanayan.",
+  "messaging_chat_maximize": "I-maximize ang chat",
+  "messaging_chat_restore": "Ibalik ang chat",
   "messaging_sending": "Ipinapadala…",
   "messaging_slots_remaining_one": "{count} slot na lang ang natitira",
   "messaging_slots_remaining_other": "{count} slot na lang ang natitira",

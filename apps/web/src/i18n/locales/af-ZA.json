@@ -993,6 +993,8 @@
   "messaging_selected_users": "Geselekteerde gebruikers",
   "messaging_send": "Stuur",
   "messaging_body_too_long": "Hierdie boodskap is te lank om te stuur. Verkort dit of verwyder 'n paar prente of tabelle.",
+  "messaging_chat_maximize": "Maksimeer klets",
+  "messaging_chat_restore": "Herstel klets",
   "messaging_sending": "Stuur tans…",
   "messaging_slots_remaining_one": "{count} plek oor",
   "messaging_slots_remaining_other": "{count} plekke oor",

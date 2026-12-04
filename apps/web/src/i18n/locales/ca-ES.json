@@ -998,6 +998,8 @@
   "messaging_selected_users": "Usuaris seleccionats",
   "messaging_send": "Envia",
   "messaging_body_too_long": "Aquest missatge és massa llarg per enviar-lo. Escurça'l o treu-ne algunes imatges o taules.",
+  "messaging_chat_maximize": "Amplia el xat",
+  "messaging_chat_restore": "Restaura el xat",
   "messaging_sending": "S'està enviant…",
   "messaging_slots_remaining_one": "Queda {count} plaça",
   "messaging_slots_remaining_many": "Queden {count} places",

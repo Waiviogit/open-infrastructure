@@ -49,7 +49,22 @@ In-app browsers (Hive Keychain, Android WebViews) shrink `100dvh` to the area ab
 
 - the card shrinks with the viewport, so the compose bar stays above the keyboard;
 - when the viewport shrinks below `lg` while focus is in the card, `useKeepChatInViewOnKeyboard` scrolls the card bottom into view;
-- on a viewport under `32rem` tall, the mobile **← Back** row hides while the composer editor has focus (`MESSAGING_MOBILE_BACK_ROW_CLASS`), leaving room for messages. It is keyed to the editor's focus, so tapping Back never hides it.
+
+The open-thread header is one row on every viewport: below `lg` a back arrow (to the channel list), then the avatar and title, then the **Maximize chat** / **Restore chat** toggle.
+
+### Maximized chat
+
+The header toggle puts the inbox over the whole viewport (`MESSAGING_MAXIMIZED_SHELL_CLASS`: `fixed inset-0`, `h-dvh`):
+
+| Aspect | Behavior |
+|--------|----------|
+| Stacking | `z-[100]`: above the sticky site header (`z-[70]`), below every `ModalShell` dialog (110), so send, delete and new-message dialogs open on top. |
+| `lg` and up | The channel list shows beside the chat (the profile left rail is covered). |
+| Below `lg` | Edge to edge with no site header; list and thread switch as usual. |
+| Keyboard (in-app browsers) | `h-dvh` follows a viewport that shrinks above the keyboard, so the compose bar stays visible. |
+| Draft and scroll | The chat stays mounted in place (no portal), so the composer draft and the thread scroll survive the toggle. |
+| Escape | `useMaximizedChat` joins the `ModalShell` stack and locks page scroll. Escape first closes a dialog or popup on top, then restores the chat. |
+| Persistence | Kept across channel switches; not stored. |
 
 Profile inbox opens a thread pinned to the latest message (`scrollTop = scrollHeight` on the message list). Sending or a refresh keeps that pin when the reader is already near the bottom. Loading older pages (top sentinel) keeps the current viewport. Object Activity stays newest-at-top and is not pinned.
 

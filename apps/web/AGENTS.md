@@ -198,6 +198,7 @@ Use **`header`** / **`footer`** slots on `ModalShell` for chrome that must stay 
 | Search / typeahead dropdowns | **`search-dropdown.tsx`**, editor object search fields |
 | Floating toolbars / insert menus | **`editor-format-toolbar.tsx`**, **`editor-insert-menu.tsx`** |
 | Notification / header dropdowns | **`notification-bell.tsx`**, **`logged-in-header-actions.tsx`** |
+| Maximized chat (in place, not portaled — a portal would remount the composer and drop its draft; joins the `ModalShell` stack for Escape and uses `useModalScrollLock`) | **`MessagingLayout` `maximized`** (`use-maximized-chat.ts`) |
 
 ## Editor
 

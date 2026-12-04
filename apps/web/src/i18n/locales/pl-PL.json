@@ -1003,6 +1003,8 @@
   "messaging_selected_users": "Wybrani użytkownicy",
   "messaging_send": "Wyślij",
   "messaging_body_too_long": "Ta wiadomość jest za długa, aby ją wysłać. Skróć ją lub usuń część obrazów albo tabel.",
+  "messaging_chat_maximize": "Maksymalizuj czat",
+  "messaging_chat_restore": "Przywróć czat",
   "messaging_sending": "Wysyłanie…",
   "messaging_slots_remaining_one": "Zostało {count} miejsce",
   "messaging_slots_remaining_few": "Zostały {count} miejsca",

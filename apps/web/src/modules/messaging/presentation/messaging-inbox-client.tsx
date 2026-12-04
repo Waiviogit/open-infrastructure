@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import { useI18n } from '@/i18n/providers/i18n-provider';
 import { useLoginModal } from '@/modules/auth';
+import { ChevronLeftIcon, MaximizeIcon, MinimizeIcon } from '@/icons';
 import { UserAvatar } from '@/shared/presentation';
 
 import {
@@ -116,6 +117,8 @@ export function MessagingInboxClient({
   const [mobileView, setMobileView] = useState<'list' | 'chat'>(() =>
     initialChannelId || initialPeer ? 'chat' : 'list',
   );
+  /** Chat covers the viewport (header button); kept across channel switches. */
+  const [maximized, setMaximized] = useState(false);
   const [newMessageOpen, setNewMessageOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -628,13 +631,22 @@ export function MessagingInboxClient({
     <>
       <MessagingLayout
         mobileView={mobileView}
-        onMobileBack={() => setMobileView('list')}
         list={mobileList}
         listDesktopHidden={listInLeftRail}
+        maximized={maximized}
+        onExitMaximized={() => setMaximized(false)}
         chat={
           activeChannelId || pendingPeer ? (
             <div className="flex min-h-0 flex-1 flex-col">
               <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+                <button
+                  type="button"
+                  className="-ms-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-pill text-accent hover:bg-surface-control lg:hidden"
+                  aria-label={t('back')}
+                  onClick={() => setMobileView('list')}
+                >
+                  <ChevronLeftIcon size={20} className="rtl:rotate-180" />
+                </button>
                 {composeChannelKind === 'direct' && composePeer ? (
                   <UserAvatar
                     username={composePeer}
@@ -653,6 +665,16 @@ export function MessagingInboxClient({
                     </p>
                   ) : null}
                 </div>
+                <button
+                  type="button"
+                  className="ms-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-pill text-muted hover:bg-surface-control hover:text-fg"
+                  aria-label={maximized ? t('messaging_chat_restore') : t('messaging_chat_maximize')}
+                  aria-pressed={maximized}
+                  title={maximized ? t('messaging_chat_restore') : t('messaging_chat_maximize')}
+                  onClick={() => setMaximized((value) => !value)}
+                >
+                  {maximized ? <MinimizeIcon size={18} /> : <MaximizeIcon size={18} />}
+                </button>
               </div>
               <MessagingMessageList
                 messages={messages}

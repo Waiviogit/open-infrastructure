@@ -988,6 +988,8 @@
   "messaging_selected_users": "已选用户",
   "messaging_send": "发送",
   "messaging_body_too_long": "这条消息太长，无法发送。请缩短内容，或删除部分图片或表格。",
+  "messaging_chat_maximize": "最大化聊天",
+  "messaging_chat_restore": "还原聊天",
   "messaging_sending": "发送中…",
   "messaging_slots_remaining_other": "剩余 {count} 个名额",
   "messaging_start_chat": "开始聊天",

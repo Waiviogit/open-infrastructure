@@ -988,6 +988,8 @@
   "messaging_selected_users": "選択したユーザー",
   "messaging_send": "送信",
   "messaging_body_too_long": "このメッセージは長すぎて送信できません。短くするか、画像や表をいくつか削除してください。",
+  "messaging_chat_maximize": "チャットを最大化",
+  "messaging_chat_restore": "チャットを元に戻す",
   "messaging_sending": "送信中…",
   "messaging_slots_remaining_other": "残り{count}枠",
   "messaging_start_chat": "チャットを開始",

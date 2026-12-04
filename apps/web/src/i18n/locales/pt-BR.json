@@ -998,6 +998,8 @@
   "messaging_selected_users": "Usuários selecionados",
   "messaging_send": "Enviar",
   "messaging_body_too_long": "Esta mensagem é longa demais para ser enviada. Encurte-a ou remova algumas imagens ou tabelas.",
+  "messaging_chat_maximize": "Maximizar conversa",
+  "messaging_chat_restore": "Restaurar conversa",
   "messaging_sending": "Enviando…",
   "messaging_slots_remaining_one": "{count} vaga restante",
   "messaging_slots_remaining_many": "{count} vagas restantes",

@@ -988,6 +988,8 @@
   "messaging_selected_users": "선택한 사용자",
   "messaging_send": "보내기",
   "messaging_body_too_long": "메시지가 너무 길어서 보낼 수 없습니다. 내용을 줄이거나 이미지 또는 표를 일부 삭제하세요.",
+  "messaging_chat_maximize": "채팅 최대화",
+  "messaging_chat_restore": "채팅 복원",
   "messaging_sending": "보내는 중…",
   "messaging_slots_remaining_other": "{count}자리 남음",
   "messaging_start_chat": "채팅 시작",

@@ -998,6 +998,8 @@
   "messaging_selected_users": "Odabrani korisnici",
   "messaging_send": "Pošalji",
   "messaging_body_too_long": "Ova je poruka predugačka za slanje. Skratite je ili uklonite neke slike ili tablice.",
+  "messaging_chat_maximize": "Uvećaj razgovor",
+  "messaging_chat_restore": "Vrati razgovor",
   "messaging_sending": "Slanje…",
   "messaging_slots_remaining_one": "Preostaje {count} mjesto",
   "messaging_slots_remaining_few": "Preostaju {count} mjesta",

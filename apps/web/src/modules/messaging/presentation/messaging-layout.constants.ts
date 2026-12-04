@@ -22,12 +22,12 @@ export const MESSAGING_VIEWPORT_SHELL_CLASS = [
 ].join(' ');
 
 /**
- * Mobile "← Back" row of an open chat. Hidden while the composer has focus on a short viewport
- * (an in-app browser above the keyboard, or a phone in landscape) to leave room for messages.
- * Keyed to the editor's focus, not `focus-within`, so tapping Back itself never hides it.
+ * Maximized chat (header button): covers the whole viewport, site header included, above the sticky
+ * header (`z-[70]`) and below every `ModalShell` dialog (`MODAL_Z_INDEX_DEFAULT` = 110), so send and
+ * delete dialogs still open on top. `100dvh` follows an in-app browser that shrinks above the keyboard.
  */
-export const MESSAGING_MOBILE_BACK_ROW_CLASS =
-  'border-b border-border px-3 py-2 lg:hidden [@media(max-height:32rem)]:group-has-[[contenteditable]:focus]/chat:hidden';
+export const MESSAGING_MAXIMIZED_SHELL_CLASS =
+  'fixed inset-0 z-[100] flex h-dvh max-h-dvh flex-col overflow-hidden bg-bg lg:p-card-padding';
 
 /** Center chat column. Inbox is not under the Posts submenu, so it matches the side rails. */
 export const MESSAGING_CENTER_VIEWPORT_SHELL_CLASS = MESSAGING_VIEWPORT_SHELL_CLASS;
@@ -48,4 +48,8 @@ export const MESSAGING_COLUMN_FOOTER_INNER_CLASS = 'flex min-h-[2.5rem] w-full i
 
 /** Horizontal messenger card (list + chat + optional about). */
 export const MESSAGING_LAYOUT_CARD_CLASS =
-  'group/chat flex h-full min-h-0 flex-row overflow-hidden rounded-card border border-border bg-bg';
+  'flex h-full min-h-0 flex-row overflow-hidden rounded-card border border-border bg-bg';
+
+/** Maximized card: edge to edge on phones, framed card on `lg` and up. */
+export const MESSAGING_MAXIMIZED_CARD_CLASS =
+  'flex h-full min-h-0 flex-row overflow-hidden bg-bg lg:rounded-card lg:border lg:border-border';
