@@ -141,6 +141,8 @@
   --shell-bottom-height: 3.5rem;
   /** Profile messaging: distance from viewport top to the 3-column grid row (hero + primary nav). */
   --shell-messaging-rail-chrome: 20.5rem;
+  /** Profile messaging: chat card floor when the viewport is short (in-app browsers shrink it for the keyboard). */
+  --shell-messaging-min-height: 16rem;
 
   --scrollbar-thumb: rgb(107 114 128 / 0.45);
   --scrollbar-track: transparent;

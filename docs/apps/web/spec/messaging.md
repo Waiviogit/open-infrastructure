@@ -38,6 +38,19 @@ Left rail: **Messages** header, scrollable channel list, **New message** as a fu
 
 Internal scroll lives in list/message/members panels; column shells use `overflow-hidden` flex columns so footers align across all three columns.
 
+Column height (`messaging-layout.constants.ts`):
+
+| Viewport | Height | Behavior |
+|----------|--------|----------|
+| Below `lg` | `100dvh − header` | Opening a thread (first render, or the mobile list switching to a thread) scrolls the page past the profile hero so the card sits under the sticky header with the compose bar on screen (`useScrollChatIntoViewOnOpen`; skipped while a history scroll restore is pending). |
+| `lg` and up | `max(100dvh − header − --shell-messaging-rail-chrome, min(100dvh − header, --shell-messaging-min-height))` | The floor (`16rem`, capped at the space under the header) keeps the three columns from collapsing to 0 on a short viewport. |
+
+In-app browsers (Hive Keychain, Android WebViews) shrink `100dvh` to the area above the keyboard. Browsers that overlay the keyboard (iOS Safari, Chrome Android) keep it. For the in-app case:
+
+- the card shrinks with the viewport, so the compose bar stays above the keyboard;
+- when the viewport shrinks below `lg` while focus is in the card, `useKeepChatInViewOnKeyboard` scrolls the card bottom into view;
+- on a viewport under `32rem` tall, the mobile **← Back** row hides while the composer editor has focus (`MESSAGING_MOBILE_BACK_ROW_CLASS`), leaving room for messages. It is keyed to the editor's focus, so tapping Back never hides it.
+
 Profile inbox opens a thread pinned to the latest message (`scrollTop = scrollHeight` on the message list). Sending or a refresh keeps that pin when the reader is already near the bottom. Loading older pages (top sentinel) keeps the current viewport. Object Activity stays newest-at-top and is not pinned.
 
 DM rows, the open-thread header, and the About roster all read the same query-api fields (`peer_avatar_url`, member `avatar_url`) from `avatarUrlFromJoinedAccountRow` (`posting_json_metadata`, then `json_metadata`, then `profile_image`). Search uses that function too. A `?peer=` draft has no channel row yet: the empty thread keeps the search hit's `profile_image` until the first broadcast, then the channel payload replaces it. When the URL is null, `UserAvatar` falls back to the sized Hive CDN image, then the placeholder. First-party `/ipfs-gateway/content/image/` avatars skip the Next image optimizer so a failed optimizer fetch does not replace them with the Hive CDN.

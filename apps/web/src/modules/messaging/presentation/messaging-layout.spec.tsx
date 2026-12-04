@@ -7,6 +7,15 @@ import { MESSAGING_CENTER_VIEWPORT_SHELL_CLASS } from './messaging-layout.consta
 import { MessagingLayout } from './messaging-layout';
 
 describe('MessagingLayout', () => {
+  beforeEach(() => {
+    window.matchMedia = jest.fn().mockReturnValue({ matches: false }) as typeof window.matchMedia;
+  });
+
+  it('keeps a height floor so a keyboard-shrunk viewport cannot collapse the chat', () => {
+    expect(MESSAGING_CENTER_VIEWPORT_SHELL_CLASS).toContain('h-[max(');
+    expect(MESSAGING_CENTER_VIEWPORT_SHELL_CLASS).toContain('var(--shell-messaging-min-height,16rem)');
+  });
+
   it('uses shared viewport shell without 72vh cap', () => {
     const { container } = render(
       <MessagingLayout

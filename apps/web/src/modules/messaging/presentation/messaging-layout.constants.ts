@@ -1,11 +1,33 @@
-const MESSAGING_VIEWPORT_HEIGHT_CLASS =
-  'h-[calc(100dvh-var(--shell-header-height,3.5rem)-var(--shell-messaging-rail-chrome,20.5rem))] max-h-[calc(100dvh-var(--shell-header-height,3.5rem)-var(--shell-messaging-rail-chrome,20.5rem))]';
+/** Below `lg` the profile inbox is one stacked column (matches the `lg` screen, 1024px). */
+export const MESSAGING_MOBILE_VIEWPORT_QUERY = '(max-width: 1023px)';
+
+/**
+ * Below `lg`: the chat fills the space under the sticky header and is scrolled there when it opens
+ * (`useScrollChatIntoViewOnOpen`). In-app browsers (Hive Keychain, Android WebViews) shrink `100dvh`
+ * to the area above the keyboard, so the card shrinks with it and the compose bar stays visible.
+ *
+ * `lg` and up: viewport minus header and profile chrome, but never below
+ * `--shell-messaging-min-height` and never taller than the space under the header, so a short
+ * viewport cannot collapse the three columns to 0.
+ */
+const MESSAGING_VIEWPORT_HEIGHT_CLASS = [
+  'h-[calc(100dvh-var(--shell-header-height,3.5rem))] max-h-[calc(100dvh-var(--shell-header-height,3.5rem))]',
+  'lg:h-[max(100dvh-var(--shell-header-height,3.5rem)-var(--shell-messaging-rail-chrome,20.5rem),min(100dvh-var(--shell-header-height,3.5rem),var(--shell-messaging-min-height,16rem)))] lg:max-h-[max(100dvh-var(--shell-header-height,3.5rem)-var(--shell-messaging-rail-chrome,20.5rem),min(100dvh-var(--shell-header-height,3.5rem),var(--shell-messaging-min-height,16rem)))]',
+].join(' ');
 
 /** Side rails and the profile inbox chat share one viewport height. */
 export const MESSAGING_VIEWPORT_SHELL_CLASS = [
-  'flex min-h-0 flex-col overflow-hidden',
+  'flex min-h-0 flex-col overflow-hidden scroll-mt-[var(--shell-header-height,3.5rem)]',
   MESSAGING_VIEWPORT_HEIGHT_CLASS,
 ].join(' ');
+
+/**
+ * Mobile "← Back" row of an open chat. Hidden while the composer has focus on a short viewport
+ * (an in-app browser above the keyboard, or a phone in landscape) to leave room for messages.
+ * Keyed to the editor's focus, not `focus-within`, so tapping Back itself never hides it.
+ */
+export const MESSAGING_MOBILE_BACK_ROW_CLASS =
+  'border-b border-border px-3 py-2 lg:hidden [@media(max-height:32rem)]:group-has-[[contenteditable]:focus]/chat:hidden';
 
 /** Center chat column. Inbox is not under the Posts submenu, so it matches the side rails. */
 export const MESSAGING_CENTER_VIEWPORT_SHELL_CLASS = MESSAGING_VIEWPORT_SHELL_CLASS;
@@ -26,4 +48,4 @@ export const MESSAGING_COLUMN_FOOTER_INNER_CLASS = 'flex min-h-[2.5rem] w-full i
 
 /** Horizontal messenger card (list + chat + optional about). */
 export const MESSAGING_LAYOUT_CARD_CLASS =
-  'flex h-full min-h-0 flex-row overflow-hidden rounded-card border border-border bg-bg';
+  'group/chat flex h-full min-h-0 flex-row overflow-hidden rounded-card border border-border bg-bg';
