@@ -56,6 +56,15 @@ Keyboard on phones, two models:
 
 WebViews differ in which events follow the keyboard: the visual viewport, the window, both, or the visual one first and the layout one later. `useFitChatToVisualViewport` re-reads on every one of them, and once more `MESSAGING_KEYBOARD_SETTLE_MS` (400 ms) after the last, so a reading taken mid-animation does not stick.
 
+### Keyboard diagnostics (temporary)
+
+`?kbdebug=1` on the profile inbox turns on `KeyboardDebugPanel` for the browser session (`?kbdebug=0` turns it off). It is pinned to the top of the screen and shows:
+- the window, visual viewport, safe-area and VirtualKeyboard numbers;
+- the composer and caret positions;
+- the last events (resize, scroll, focus, keyup).
+
+It exists to measure the Hive Keychain Android browser, where the compose bar drops under the keyboard after the first keystroke. Remove it once that is settled.
+
 The open-thread header is one row: below `lg` a back arrow (to the channel list), then the avatar and title (group: title and member count); `lg` and up the avatar and title, then the **Maximize chat** / **Restore chat** toggle. Phones have no toggle: the open chat is already a full screen.
 
 Which chat opens:
