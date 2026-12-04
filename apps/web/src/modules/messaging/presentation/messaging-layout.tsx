@@ -11,7 +11,6 @@ import {
   MESSAGING_TOP_OFFSET_VAR,
   MESSAGING_VIEWPORT_SHELL_CLASS,
 } from './messaging-layout.constants';
-import { KeyboardDebugPanel } from './keyboard-debug-panel';
 import { useFillViewportBelow } from './use-fill-viewport-below';
 import { useFitChatToVisualViewport } from './use-fit-chat-to-visual-viewport';
 import { useMaximizedChat } from './use-maximized-chat';
@@ -55,61 +54,58 @@ export function MessagingLayout({
   const keyboardFit = useFitChatToVisualViewport(cardRef);
 
   return (
-    <>
+    <div
+      ref={shellRef}
+      className={shellClass(maximized, listVisibleOnMobile)}
+      style={
+        listTopOffset === null
+          ? undefined
+          : ({
+              [MESSAGING_TOP_OFFSET_VAR]: `${listTopOffset}px`,
+            } as CSSProperties)
+      }
+    >
       <div
-        ref={shellRef}
-        className={shellClass(maximized, listVisibleOnMobile)}
+        ref={cardRef}
+        className={cardClass(
+          maximized,
+          listVisibleOnMobile,
+          keyboardFit !== null,
+        )}
         style={
-          listTopOffset === null
-            ? undefined
-            : ({
-                [MESSAGING_TOP_OFFSET_VAR]: `${listTopOffset}px`,
-              } as CSSProperties)
+          keyboardFit
+            ? { top: keyboardFit.top, height: keyboardFit.height }
+            : undefined
         }
       >
-        <div
-          ref={cardRef}
-          className={cardClass(
-            maximized,
-            listVisibleOnMobile,
-            keyboardFit !== null,
-          )}
-          style={
-            keyboardFit
-              ? { top: keyboardFit.top, height: keyboardFit.height }
-              : undefined
-          }
-        >
-          {list ? (
-            <div
-              className={[
-                'flex min-h-0 w-full min-w-0 shrink-0 flex-col',
-                listHiddenOnDesktop
-                  ? 'lg:hidden'
-                  : 'lg:block lg:w-[17.5rem] lg:border-r lg:border-border',
-                listVisibleOnMobile ? 'block' : 'hidden',
-              ].join(' ')}
-            >
-              {list}
-            </div>
-          ) : null}
+        {list ? (
           <div
             className={[
-              'flex min-h-0 min-w-0 flex-1 flex-col',
-              listVisibleOnMobile ? 'hidden lg:flex' : 'flex',
+              'flex min-h-0 w-full min-w-0 shrink-0 flex-col',
+              listHiddenOnDesktop
+                ? 'lg:hidden'
+                : 'lg:block lg:w-[17.5rem] lg:border-r lg:border-border',
+              listVisibleOnMobile ? 'block' : 'hidden',
             ].join(' ')}
           >
-            {chat}
+            {list}
           </div>
-          {about ? (
-            <div className="hidden min-h-0 min-w-0 shrink-0 xl:block xl:w-[20rem]">
-              {about}
-            </div>
-          ) : null}
+        ) : null}
+        <div
+          className={[
+            'flex min-h-0 min-w-0 flex-1 flex-col',
+            listVisibleOnMobile ? 'hidden lg:flex' : 'flex',
+          ].join(' ')}
+        >
+          {chat}
         </div>
+        {about ? (
+          <div className="hidden min-h-0 min-w-0 shrink-0 xl:block xl:w-[20rem]">
+            {about}
+          </div>
+        ) : null}
       </div>
-      <KeyboardDebugPanel cardRef={cardRef} fit={keyboardFit} />
-    </>
+    </div>
   );
 }
 

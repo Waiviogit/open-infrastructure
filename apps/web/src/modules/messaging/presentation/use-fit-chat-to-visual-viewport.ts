@@ -54,9 +54,9 @@ function sameFit(a: ChatKeyboardFit | null, b: ChatKeyboardFit | null): boolean 
  * keyboard). Two cases need it:
  * - browsers that overlay the keyboard (iOS Safari, Chrome Android) keep the layout viewport and
  *   only shrink the visual one, then pan just far enough to show the caret;
- * - the Android Hive Keychain browser shrinks the layout viewport but ~25px too little, and once
- *   typing starts reports the covered strip as a visual-viewport shortfall (measured with
- *   `?kbdebug=1`: inner 477, visual 452).
+ * - the Android Hive Keychain browser shrinks the layout viewport 25–50px too little, and once
+ *   typing starts reports the covered strip as a visual-viewport shortfall (measured on an
+ *   Android 13 phone: inner 477, visual 452 or 430).
  * Resize-model browsers that size the layout viewport right (Hive Keychain on iOS) report no
  * shortfall: the fixed chat screen's `bottom-0` already follows them.
  *

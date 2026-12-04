@@ -52,19 +52,10 @@ Keyboard on phones, two models:
 | Model | Browsers | Behavior |
 |-------|----------|----------|
 | Resize | Hive Keychain on iOS | The layout viewport shrinks above the keyboard. The fixed chat screen's `bottom-0` follows it, so the compose bar sits on the keyboard. |
-| Resize, ~25px short | Hive Keychain on Android | The layout viewport shrinks, but the WebView still ends ~25px under the keyboard top. On focus, Android pans the whole app to show the field, and drops that pan on the first keystroke. From then on the WebView reports the covered strip as a visual-viewport shortfall (measured with `?kbdebug=1`: inner 477, visual 452 at offset 3). Since the layout viewport has already dropped by the keyboard, `useFitChatToVisualViewport` pins the card to that smaller visual viewport. |
+| Resize, 25–50px short | Hive Keychain on Android | The layout viewport shrinks, but the WebView still ends 25–50px under the keyboard top. On focus, Android pans the whole app to show the field, and drops that pan on the first keystroke. From then on the WebView reports the covered strip as a visual-viewport shortfall (measured on an Android 13 phone: inner 477, visual 452 or 430, depending on the keyboard). Since the layout viewport has already dropped by the keyboard, `useFitChatToVisualViewport` pins the card to that smaller visual viewport. |
 | Overlay | iOS Safari, Chrome Android | Only the visual viewport shrinks, and the browser pans just far enough to show the caret. While focus is in the chat and the gap is over `MESSAGING_KEYBOARD_MIN_HEIGHT_PX` (120), `useFitChatToVisualViewport` pins the card to the visual viewport (`MESSAGING_KEYBOARD_FIT_CARD_CLASS`, `top` / `height` from `visualViewport`, site header covered). The thread shrinks and the compose bar sits on the keyboard. |
 
 WebViews differ in which events follow the keyboard: the visual viewport, the window, both, or the visual one first and the layout one later. `useFitChatToVisualViewport` re-reads on every one of them, and once more `MESSAGING_KEYBOARD_SETTLE_MS` (400 ms) after the last, so a reading taken mid-animation does not stick.
-
-### Keyboard diagnostics (temporary)
-
-`?kbdebug=1` on the profile inbox turns on `KeyboardDebugPanel` for the browser session (`?kbdebug=0` turns it off). It is pinned to the top of the screen and shows:
-- the window, visual viewport, safe-area and VirtualKeyboard numbers;
-- the composer and caret positions;
-- the last events (resize, scroll, focus, keyup).
-
-It exists to measure the Hive Keychain Android browser, where the compose bar drops under the keyboard after the first keystroke. Remove it once that is settled.
 
 The open-thread header is one row: below `lg` a back arrow (to the channel list), then the avatar and title (group: title and member count); `lg` and up the avatar and title, then the **Maximize chat** / **Restore chat** toggle. Phones have no toggle: the open chat is already a full screen.
 
