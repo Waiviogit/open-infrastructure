@@ -22,6 +22,7 @@ export {
 export { getViewerChannelsQuery } from './application/queries/get-viewer-channels.query';
 export { getChannelMessagesQuery } from './application/queries/get-channel-messages.query';
 export { getChannelByIdQuery } from './application/queries/get-channel-by-id.query';
+export { getDirectChannelIdForPeerQuery } from './application/queries/get-direct-channel-id-for-peer.query';
 export {
   getObjectChannelQuery,
   getObjectChannelMessagesQuery,

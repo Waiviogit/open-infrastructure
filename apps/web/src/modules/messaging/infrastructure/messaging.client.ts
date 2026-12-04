@@ -52,6 +52,21 @@ export async function fetchChannelById(
   });
 }
 
+/**
+ * Channel by alias (`dm:<pairHash>` for direct messages). Tagged with the viewer's channel list:
+ * a new DM joins that list, so the post-send revalidation also refreshes this lookup.
+ */
+export async function fetchChannelByAlias(
+  alias: string,
+  viewer: string,
+): Promise<ChannelDetail | null> {
+  const path = `/query/v1/channels/by-alias/${encodeURIComponent(alias)}`;
+  return queryApiFetch<ChannelDetail>(path, {
+    headers: viewerHeaders(viewer),
+    cacheTags: [queryApiCacheTags.viewerChannels(viewer)],
+  });
+}
+
 export async function fetchChannelMessages(
   channelId: string,
   viewer: string,

@@ -12,7 +12,7 @@ import { useOslCustomJsonId } from '@/config/odl-network-provider';
 import { getWalletFacade, useHydrateWalletProvider } from '@/modules/auth';
 import { awaitTrxConfirmation } from '@/modules/notifications';
 import { refreshAfterBroadcast } from '@/shared/infrastructure/query/refresh-after-broadcast';
-import { revalidateUserFeedAfterBroadcast } from '@/shared/infrastructure/query/revalidate-after-broadcast.server';
+import { revalidateMessagingAfterBroadcast } from '@/shared/infrastructure/query/revalidate-after-broadcast.server';
 
 import {
   buildEncryptedMessageCreatePayload,
@@ -75,7 +75,7 @@ export function useSendEncryptedMessage(options: {
         const revalidateName = options.revalidateAccountName?.trim();
         await refreshAfterBroadcast(router, () =>
           revalidateName
-            ? revalidateUserFeedAfterBroadcast(revalidateName)
+            ? revalidateMessagingAfterBroadcast(revalidateName, channelId ?? undefined)
             : Promise.resolve(),
         );
         options.onSent?.();

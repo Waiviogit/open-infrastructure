@@ -13,7 +13,7 @@ import { useOslCustomJsonId } from '@/config/odl-network-provider';
 import { getWalletFacade, useHydrateWalletProvider } from '@/modules/auth';
 import { awaitTrxConfirmation } from '@/modules/notifications';
 import { refreshAfterBroadcast } from '@/shared/infrastructure/query/refresh-after-broadcast';
-import { revalidateUserFeedAfterBroadcast } from '@/shared/infrastructure/query/revalidate-after-broadcast.server';
+import { revalidateMessagingAfterBroadcast } from '@/shared/infrastructure/query/revalidate-after-broadcast.server';
 
 export function useUpdateMessage(options: {
   viewerUsername: string | null;
@@ -76,7 +76,7 @@ export function useUpdateMessage(options: {
           options.revalidateAfterBroadcast
             ? options.revalidateAfterBroadcast()
             : revalidateName
-              ? revalidateUserFeedAfterBroadcast(revalidateName)
+              ? revalidateMessagingAfterBroadcast(revalidateName, input.channelId)
               : Promise.resolve(),
         );
         return true;

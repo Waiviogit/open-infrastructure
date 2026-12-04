@@ -78,6 +78,10 @@ Client builds `message_create` via `@opden-data-layer/hive-broadcast` (`buildOsl
 - New DM (plain): `{ peer, body }`
 - Encrypted: `{ channel_id, encrypted_body, encryption: { v: 1, mode, to } }` — no `body`
 
+After confirmation, send, edit and delete call `revalidateMessagingAfterBroadcast(viewer, channelId)`. The call invalidates the viewer's channel list and that channel's detail and message pages, so `router.refresh()` puts the new message in the open thread, not only in the list preview.
+
+A `?peer=` URL resolves to the existing direct channel before rendering (`getDirectChannelIdForPeerQuery`: alias `dm:<pairHash>`, then id `dm-<pairHash>`) and redirects to `?channel=`. That lookup is tagged with the viewer's channel list. After the first message to a new peer, the post-send refresh therefore lands in the new channel with the message shown, and the draft stays until then. Opening `?peer=` for a peer you already talk to shows the history.
+
 ## Compose bar (plain + encrypted)
 
 Two icon buttons in `MessagingComposeBar`:

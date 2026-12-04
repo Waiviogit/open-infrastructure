@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import {
   getChannelMessagesQuery,
   getChannelByIdQuery,
+  getDirectChannelIdForPeerQuery,
   getViewerChannelsQuery,
   MessagingInboxClient,
 } from '@/modules/messaging';
@@ -34,6 +35,18 @@ export default async function UserProfileMessagesPage({
   const initialChannels = await getViewerChannelsQuery(viewer, { limit: 20 });
   const initialPeer = peerParam?.trim() || null;
   const channelFromUrl = channelParam?.trim() || null;
+
+  // A `?peer=` draft whose channel exists (history, or the first message just indexed) opens it.
+  if (initialPeer) {
+    const directChannelId = await getDirectChannelIdForPeerQuery(viewer, initialPeer);
+    if (directChannelId) {
+      redirect(
+        `/@${accountName}/messages?${new URLSearchParams({
+          channel: directChannelId,
+        }).toString()}`,
+      );
+    }
+  }
 
   if (!channelFromUrl && !initialPeer) {
     for (const item of initialChannels.items) {

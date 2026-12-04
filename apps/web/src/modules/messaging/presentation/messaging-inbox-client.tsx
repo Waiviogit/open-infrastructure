@@ -539,9 +539,9 @@ export function MessagingInboxClient({
           : undefined;
 
       if (pendingPeer) {
+        // The draft stays until the refresh redirects `?peer=` to the new channel (page.tsx).
         const ok = await sendMessage({ peer: pendingPeer }, body, reply);
         if (ok) {
-          setPendingPeer(null);
           setComposeIntent(null);
           setComposeEditorKey((key) => key + 1);
         }

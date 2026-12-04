@@ -53,6 +53,9 @@
       "@opden-data-layer/core/utils/osl-messaging": [
         "../../libs/core/src/utils/osl-messaging.ts"
       ],
+      "@opden-data-layer/core/utils/osl-messaging-crypto": [
+        "../../libs/core/src/utils/osl-messaging-crypto.ts"
+      ],
       "@opden-data-layer/odl-db-types": [
         "../../libs/odl-db-types/src/index.ts"
       ],
