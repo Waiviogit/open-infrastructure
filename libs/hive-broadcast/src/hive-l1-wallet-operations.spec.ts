@@ -1,6 +1,7 @@
 import {
   buildClaimRewardBalanceOp,
   buildCollateralizedConvertOp,
+  buildConvertOp,
   buildDelegateRcOp,
   buildTransferOp,
   formatHiveAssetAmount,
@@ -34,6 +35,21 @@ describe('hive-l1-wallet-operations', () => {
   it('wraps requestid to uint32', () => {
     expect(toHiveUint32RequestId(4_294_967_296)).toBe(0);
     expect(toHiveUint32RequestId(1_787_916_172_475)).toBe(1_209_777_339);
+  });
+
+  it('builds convert op with 3-decimal HBD amount', () => {
+    const requestid = 1_700_000_001;
+    const op = buildConvertOp({ owner: 'alice', requestid, amount: 2.5 });
+    expect(op).toEqual({
+      type: 'convert',
+      owner: 'alice',
+      requestid,
+      amount: '2.500 HBD',
+    });
+    expect(toHiveWireOperation(op)).toEqual([
+      'convert',
+      { owner: 'alice', requestid, amount: '2.500 HBD' },
+    ]);
   });
 
   it('builds collateralized convert op with 3-decimal HIVE amount', () => {

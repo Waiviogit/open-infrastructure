@@ -64,4 +64,15 @@ describe('hive-operation-signing', () => {
     expect(hiveOperationRequiresActiveKey(op)).toBe(true);
     expect(resolveKeychainBroadcastKey([op])).toBe('Active');
   });
+
+  it('requires active key for convert (HBD to HIVE)', () => {
+    const op: HiveOperation = {
+      type: 'convert',
+      owner: 'alice',
+      requestid: 1_700_000_001,
+      amount: '2.500 HBD',
+    };
+    expect(hiveOperationRequiresActiveKey(op)).toBe(true);
+    expect(resolveKeychainBroadcastKey([op])).toBe('Active');
+  });
 });

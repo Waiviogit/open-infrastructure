@@ -33,6 +33,7 @@ export {
   buildClaimHbdInterestOps,
   buildClaimRewardBalanceOp,
   buildCollateralizedConvertOp,
+  buildConvertOp,
   buildDelegateRcOp,
   formatHiveAssetAmount,
   toHiveUint32RequestId,

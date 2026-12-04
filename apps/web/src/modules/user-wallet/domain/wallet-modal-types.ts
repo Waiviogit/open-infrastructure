@@ -77,6 +77,8 @@ export type WalletSwapModalState = {
 
 export type WalletDepositModalState = {
   kind: 'deposit';
+  /** L1 symbol to preselect (e.g. `HBD` for HBD → SWAP.HBD); defaults to HIVE. */
+  symbol?: string;
 };
 
 export type WalletWithdrawModalState = {
@@ -90,8 +92,14 @@ export type WalletClaimRewardsModalState = {
   pendingRewards: HivePendingRewardsView;
 };
 
+/** HIVE → HBD (`collateralized_convert`). */
 export type WalletConvertHbdModalState = {
   kind: 'convertHbd';
+};
+
+/** HBD → HIVE (`convert`). */
+export type WalletConvertHiveModalState = {
+  kind: 'convertHive';
 };
 
 export type WalletHiveChangellyWithdrawModalState = {
@@ -113,5 +121,6 @@ export type WalletModalState =
   | WalletWithdrawModalState
   | WalletClaimRewardsModalState
   | WalletConvertHbdModalState
+  | WalletConvertHiveModalState
   | WalletHiveChangellyWithdrawModalState
   | null;

@@ -40,6 +40,7 @@ function resolveSigningAccount(operations: HiveOperationPayload['operations']): 
               : op.from,
         );
         break;
+      case 'convert':
       case 'collateralized_convert':
         accounts.add(op.owner);
         break;

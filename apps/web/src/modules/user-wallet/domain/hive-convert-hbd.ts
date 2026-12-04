@@ -34,3 +34,17 @@ export function computeEstimatedHbdFromHiveConvert(
   }
   return hiveAmount * hbdPerHive;
 }
+
+/**
+ * HIVE receive estimate for HBD→HIVE (`convert`). The chain pays $1 USD of HIVE per HBD
+ * at the 3.5-day feed median; spot HIVE/USD stands in for that median.
+ */
+export function computeEstimatedHiveFromHbdConvert(
+  hbdAmount: number,
+  hiveUsd: number,
+): number | null {
+  if (!Number.isFinite(hiveUsd) || hiveUsd <= 0 || hbdAmount <= 0) {
+    return null;
+  }
+  return hbdAmount / hiveUsd;
+}

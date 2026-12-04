@@ -2,6 +2,7 @@ import type {
   CancelTransferFromSavingsOp,
   ClaimRewardBalanceOp,
   CollateralizedConvertOp,
+  ConvertOp,
   CustomJsonOp,
   DelegateVestingSharesOp,
   TransferFromSavingsOp,
@@ -158,6 +159,20 @@ export function buildClaimRewardBalanceOp(input: {
     reward_hive: input.rewardHive,
     reward_hbd: input.rewardHbd,
     reward_vests: input.rewardVests,
+  };
+}
+
+export function buildConvertOp(input: {
+  owner: string;
+  requestid: number;
+  /** HBD amount to convert into HIVE. */
+  amount: number;
+}): ConvertOp {
+  return {
+    type: 'convert',
+    owner: input.owner,
+    requestid: input.requestid,
+    amount: formatHiveAssetAmount(input.amount, 'HBD'),
   };
 }
 

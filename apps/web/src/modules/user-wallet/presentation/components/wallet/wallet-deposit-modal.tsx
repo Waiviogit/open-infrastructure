@@ -17,6 +17,9 @@ import { ChevronDownIcon } from '@/icons';
 import { useWalletModal } from './wallet-modal-context';
 import { useDepositInstructionBroadcast } from '../../hooks/use-deposit-instruction-broadcast';
 
+/** L1 asset preselected when the deposit modal opens without a symbol. */
+const DEFAULT_DEPOSIT_SYMBOL = 'HIVE';
+
 function WalletDepositInstructionsParagraph({
   variant,
   symbol,
@@ -72,7 +75,9 @@ export function WalletDepositModal({
   open,
   onClose,
   account,
+  state,
 }: WalletDepositModalProps) {
+  const initialSymbol = state.symbol?.trim().toUpperCase() || DEFAULT_DEPOSIT_SYMBOL;
   const { t } = useI18n();
   const { openModal } = useWalletModal();
   const {
@@ -86,7 +91,7 @@ export function WalletDepositModal({
   );
   const [listError, setListError] = useState<string | null>(null);
   const [listLoading, setListLoading] = useState(false);
-  const [symbol, setSymbol] = useState<string>('HIVE');
+  const [symbol, setSymbol] = useState<string>(initialSymbol);
   const [accountTarget, setAccountTarget] = useState<string | null>(null);
   const [memo, setMemo] = useState<string | null>(null);
   const [address, setAddress] = useState<string | null>(null);
@@ -103,7 +108,7 @@ export function WalletDepositModal({
     setListLoading(true);
     setListError(null);
     setDepositList(null);
-    setSymbol('HIVE');
+    setSymbol(initialSymbol);
     void fetchEngineDepositList(account)
       .then((result) => {
         if (cancelled) {
@@ -111,7 +116,8 @@ export function WalletDepositModal({
         }
         setDepositList(result);
         const preferred =
-          result.tokens.find((token) => token.symbol === 'HIVE') ??
+          result.tokens.find((token) => token.symbol === initialSymbol) ??
+          result.tokens.find((token) => token.symbol === DEFAULT_DEPOSIT_SYMBOL) ??
           result.tokens[0];
         if (preferred) {
           setSymbol(preferred.symbol);
@@ -130,7 +136,7 @@ export function WalletDepositModal({
     return () => {
       cancelled = true;
     };
-  }, [open, account, t]);
+  }, [open, account, initialSymbol, t]);
 
   const selectedToken = useMemo(
     () => depositList?.tokens.find((token) => token.symbol === symbol) ?? null,

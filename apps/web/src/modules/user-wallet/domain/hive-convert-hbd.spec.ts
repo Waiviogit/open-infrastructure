@@ -1,5 +1,6 @@
 import {
   computeEstimatedHbdFromHiveConvert,
+  computeEstimatedHiveFromHbdConvert,
   computeImmediateHbdFromHiveConvert,
   deriveHbdPerHiveFromRates,
 } from './hive-convert-hbd';
@@ -17,5 +18,11 @@ describe('hive-convert-hbd', () => {
   it('computes full HBD To estimate from USD rates', () => {
     expect(computeEstimatedHbdFromHiveConvert(10, 0.4, 1)).toBe(4);
     expect(computeEstimatedHbdFromHiveConvert(10, 0, 1)).toBeNull();
+  });
+
+  it('estimates HIVE from HBD at $1 per HBD over the HIVE price', () => {
+    expect(computeEstimatedHiveFromHbdConvert(10, 0.25)).toBe(40);
+    expect(computeEstimatedHiveFromHbdConvert(10, 0)).toBeNull();
+    expect(computeEstimatedHiveFromHbdConvert(0, 0.25)).toBeNull();
   });
 });

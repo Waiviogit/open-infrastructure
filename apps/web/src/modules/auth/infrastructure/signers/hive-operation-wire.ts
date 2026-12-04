@@ -121,6 +121,15 @@ export function toHiveWireOperation(op: HiveOperation): KeychainWireOperation {
           reward_vests: op.reward_vests,
         },
       ];
+    case 'convert':
+      return [
+        'convert',
+        {
+          owner: op.owner,
+          requestid: op.requestid,
+          amount: op.amount,
+        },
+      ];
     case 'collateralized_convert':
       return [
         'collateralized_convert',

@@ -87,6 +87,8 @@ export function HiveWalletSummary({
         openTransferHiveToSavings: () =>
           openModal({ kind: 'transfer', asset: 'HIVE', toSavings: true }),
         openConvertHbd: () => openModal({ kind: 'convertHbd' }),
+        openConvertHive: () => openModal({ kind: 'convertHive' }),
+        openConvertSwapHbd: () => openModal({ kind: 'deposit', symbol: 'HBD' }),
         openConvertSwapHive: () => openModal({ kind: 'deposit' }),
         openWithdrawToBtc: () =>
           openModal({ kind: 'hiveChangellyWithdraw', outputCoinType: 'btc' }),
@@ -373,6 +375,16 @@ export function HiveWalletSummary({
                 primaryLabel: t('transfer'),
                 onPrimary: actions.openTransferHbd,
                 menuItems: [
+                  {
+                    id: 'convert-hive',
+                    label: t('wallet_convert_hive_title'),
+                    onSelect: actions.openConvertHive,
+                  },
+                  {
+                    id: 'convert-swap-hbd',
+                    label: t('wallet_convert_swap_hbd'),
+                    onSelect: actions.openConvertSwapHbd,
+                  },
                   {
                     id: 'to-savings',
                     label: t('transfer_to_savings_title'),

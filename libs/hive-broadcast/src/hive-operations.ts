@@ -103,6 +103,14 @@ export type ClaimRewardBalanceOp = {
   readonly reward_vests: string;
 };
 
+/** HBD → HIVE at the 3.5-day feed median (no collateral, no fee). */
+export type ConvertOp = {
+  readonly type: 'convert';
+  readonly owner: string;
+  readonly requestid: number;
+  readonly amount: string;
+};
+
 export type CollateralizedConvertOp = {
   readonly type: 'collateralized_convert';
   readonly owner: string;
@@ -143,6 +151,7 @@ export type HiveOperation =
   | TransferFromSavingsOp
   | CancelTransferFromSavingsOp
   | ClaimRewardBalanceOp
+  | ConvertOp
   | CollateralizedConvertOp
   | AccountUpdateOp
   | AccountUpdate2ProfileOp;

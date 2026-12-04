@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 
 import {
   buildCollateralizedConvertOp,
+  buildConvertOp,
   toHiveUint32RequestId,
 } from '@opden-data-layer/hive-broadcast';
 
@@ -12,6 +13,7 @@ import { AppModal, AppModalCloseButton } from '@/shared/presentation';
 
 import {
   computeEstimatedHbdFromHiveConvert,
+  computeEstimatedHiveFromHbdConvert,
   computeImmediateHbdFromHiveConvert,
   deriveHbdPerHiveFromRates,
 } from '../../../domain/hive-convert-hbd';
@@ -20,7 +22,10 @@ import {
   validateHiveWalletAmount,
 } from '../../../domain/hive-wallet-form-validation';
 import { parseHiveAmount } from '../../../domain/hive-wallet-amount';
-import type { WalletConvertHbdModalState } from '../../../domain/wallet-modal-types';
+import type {
+  WalletConvertHbdModalState,
+  WalletConvertHiveModalState,
+} from '../../../domain/wallet-modal-types';
 import { useHiveBroadcast } from '../../hooks/use-hive-broadcast';
 import { engineTokenBroadcastErrorMessageKey } from '../../utils/engine-token-broadcast-error-message';
 import { WalletModalBalanceLine } from '../shared/wallet-modal-balance-line';
@@ -28,40 +33,53 @@ import { WalletModalFieldLabel } from '../shared/wallet-modal-field-label';
 import { useWalletBalances } from './wallet-balances-context';
 import { WalletAssetAmountField } from './wallet-asset-amount-field';
 
-export type WalletConvertHbdModalProps = {
+const ZERO_DISPLAY = '0.00';
+
+export type WalletConvertModalProps = {
   open: boolean;
   onClose: () => void;
   account: string;
-  state: WalletConvertHbdModalState;
+  state: WalletConvertHbdModalState | WalletConvertHiveModalState;
 };
 
-export function WalletConvertHbdModal({
+/**
+ * HIVE → HBD (`convertHbd`, `collateralized_convert`) or HBD → HIVE
+ * (`convertHive`, `convert`). Both settle after 3.5 days at the feed median.
+ */
+export function WalletConvertModal({
   open,
   onClose,
   account,
-}: WalletConvertHbdModalProps) {
+  state,
+}: WalletConvertModalProps) {
   const { t } = useI18n();
   const titleId = useId();
   const { hiveSummary } = useWalletBalances();
   const hiveBroadcast = useHiveBroadcast(account);
 
+  const toHive = state.kind === 'convertHive';
+  const fromAsset = toHive ? 'HBD' : 'HIVE';
+  const toAsset = toHive ? 'HIVE' : 'HBD';
+
   const [amount, setAmount] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  const maxAmount = hiveSummary?.balance.liquidHive ?? '0';
-  const hiveAssetOptions = useMemo(
-    () => [{ value: 'HIVE' as const, label: 'HIVE', balance: maxAmount }],
-    [maxAmount],
+  const liquidHive = hiveSummary?.balance.liquidHive ?? '0';
+  const liquidHbd = hiveSummary?.balance.hbdLiquid ?? '0';
+  const maxAmount = toHive ? liquidHbd : liquidHive;
+  const fromAssetOptions = useMemo(
+    () => [{ value: fromAsset, label: fromAsset, balance: maxAmount }],
+    [fromAsset, maxAmount],
   );
-  const hbdAssetOptions = useMemo(
+  const toAssetOptions = useMemo(
     () => [
       {
-        value: 'HBD' as const,
-        label: 'HBD',
-        balance: hiveSummary?.balance.hbdLiquid ?? '0',
+        value: toAsset,
+        label: toAsset,
+        balance: toHive ? liquidHive : liquidHbd,
       },
     ],
-    [hiveSummary?.balance.hbdLiquid],
+    [toAsset, toHive, liquidHive, liquidHbd],
   );
 
   useEffect(() => {
@@ -71,43 +89,41 @@ export function WalletConvertHbdModal({
     setAmount('');
     setValidationError(null);
     hiveBroadcast.setError(null);
-  }, [open, account]);
+  }, [open, account, state.kind]);
 
   const parsedAmount = parseHiveAmount(amount);
+  const hasAmount = parsedAmount !== null && parsedAmount > 0;
   const hiveUsd = hiveSummary?.rates.hiveUsd ?? 0;
+  const hbdUsd = hiveSummary?.rates.hbdUsd ?? 0;
 
-  const estimatedHbd = useMemo(() => {
-    if (parsedAmount === null || parsedAmount <= 0 || !hiveSummary) {
-      return '0.00';
+  const estimatedReceive = useMemo(() => {
+    if (!hasAmount || parsedAmount === null) {
+      return ZERO_DISPLAY;
     }
-    const value = computeEstimatedHbdFromHiveConvert(
-      parsedAmount,
-      hiveSummary.rates.hiveUsd,
-      hiveSummary.rates.hbdUsd,
-    );
-    return value === null ? '0.00' : value.toFixed(2);
-  }, [amount, hiveSummary, parsedAmount]);
+    const value = toHive
+      ? computeEstimatedHiveFromHbdConvert(parsedAmount, hiveUsd)
+      : computeEstimatedHbdFromHiveConvert(parsedAmount, hiveUsd, hbdUsd);
+    return value === null ? ZERO_DISPLAY : value.toFixed(2);
+  }, [hasAmount, parsedAmount, toHive, hiveUsd, hbdUsd]);
 
   const estimatedUsd = useMemo(() => {
-    if (parsedAmount === null || parsedAmount <= 0 || hiveUsd <= 0) {
-      return '0.00';
+    const fromUsd = toHive ? hbdUsd : hiveUsd;
+    if (!hasAmount || parsedAmount === null || fromUsd <= 0) {
+      return ZERO_DISPLAY;
     }
-    return (parsedAmount * hiveUsd).toFixed(2);
-  }, [parsedAmount, hiveUsd]);
+    return (parsedAmount * fromUsd).toFixed(2);
+  }, [hasAmount, parsedAmount, toHive, hiveUsd, hbdUsd]);
 
   const immediateHbd = useMemo(() => {
-    if (!hiveSummary || parsedAmount === null || parsedAmount <= 0) {
-      return '0.00';
+    if (toHive || !hasAmount || parsedAmount === null) {
+      return ZERO_DISPLAY;
     }
-    const hbdPerHive = deriveHbdPerHiveFromRates(
-      hiveSummary.rates.hiveUsd,
-      hiveSummary.rates.hbdUsd,
-    );
+    const hbdPerHive = deriveHbdPerHiveFromRates(hiveUsd, hbdUsd);
     if (hbdPerHive === null) {
-      return '0.00';
+      return ZERO_DISPLAY;
     }
     return computeImmediateHbdFromHiveConvert(parsedAmount, hbdPerHive).toFixed(2);
-  }, [parsedAmount, hiveSummary]);
+  }, [toHive, hasAmount, parsedAmount, hiveUsd, hbdUsd]);
 
   const canSubmit = useMemo(() => {
     return validateHiveWalletAmount(amount, maxAmount) === null;
@@ -125,12 +141,13 @@ export function WalletConvertHbdModal({
       return;
     }
     setValidationError(null);
+    const opInput = {
+      owner: account,
+      requestid: toHiveUint32RequestId(),
+      amount: parsed,
+    };
     const ok = await hiveBroadcast.broadcast([
-      buildCollateralizedConvertOp({
-        owner: account,
-        requestid: toHiveUint32RequestId(),
-        amount: parsed,
-      }),
+      toHive ? buildConvertOp(opInput) : buildCollateralizedConvertOp(opInput),
     ]);
     if (ok) {
       onClose();
@@ -142,12 +159,18 @@ export function WalletConvertHbdModal({
       <div className="p-card-padding">
         <div className="mb-4 flex items-start justify-between gap-3">
           <h2 id={titleId} className="text-section font-weight-strong text-fg">
-            {t('wallet_convert_hbd_modal_title')}
+            {t(
+              toHive
+                ? 'wallet_convert_hive_modal_title'
+                : 'wallet_convert_hbd_modal_title',
+            )}
           </h2>
           <AppModalCloseButton onClose={onClose} />
         </div>
 
-        <p className="text-body-sm text-muted">{t('wallet_convert_hbd_notice')}</p>
+        <p className="text-body-sm text-muted">
+          {t(toHive ? 'wallet_convert_hive_notice' : 'wallet_convert_hbd_notice')}
+        </p>
 
         <div className="mt-4 space-y-4">
           <div>
@@ -155,15 +178,15 @@ export function WalletConvertHbdModal({
             <WalletAssetAmountField
               value={amount}
               onChange={setAmount}
-              asset="HIVE"
+              asset={fromAsset}
               onAssetChange={() => undefined}
-              options={hiveAssetOptions}
+              options={fromAssetOptions}
               assetDisabled
               maxAmount={maxAmount}
             />
             <WalletModalBalanceLine
               amount={maxAmount}
-              symbol="HIVE"
+              symbol={fromAsset}
               onSelect={() => setAmount(maxAmount)}
               labelKey="your_balance"
             />
@@ -172,11 +195,11 @@ export function WalletConvertHbdModal({
           <div>
             <WalletModalFieldLabel>{t('to')}</WalletModalFieldLabel>
             <WalletAssetAmountField
-              value={estimatedHbd}
+              value={estimatedReceive}
               onChange={() => undefined}
-              asset="HBD"
+              asset={toAsset}
               onAssetChange={() => undefined}
-              options={hbdAssetOptions}
+              options={toAssetOptions}
               assetDisabled
               maxAmount="0"
               amountReadOnly
@@ -188,11 +211,13 @@ export function WalletConvertHbdModal({
         <p className="mt-4 text-body-sm text-muted">
           {t('estimated_transaction_value')}: {estimatedUsd} USD
         </p>
-        <p className="mt-2 text-body-sm text-muted">
-          {t('wallet_convert_hbd_immediate', {
-            amount: immediateHbd,
-          })}
-        </p>
+        {toHive ? null : (
+          <p className="mt-2 text-body-sm text-muted">
+            {t('wallet_convert_hbd_immediate', {
+              amount: immediateHbd,
+            })}
+          </p>
+        )}
 
         {validationError ? (
           <p className="mt-3 text-body-sm text-error" role="alert">
