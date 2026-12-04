@@ -2,8 +2,9 @@
 export const MESSAGING_MOBILE_VIEWPORT_QUERY = '(max-width: 1023px)';
 
 /**
- * Keyboard taller than this (layout minus visual viewport) counts as an overlaid keyboard; smaller
- * gaps are browser toolbars and pinch zoom.
+ * A keyboard is up when the visual viewport is this much below the layout one (overlay model) or
+ * the layout one this much below its keyboard-free height (resize model). Smaller changes are
+ * browser toolbars.
  */
 export const MESSAGING_KEYBOARD_MIN_HEIGHT_PX = 120;
 

@@ -105,6 +105,55 @@ describe('MessagingLayout', () => {
     expect(card.style.top).toBe('');
   });
 
+  it('pins the small shortfall a resizing in-app browser reports once the keyboard is up', () => {
+    mockPhone(true);
+    const fullHeight = window.innerHeight;
+    const viewport = installVisualViewport();
+    const { container, getByRole } = render(
+      <MessagingLayout chat={<input aria-label="compose" />} mobileView="chat" />,
+    );
+    const card = container.firstElementChild?.firstElementChild as HTMLElement;
+
+    try {
+      // Hive Keychain Android: layout 760 → 477, then visual 452 at offset 3 once typing starts.
+      act(() => {
+        getByRole('textbox').focus();
+        window.innerHeight = fullHeight - 283;
+        viewport.height = window.innerHeight;
+        window.dispatchEvent(new Event('resize'));
+      });
+      expect(card.className).not.toBe(MESSAGING_KEYBOARD_FIT_CARD_CLASS);
+
+      act(() => {
+        viewport.height = window.innerHeight - 25;
+        viewport.offsetTop = 3;
+        viewport.dispatchEvent(new Event('resize'));
+      });
+      expect(card.className).toBe(MESSAGING_KEYBOARD_FIT_CARD_CLASS);
+      expect(card.style.top).toBe('3px');
+      expect(card.style.height).toBe(`${window.innerHeight - 25}px`);
+    } finally {
+      window.innerHeight = fullHeight;
+    }
+  });
+
+  it('leaves a small shortfall alone when no keyboard is up (browser toolbar)', () => {
+    mockPhone(true);
+    const viewport = installVisualViewport();
+    const { container, getByRole } = render(
+      <MessagingLayout chat={<input aria-label="compose" />} mobileView="chat" />,
+    );
+    const card = container.firstElementChild?.firstElementChild as HTMLElement;
+
+    act(() => {
+      getByRole('textbox').focus();
+      viewport.height = window.innerHeight - 25;
+      viewport.dispatchEvent(new Event('resize'));
+    });
+
+    expect(card.className).not.toBe(MESSAGING_KEYBOARD_FIT_CARD_CLASS);
+  });
+
   it('ignores the keyboard when focus is outside the chat', () => {
     mockPhone(true);
     const viewport = installVisualViewport();
