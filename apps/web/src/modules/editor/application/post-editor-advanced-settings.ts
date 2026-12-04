@@ -181,17 +181,26 @@ function parseBeneficiaryEntry(item: unknown): PostEditorBeneficiary | null {
   return { account, weight };
 }
 
+/**
+ * Beneficiaries of a draft, or the default one for a new post. The author is never their own
+ * beneficiary (Hive rejects it, `validateBeneficiaries` flags it): the `waivio` account writing a
+ * post starts without the default `waivio` beneficiary.
+ */
 export function parseBeneficiariesFromDraft(
   raw: unknown,
   defaultBeneficiary: PostEditorBeneficiary | null,
+  authorAccount: string,
 ): PostEditorBeneficiary[] {
+  const author = authorAccount.trim().toLowerCase();
   if (!Array.isArray(raw) || raw.length === 0) {
-    return defaultBeneficiary ? [{ ...defaultBeneficiary }] : [];
+    return defaultBeneficiary && defaultBeneficiary.account !== author
+      ? [{ ...defaultBeneficiary }]
+      : [];
   }
   const out: PostEditorBeneficiary[] = [];
   for (const item of raw) {
     const b = parseBeneficiaryEntry(item);
-    if (!b) {
+    if (!b || b.account === author) {
       continue;
     }
     if (!out.some((x) => x.account === b.account)) {

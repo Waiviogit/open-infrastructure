@@ -84,8 +84,32 @@ describe('rewardModeToCommentOptionsFields', () => {
 describe('parseBeneficiariesFromDraft', () => {
   it('uses default when draft empty', () => {
     expect(
-      parseBeneficiariesFromDraft([], { account: 'waivio', weight: 300 }),
+      parseBeneficiariesFromDraft(
+        [],
+        { account: 'waivio', weight: 300 },
+        'alice',
+      ),
     ).toEqual([{ account: 'waivio', weight: 300 }]);
+  });
+
+  it('never makes the author their own beneficiary', () => {
+    expect(
+      parseBeneficiariesFromDraft(
+        [],
+        { account: 'waivio', weight: 300 },
+        'Waivio',
+      ),
+    ).toEqual([]);
+    expect(
+      parseBeneficiariesFromDraft(
+        [
+          { account: 'waivio', weight: 300 },
+          { account: 'bob', weight: 100 },
+        ],
+        null,
+        'waivio',
+      ),
+    ).toEqual([{ account: 'bob', weight: 100 }]);
   });
 });
 

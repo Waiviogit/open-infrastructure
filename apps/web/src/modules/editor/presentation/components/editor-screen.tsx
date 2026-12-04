@@ -129,7 +129,7 @@ export function EditorScreen({
   );
   const [beneficiaries, setBeneficiaries] = useState<PostEditorBeneficiary[]>(
     () =>
-      parseBeneficiariesFromDraft(initialBeneficiaries, defaultBeneficiary),
+      parseBeneficiariesFromDraft(initialBeneficiaries, defaultBeneficiary, username),
   );
 
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -145,7 +145,7 @@ export function EditorScreen({
     rewardMode: parseRewardModeFromJsonMetadata(initialJsonMetadata),
     selfUpvote: parseSelfUpvoteFromJsonMetadata(initialJsonMetadata),
     beneficiariesJson: serializeBeneficiariesForPersist(
-      parseBeneficiariesFromDraft(initialBeneficiaries, defaultBeneficiary),
+      parseBeneficiariesFromDraft(initialBeneficiaries, defaultBeneficiary, username),
     ),
   });
   const stateRef = useRef({
@@ -254,12 +254,6 @@ export function EditorScreen({
       upvote0 === last.selfUpvote &&
       beneficiariesJson === last.beneficiariesJson &&
       id0 !== null
-    ) {
-      return;
-    }
-    if (
-      !validateLinkedObjectPercents(linked0).ok ||
-      !validateBeneficiaries(ben0, username).ok
     ) {
       return;
     }
