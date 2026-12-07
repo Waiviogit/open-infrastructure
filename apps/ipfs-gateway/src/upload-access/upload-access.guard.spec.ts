@@ -17,6 +17,7 @@ import {
   ApiKeyInvalidError,
   type UploadCaller,
 } from './upload-caller';
+import { UploadCallerGuard } from './upload-caller.guard';
 import type { UploadCallerService } from './upload-caller.service';
 import type { UploadRateLimiterService } from './upload-rate-limiter.service';
 
@@ -53,7 +54,9 @@ function setup(
   const consume = jest.fn().mockResolvedValue(consumed);
   const guard = new UploadAccessGuard(
     config,
-    { identify: jest.fn(identify) } as unknown as UploadCallerService,
+    new UploadCallerGuard({
+      identify: jest.fn(identify),
+    } as unknown as UploadCallerService),
     { consume } as unknown as UploadRateLimiterService,
   );
   const headers: Record<string, string> = {};

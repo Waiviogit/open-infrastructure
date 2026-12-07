@@ -108,8 +108,12 @@ export {
   type OdlOwnershipMethod,
 } from './odl-operations';
 export {
+  buildOdlBatchFileFromOp,
+  buildOdlBatchFileJson,
+  type OdlBatchFile,
+} from './odl-batch-file';
+export {
   buildObjectCreateEnvelope,
-  buildOdlEnvelopeJson,
   chunkOdlEventsIntoOps,
   OBJECT_CREATE_MAX_OPS_PER_TRX,
   parseObjectIdFromCreateOdlJson,

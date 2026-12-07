@@ -6,6 +6,7 @@ import type { HasSessionService } from './has-session.service';
 import type { HiveBroadcastService } from './hive-broadcast.service';
 import type { LocalKeysService } from './local-keys.service';
 import type { NotificationsSocketService } from './notifications-socket.service';
+import { IpfsGatewayAuthService } from './ipfs-gateway-auth.service';
 import type { WaivioAuthSessionService } from './waivio-auth-session.service';
 
 describe('WalletStatusService', () => {
@@ -95,7 +96,11 @@ describe('WalletAccountsService', () => {
       if (key === 'accounts') {
         return [
           { account: 'alice', keys: { posting: '5Ja' } },
-          { account: 'bob', keys: { posting: '5Jb' } },
+          {
+            account: 'bob',
+            keys: { posting: '5Jb' },
+            apiKey: 'opin_sk_bobkey',
+          },
         ];
       }
       return undefined;
@@ -142,6 +147,7 @@ describe('WalletAccountsService', () => {
       localKeys,
       waivioAuth,
       notificationsSocket,
+      new IpfsGatewayAuthService(config as never, waivioAuth),
     );
 
     const result = service.getAccounts();
@@ -151,13 +157,16 @@ describe('WalletAccountsService', () => {
       postingReady: true,
       waivioAuth: { active: true, provider: 'keychain' },
       notifications: { connected: true },
+      ipfsAuth: 'jwt',
     });
     expect(result.accounts[1]).toMatchObject({
       account: 'bob',
       activeReady: true,
       waivioAuth: { active: false },
       notifications: { connected: false },
+      ipfsAuth: 'api_key',
     });
     expect(JSON.stringify(result)).not.toMatch(/5J[A-Za-z0-9]+/);
+    expect(JSON.stringify(result)).not.toContain('opin_sk_');
   });
 });

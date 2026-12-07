@@ -6,8 +6,10 @@ import { ConfigService } from '@nestjs/config';
 
 import type { AgentWalletConfig } from '../config/agent-wallet.config';
 import {
+  IPFS_API_KEY_CHECK_UNAVAILABLE_CODE,
   IPFS_UPLOAD_FIELD_NAME,
   IPFS_UPLOAD_FILE_MAX_BYTES,
+  IPFS_UPLOAD_LIMITS_PATH,
   IPFS_UPLOAD_MAX_BYTES,
 } from '../constants/ipfs-upload';
 import { mimeFromImageExtension } from '../utils/image-mime';
@@ -15,7 +17,10 @@ import {
   buildWaivioIpfsGatewayBaseUrl,
   imageContentUrlForCid,
 } from '../utils/waivio-api-urls';
-import { WaivioAuthSessionService } from './waivio-auth-session.service';
+import {
+  IpfsGatewayAuthService,
+  type IpfsGatewayCredentials,
+} from './ipfs-gateway-auth.service';
 
 const SUPPORTED_IMAGE_EXTENSIONS = new Set([
   '.jpg',
@@ -28,17 +33,29 @@ const SUPPORTED_IMAGE_EXTENSIONS = new Set([
   '.tiff',
 ]);
 
+/** The account's upload budget after this upload (`RateLimit-*` headers; absent when not counted). */
+export type IpfsUploadRateLimit = {
+  limit: number;
+  remaining: number;
+  resetSec: number;
+};
+
 export type IpfsUploadResult = {
   cid: string;
   contentUrl: string;
   url?: string;
+  rateLimit?: IpfsUploadRateLimit;
 };
+
+type GatewayErrorBody = { message: string | null; code: string | null };
+
+type UploadKind = 'image' | 'file';
 
 @Injectable()
 export class IpfsUploadService {
   constructor(
     private readonly config: ConfigService<AgentWalletConfig, true>,
-    private readonly waivioAuth: WaivioAuthSessionService,
+    private readonly gatewayAuth: IpfsGatewayAuthService,
   ) {}
 
   async uploadFile(input: {
@@ -129,78 +146,55 @@ export class IpfsUploadService {
     return this.uploadBuffer(fileBuffer, basename(resolvedPath), mime, account);
   }
 
-  private waivioApiOrigin(): string {
-    return this.config.get('waivioApiOrigin', { infer: true });
+  /** The account's upload limits and usage from ipfs-gateway (does not count an upload). */
+  async uploadLimits(account?: string): Promise<unknown> {
+    const url = `${this.gatewayBaseUrl()}${IPFS_UPLOAD_LIMITS_PATH}`;
+    const { response, credentials } = await this.sendWithCredentials(
+      account,
+      (headers) => fetch(url, { method: 'GET', headers }),
+    );
+    if (!response.ok) {
+      throw await this.gatewayError(response, credentials, 'IPFS upload limits');
+    }
+    try {
+      return await response.json();
+    } catch {
+      throw new Error('IPFS upload limits returned invalid JSON');
+    }
+  }
+
+  private gatewayBaseUrl(): string {
+    return buildWaivioIpfsGatewayBaseUrl(
+      this.config.get('waivioApiOrigin', { infer: true }),
+    );
   }
 
   private async uploadRawFile(
     body: Buffer,
     filename: string,
     account?: string,
-    allowRetry = true,
   ): Promise<IpfsUploadResult> {
-    const accessToken = await this.waivioAuth.getAccessToken(account);
-    const origin = this.waivioApiOrigin();
     const safeName = filename.replace(/[^\w.-]/g, '_');
-    const uploadUrl = `${buildWaivioIpfsGatewayBaseUrl(origin)}/upload/file?filename=${encodeURIComponent(safeName)}`;
+    const uploadUrl = `${this.gatewayBaseUrl()}/upload/file?filename=${encodeURIComponent(safeName)}`;
+    const payload = new Uint8Array(body);
 
-    const response = await fetch(uploadUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/octet-stream',
-      },
-      body: new Uint8Array(body),
-    });
+    const { response, credentials } = await this.sendWithCredentials(
+      account,
+      (headers) =>
+        fetch(uploadUrl, {
+          method: 'POST',
+          headers: { ...headers, 'Content-Type': 'application/octet-stream' },
+          body: payload,
+        }),
+    );
 
-    if (response.status === 401 && allowRetry) {
-      await this.waivioAuth.getAccessToken(account, true);
-      return this.uploadRawFile(body, filename, account, false);
-    }
-
-    if (response.status === 413) {
-      throw new Error('File too large for gateway');
-    }
     if (!response.ok) {
-      const detail = await this.readErrorBody(response);
-      throw new Error(
-        detail
-          ? `IPFS file upload failed (${response.status}): ${detail}`
-          : `IPFS file upload failed (${response.status})`,
-      );
+      throw await this.uploadError(response, credentials, 'file');
     }
-
-    let parsed: unknown;
-    try {
-      parsed = await response.json();
-    } catch {
-      throw new Error('IPFS upload returned invalid JSON');
-    }
-
-    const cid =
-      typeof parsed === 'object' &&
-      parsed !== null &&
-      'cid' in parsed &&
-      typeof (parsed as { cid?: unknown }).cid === 'string'
-        ? (parsed as { cid: string }).cid.trim()
-        : '';
-
-    if (!cid) {
-      throw new Error('IPFS upload response missing cid');
-    }
-
-    const gatewayUrl =
-      typeof parsed === 'object' &&
-      parsed !== null &&
-      'url' in parsed &&
-      typeof (parsed as { url?: unknown }).url === 'string'
-        ? (parsed as { url: string }).url
-        : undefined;
-
+    const uploaded = await this.parseUploaded(response);
     return {
-      cid,
-      contentUrl: `${buildWaivioIpfsGatewayBaseUrl(origin)}/files/${cid}`,
-      ...(gatewayUrl ? { url: gatewayUrl } : {}),
+      ...uploaded,
+      contentUrl: `${this.gatewayBaseUrl()}/files/${uploaded.cid}`,
     };
   }
 
@@ -209,12 +203,8 @@ export class IpfsUploadService {
     filename: string,
     mime: string,
     account?: string,
-    allowRetry = true,
   ): Promise<IpfsUploadResult> {
-    const accessToken = await this.waivioAuth.getAccessToken(account);
-    const origin = this.waivioApiOrigin();
-    const uploadUrl = `${buildWaivioIpfsGatewayBaseUrl(origin)}/upload/image`;
-
+    const uploadUrl = `${this.gatewayBaseUrl()}/upload/image`;
     const form = new FormData();
     form.append(
       IPFS_UPLOAD_FIELD_NAME,
@@ -222,91 +212,151 @@ export class IpfsUploadService {
       filename,
     );
 
-    const response = await fetch(uploadUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body: form,
-    });
+    const { response, credentials } = await this.sendWithCredentials(
+      account,
+      (headers) => fetch(uploadUrl, { method: 'POST', headers, body: form }),
+    );
 
-    if (response.status === 401 && allowRetry) {
-      await this.waivioAuth.getAccessToken(account, true);
-      return this.uploadBuffer(fileBuffer, filename, mime, account, false);
-    }
-
-    if (response.status === 400) {
-      const detail = await this.readErrorBody(response);
-      throw new Error(
-        detail ? `Invalid image upload: ${detail}` : 'Invalid image upload',
-      );
-    }
-    if (response.status === 413) {
-      throw new Error('Image too large for gateway');
-    }
     if (!response.ok) {
-      const detail = await this.readErrorBody(response);
-      throw new Error(
-        detail
-          ? `IPFS upload failed (${response.status}): ${detail}`
-          : `IPFS upload failed (${response.status})`,
-      );
+      throw await this.uploadError(response, credentials, 'image');
     }
-
-    let body: unknown;
-    try {
-      body = await response.json();
-    } catch {
-      throw new Error('IPFS upload returned invalid JSON');
-    }
-
-    const cid =
-      typeof body === 'object' &&
-      body !== null &&
-      'cid' in body &&
-      typeof (body as { cid?: unknown }).cid === 'string'
-        ? (body as { cid: string }).cid.trim()
-        : '';
-
-    if (!cid) {
-      throw new Error('IPFS upload response missing cid');
-    }
-
-    const gatewayUrl =
-      typeof body === 'object' &&
-      body !== null &&
-      'url' in body &&
-      typeof (body as { url?: unknown }).url === 'string'
-        ? (body as { url: string }).url
-        : undefined;
-
+    const uploaded = await this.parseUploaded(response);
     return {
-      cid,
-      contentUrl: imageContentUrlForCid(origin, cid),
-      ...(gatewayUrl ? { url: gatewayUrl } : {}),
+      ...uploaded,
+      contentUrl: imageContentUrlForCid(
+        this.config.get('waivioApiOrigin', { infer: true }),
+        uploaded.cid,
+      ),
     };
   }
 
-  private async readErrorBody(response: Response): Promise<string | null> {
+  /**
+   * Sends with the account's API key or JWT. A rejected JWT is refreshed and the request
+   * repeated once; a rejected API key is final.
+   */
+  private async sendWithCredentials(
+    account: string | undefined,
+    send: (headers: Record<string, string>) => Promise<Response>,
+  ): Promise<{ response: Response; credentials: IpfsGatewayCredentials }> {
+    const credentials = await this.gatewayAuth.credentials(account);
+    const response = await send(credentials.headers);
+    if (response.status !== 401 || credentials.via !== 'jwt') {
+      return { response, credentials };
+    }
+    const refreshed = await this.gatewayAuth.credentials(account, true);
+    return { response: await send(refreshed.headers), credentials: refreshed };
+  }
+
+  private async uploadError(
+    response: Response,
+    credentials: IpfsGatewayCredentials,
+    kind: UploadKind,
+  ): Promise<Error> {
+    if (response.status === 413) {
+      return new Error(kind === 'image' ? 'Image too large for gateway' : 'File too large for gateway');
+    }
+    if (response.status === 400 && kind === 'image') {
+      const { message } = await this.readErrorBody(response);
+      return new Error(message ? `Invalid image upload: ${message}` : 'Invalid image upload');
+    }
+    return this.gatewayError(
+      response,
+      credentials,
+      kind === 'image' ? 'IPFS upload' : 'IPFS file upload',
+    );
+  }
+
+  /** Error for a failed gateway call, with what the agent should do next. */
+  private async gatewayError(
+    response: Response,
+    credentials: IpfsGatewayCredentials,
+    what: string,
+  ): Promise<Error> {
+    const { message, code } = await this.readErrorBody(response);
+    const who = `@${credentials.account}`;
+    if (response.status === 429) {
+      const retryAfter = response.headers.get('Retry-After');
+      const wait = retryAfter ? `; retry in ${retryAfter}s` : '';
+      return new Error(
+        `IPFS upload limit reached for ${who} (${code ?? 'RATE_LIMIT_EXCEEDED'})${wait}. See ipfs_upload_limits.`,
+      );
+    }
+    if (response.status === 401 && credentials.via === 'api_key') {
+      const webOrigin = this.config.get('webOrigin', { infer: true });
+      return new Error(
+        `API key for ${who} was rejected (unknown or revoked); create a new one at ${webOrigin}/api-keys and update accounts.json`,
+      );
+    }
+    if (response.status === 503 && code === IPFS_API_KEY_CHECK_UNAVAILABLE_CODE) {
+      return new Error(`IPFS gateway cannot check the API key for ${who} right now; retry later`);
+    }
+    return new Error(
+      message
+        ? `${what} failed (${response.status}): ${message}`
+        : `${what} failed (${response.status})`,
+    );
+  }
+
+  private async parseUploaded(
+    response: Response,
+  ): Promise<Omit<IpfsUploadResult, 'contentUrl'>> {
+    let parsed: unknown;
+    try {
+      parsed = await response.json();
+    } catch {
+      throw new Error('IPFS upload returned invalid JSON');
+    }
+    const body =
+      typeof parsed === 'object' && parsed !== null
+        ? (parsed as { cid?: unknown; url?: unknown })
+        : {};
+    const cid = typeof body.cid === 'string' ? body.cid.trim() : '';
+    if (!cid) {
+      throw new Error('IPFS upload response missing cid');
+    }
+    const rateLimit = this.readRateLimit(response);
+    return {
+      cid,
+      ...(typeof body.url === 'string' ? { url: body.url } : {}),
+      ...(rateLimit ? { rateLimit } : {}),
+    };
+  }
+
+  private readRateLimit(response: Response): IpfsUploadRateLimit | undefined {
+    const limit = Number(response.headers.get('RateLimit-Limit'));
+    const remaining = Number(response.headers.get('RateLimit-Remaining'));
+    const resetSec = Number(response.headers.get('RateLimit-Reset'));
+    if (
+      !response.headers.has('RateLimit-Limit') ||
+      ![limit, remaining, resetSec].every(Number.isFinite)
+    ) {
+      return undefined;
+    }
+    return { limit, remaining, resetSec };
+  }
+
+  private async readErrorBody(response: Response): Promise<GatewayErrorBody> {
     try {
       const text = (await response.text()).trim();
       if (!text) {
-        return null;
+        return { message: null, code: null };
       }
       try {
-        const json = JSON.parse(text) as { message?: string | string[] };
+        const json = JSON.parse(text) as { message?: string | string[]; code?: unknown };
+        const code = typeof json.code === 'string' ? json.code : null;
         if (typeof json.message === 'string') {
-          return json.message;
+          return { message: json.message, code };
         }
         if (Array.isArray(json.message)) {
-          return json.message.join(', ');
+          return { message: json.message.join(', '), code };
         }
+        return { message: null, code };
       } catch {
         // not JSON
       }
-      return text.length > 200 ? `${text.slice(0, 200)}…` : text;
+      return { message: text.length > 200 ? `${text.slice(0, 200)}…` : text, code: null };
     } catch {
-      return null;
+      return { message: null, code: null };
     }
   }
 }

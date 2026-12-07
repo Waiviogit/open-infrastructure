@@ -98,7 +98,8 @@ All routes are under the global prefix **`/ipfs-gateway`** (see `main.ts`).
 | Method | Path | Description |
 |--------|------|-------------|
 | `POST` | `/upload/image` | **Bearer JWT** (`typ: access`), API key or internal key, counted ([upload rate limit](upload-rate-limit.md)); multipart field `file`; max **50 MiB**; WebP, MFS `/images/` |
-| `POST` | `/upload/file` | Same authentication and counter as `/upload/image`; raw `application/octet-stream`; streamed; optional `?filename=`; max **`UPLOAD_FILE_MAX_BYTES` = 16 MiB** (`upload.constants.ts`); MFS `/files/` — ODL envelopes for `batch_import` |
+| `POST` | `/upload/file` | Same authentication and counter as `/upload/image`; raw `application/octet-stream`; streamed; optional `?filename=`; max **`UPLOAD_FILE_MAX_BYTES` = 16 MiB** (`upload.constants.ts`); MFS `/files/` — ODL batch files `{ author, events }` for `batch_import` ([authorship](../../../spec/ipfs-batch-authorship.md)) |
+| `GET` | `/upload/rate-limit/me` | Same authentication as uploads, not counted: the caller's upload limits, usage and resets ([upload rate limit](upload-rate-limit.md#reading-the-limits-get-ipfs-gatewayuploadrate-limitme)) |
 | `GET` | `/files/{cid}` | Stream object by CID as octet-stream (local first, then peer fallback) |
 | `GET` | `/content/image/{cid}` | Same object as WebP with inline disposition (CDN-cacheable) |
 | `GET` | `/namespaces/{namespace}/cid` | `namespace` ∈ `images` \| `files`; returns directory CID for bulk pin |

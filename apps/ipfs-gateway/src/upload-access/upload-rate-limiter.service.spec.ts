@@ -13,6 +13,10 @@ function setup() {
       counts.set(key, next);
       return next;
     }),
+    get: jest.fn(async (key: string) => {
+      const count = counts.get(key);
+      return count === undefined ? null : String(count);
+    }),
   };
   const config = {
     getOrThrow: () => ({ perMinute: 5, perDay: 100 }),
@@ -53,6 +57,29 @@ describe('UploadRateLimiterService', () => {
       86_460,
     );
     expect((await limiter.consume('bob', NOW_MS))?.remaining).toBe(4);
+  });
+
+  it('reads usage without counting an upload', async () => {
+    const { limiter, client } = setup();
+    await limiter.consume('alice', NOW_MS);
+    await limiter.consume('alice', NOW_MS);
+
+    await expect(limiter.usage('alice', NOW_MS)).resolves.toEqual({
+      minute: 2,
+      day: 2,
+    });
+    await expect(limiter.usage('bob', NOW_MS)).resolves.toEqual({
+      minute: 0,
+      day: 0,
+    });
+    expect(client.incrWithTtl).toHaveBeenCalledTimes(4);
+  });
+
+  it('returns null usage when Redis fails', async () => {
+    const { limiter, client } = setup();
+    client.get.mockRejectedValue(new Error('redis down'));
+
+    await expect(limiter.usage('alice', NOW_MS)).resolves.toBeNull();
   });
 
   it('returns null when Redis fails', async () => {

@@ -26,7 +26,8 @@ Path: `AGENT_WALLET_ACCOUNTS_FILE` or `<AGENT_WALLET_DATA_DIR>/accounts.json`.
       "active": "5K...",
       "memo": "5H...",
       "owner": "5H..."
-    }
+    },
+    "apiKey": "opin_sk_..."
   },
   {
     "account": "flowmaster",
@@ -37,6 +38,7 @@ Path: `AGENT_WALLET_ACCOUNTS_FILE` or `<AGENT_WALLET_DATA_DIR>/accounts.json`.
 
 - `posting` is required.
 - `active`, `memo`, `owner` are optional.
+- `apiKey` is optional: the account's API key (`opin_sk_…`, created at `/api-keys` on the site). When set, IPFS uploads send it as `X-API-Key` and need no Waivio session; otherwise they use the account's Waivio JWT. Env fallback entry: `ODL_API_KEY`. `wallet_accounts` shows `ipfsAuth: api_key | jwt | none`, never the key.
 - Account names are normalized (`@` stripped, lowercased).
 
 ## Source priority

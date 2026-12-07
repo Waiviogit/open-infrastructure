@@ -37,11 +37,6 @@ export type BuildObjectCreateEnvelopeResult = {
   requiresIpfsBatch: boolean;
 };
 
-/** Full ODL envelope JSON for IPFS batch import. */
-export function buildOdlEnvelopeJson(events: readonly OdlCreateEvent[]): string {
-  return serializeEnvelope(events);
-}
-
 export const DEFAULT_ACTIVE_STATUS_SKIP_WARNING =
   'Skipped default active status; objects_core.status defaults to active';
 

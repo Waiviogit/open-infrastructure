@@ -7,6 +7,7 @@ import {
   FilesController,
   NamespacesController,
   UploadController,
+  UploadLimitsController,
 } from './controllers';
 import { GatewayReadService } from './domain/gateway-read.service';
 import { ImageProcessorService } from './domain/image-processor.service';
@@ -45,6 +46,7 @@ import { UploadAccessModule } from './upload-access';
   ],
   controllers: [
     UploadController,
+    UploadLimitsController,
     FilesController,
     ContentController,
     NamespacesController,

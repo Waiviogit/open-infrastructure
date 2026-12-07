@@ -4,10 +4,16 @@ import { JwtAuthModule } from '@opden-data-layer/clients';
 import { ApiKeyVerifierService } from './api-key-verifier.service';
 import { AuthApiKeysClient } from './auth-api-keys.client';
 import { UploadAccessGuard } from './upload-access.guard';
+import { UploadCallerGuard } from './upload-caller.guard';
 import { UploadCallerService } from './upload-caller.service';
+import { UploadLimitsService } from './upload-limits.service';
 import { UploadRateLimiterService } from './upload-rate-limiter.service';
 
-/** Provides {@link UploadAccessGuard} for the upload routes; see docs/apps/ipfs-gateway/spec/upload-rate-limit.md. */
+/**
+ * Upload authentication and limits: {@link UploadAccessGuard} for upload routes,
+ * {@link UploadCallerGuard} + {@link UploadLimitsService} for the limits route.
+ * @see docs/apps/ipfs-gateway/spec/upload-rate-limit.md
+ */
 @Module({
   imports: [JwtAuthModule],
   providers: [
@@ -15,8 +21,16 @@ import { UploadRateLimiterService } from './upload-rate-limiter.service';
     ApiKeyVerifierService,
     UploadCallerService,
     UploadRateLimiterService,
+    UploadCallerGuard,
     UploadAccessGuard,
+    UploadLimitsService,
   ],
-  exports: [UploadAccessGuard, UploadCallerService, UploadRateLimiterService],
+  exports: [
+    UploadAccessGuard,
+    UploadCallerGuard,
+    UploadCallerService,
+    UploadRateLimiterService,
+    UploadLimitsService,
+  ],
 })
 export class UploadAccessModule {}

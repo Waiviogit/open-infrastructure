@@ -62,6 +62,23 @@ Counted uploads carry `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Re
 
 `apps/web` maps them to `rate_limited` / `upload_quota_exceeded` (`ipfsUploadLimitError` in `apps/web/src/shared/domain/ipfs-upload-limit.ts`) and shows `ipfs_upload_rate_limited` / `ipfs_upload_quota_exceeded`.
 
+## Reading the limits (`GET /ipfs-gateway/upload/rate-limit/me`)
+
+Clients, agents and playbooks read the current numbers here instead of copying them. The route authenticates like an upload (`UploadCallerGuard`: access JWT, `opin_sk_` key, or the internal key) and is never counted.
+
+```json
+{
+  "mode": "enforce",
+  "limits": { "per_minute": 5, "per_day": 100 },
+  "usage": { "minute": 2, "day": 17 },
+  "reset": { "minute_sec": 34, "day_sec": 51020 }
+}
+```
+
+- `limits` is `null` for the internal key (not limited); `usage` is `null` for it and when Redis is unavailable.
+- `usage` counts uploads in the current minute and UTC day (all keys of the account and its access token together); in mode `off` nothing is counted.
+- agent-wallet exposes it as the MCP tool `ipfs_upload_limits`; its upload tools also return `rateLimit` from the `RateLimit-*` headers.
+
 ## Modes (`UPLOAD_RATE_LIMIT_MODE`)
 
 Separate from query-api's `RATE_LIMIT_MODE`: both apps read the same compose `.env`, and the two roll out independently.
@@ -79,6 +96,7 @@ Rollout: set `INTERNAL_API_KEY` in auth-api and ipfs-gateway (the shared `.env` 
 | Piece | Path |
 |-------|------|
 | Guard, caller identification, counters | `apps/ipfs-gateway/src/upload-access/` |
+| Limits route | `controllers/upload-limits.controller.ts`, `upload-access/upload-limits.service.ts` |
 | auth-api client and key cache | `upload-access/auth-api-keys.client.ts`, `upload-access/api-key-verifier.service.ts` |
 | Shared decision, modes, error codes, headers | `@opden-data-layer/clients` (`libs/clients/src/rate-limit/`) |
 | Tests | `upload-access/*.spec.ts`, `config/env.validation.spec.ts` |

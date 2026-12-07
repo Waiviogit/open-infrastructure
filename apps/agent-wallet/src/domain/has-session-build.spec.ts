@@ -59,7 +59,11 @@ describe('HasSessionService ODL build helpers', () => {
 
     expect(result.requiresIpfsBatch).toBe(true);
     expect(result.ops).toEqual([]);
-    expect(result.envelopeJson).toBe(envelopeJson);
+    expect(JSON.parse(result.envelopeJson ?? '')).toEqual({
+      author: 'alice',
+      events: JSON.parse(envelopeJson).events,
+    });
+    expect(result.envelopeJson?.startsWith('{"author":"alice","events":')).toBe(true);
   });
 
   it('buildUpdateCreate returns a single validated op', () => {
@@ -103,7 +107,7 @@ describe('HasSessionService ODL build helpers', () => {
 
     expect(result.requiresIpfsBatch).toBe(true);
     expect(result.ops).toEqual([]);
-    expect(result.envelopeJson).toBeDefined();
+    expect(result.envelopeJson?.startsWith('{"author":"alice","events":')).toBe(true);
     expect(result.bytes).toBeGreaterThan(8192);
   });
 

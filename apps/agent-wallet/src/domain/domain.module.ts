@@ -13,6 +13,7 @@ import { HiveAccountGenerateService } from './hive-account-generate.service';
 import { HivePostingAuthorityGrantBuildService } from './hive-posting-authority-grant-build.service';
 import { HiveProfileUpdateBuildService } from './hive-profile-update-build.service';
 import { HivePostBuildService } from './hive-post-build.service';
+import { IpfsGatewayAuthService } from './ipfs-gateway-auth.service';
 import { IpfsUploadService } from './ipfs-upload.service';
 import { LocalKeysService } from './local-keys.service';
 import { NotificationsSocketService } from './notifications-socket.service';
@@ -47,6 +48,7 @@ import { WalletSignerResolverService } from './wallet-signer-resolver.service';
     HivePostingAuthorityGrantBuildService,
     HiveProfileUpdateBuildService,
     HiveAccountGenerateService,
+    IpfsGatewayAuthService,
     IpfsUploadService,
     ActivityNotesClientService,
   ],

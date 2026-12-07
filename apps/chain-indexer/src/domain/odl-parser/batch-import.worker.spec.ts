@@ -14,6 +14,7 @@ import {
 jest.mock('../../constants/batch-import.constants', () => ({
   BATCH_IMPORT_MAX_EVENTS: 5,
   BATCH_IMPORT_MAX_BYTES: 4096,
+  BATCH_IMPORT_AUTHOR_REQUIRED_FROM_BLOCK: 50,
 }));
 
 function noopHandler(action: string, handle = jest.fn().mockResolvedValue(undefined)): OdlActionHandler {
@@ -103,8 +104,9 @@ function updateCreateEvent(
   };
 }
 
-function batchJson(events: unknown[]): string {
-  return JSON.stringify({ events });
+/** Batch file as the builders write it; the default author is the test signer `bob`. */
+function batchJson(events: unknown[], author: string | null = 'bob'): string {
+  return author === null ? JSON.stringify({ events }) : JSON.stringify({ author, events });
 }
 
 describe('BatchImportWorker', () => {
@@ -249,6 +251,65 @@ describe('BatchImportWorker', () => {
       expect.any(Object),
       expect.objectContaining({ creator: 'bob' }),
     );
+  });
+
+  describe('file author', () => {
+    async function runBatch(content: string, ctx: OdlEventContext = parentCtx) {
+      const handle = jest.fn().mockResolvedValue(undefined);
+      const notificationEmitter = notificationEmitterMock();
+      const worker = buildWorker({
+        ipfsClient: {
+          cat: jest.fn().mockResolvedValue(Readable.from([content])),
+        } as unknown as IpfsClient,
+        notificationEmitter,
+        updateCreateHandler: noopHandler('update_create', handle),
+      });
+      await worker.handleBatchImport({ payload: { type: 'ipfs', ref: 'bafyAuthor' }, ctx });
+      return { handle, notificationEmitter };
+    }
+
+    it('applies nothing when another account imports the file', async () => {
+      const { handle, notificationEmitter } = await runBatch(
+        batchJson([updateCreateEvent(0), updateCreateEvent(1)], 'alice'),
+      );
+
+      expect(handle).not.toHaveBeenCalled();
+      expect(notificationEmitter.emitWithContext).not.toHaveBeenCalled();
+    });
+
+    it('rejects a file without author from the activation block on', async () => {
+      const { handle, notificationEmitter } = await runBatch(
+        batchJson([updateCreateEvent(0)], null),
+      );
+
+      expect(handle).not.toHaveBeenCalled();
+      expect(notificationEmitter.emitWithContext).not.toHaveBeenCalled();
+    });
+
+    it('replays a file without author from before the activation block as the signer', async () => {
+      const { handle } = await runBatch(batchJson([updateCreateEvent(0)], null), {
+        ...parentCtx,
+        blockNum: 10,
+      });
+
+      expect(handle).toHaveBeenCalledWith(
+        expect.any(Object),
+        expect.objectContaining({ creator: 'bob' }),
+      );
+    });
+
+    it('rejects a file whose author follows the events', async () => {
+      const content = `{"events":${JSON.stringify([updateCreateEvent(0)])},"author":"bob"}`;
+      const { handle } = await runBatch(content);
+
+      expect(handle).not.toHaveBeenCalled();
+    });
+
+    it('rejects an author that is not an account name', async () => {
+      const { handle } = await runBatch(batchJson([updateCreateEvent(0)], 'Bob Smith'));
+
+      expect(handle).not.toHaveBeenCalled();
+    });
   });
 
   it('TC-102: replays every event when count equals the cap', async () => {

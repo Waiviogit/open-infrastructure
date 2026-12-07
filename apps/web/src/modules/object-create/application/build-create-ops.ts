@@ -2,6 +2,7 @@ import { OBJECT_TYPE_REGISTRY } from '@opden-data-layer/core/object-type-registr
 import { UPDATE_REGISTRY } from '@opden-data-layer/core/update-registry';
 import { UPDATE_TYPES } from '@opden-data-layer/core/update-types';
 import {
+  buildOdlBatchFileJson,
   chunkOdlEventsIntoOps,
   HIVE_CUSTOM_OP_DATA_MAX_LENGTH,
   isDefaultActiveStatusUpdate,
@@ -108,10 +109,6 @@ export type BuildCreateOpsInput = {
   language: string;
 };
 
-function serializeEnvelope(events: readonly OdlCreateEvent[]): string {
-  return JSON.stringify({ events });
-}
-
 /**
  * Builds all ODL create events (`object_create` + `update_create`) for publish.
  */
@@ -206,10 +203,14 @@ export function buildAllCreateEvents(input: BuildCreateOpsInput): OdlCreateEvent
 }
 
 /**
- * Full ODL envelope JSON (all events in one string). Used for IPFS upload.
+ * ODL batch file for IPFS upload: all events in one string, authored by `creator`
+ * (the account that signs the `batch_import`; see docs/spec/ipfs-batch-authorship.md).
  */
 export function buildCreateOdlJson(input: BuildCreateOpsInput): string {
-  return serializeEnvelope(buildAllCreateEvents(input));
+  return buildOdlBatchFileJson({
+    author: input.creator,
+    events: buildAllCreateEvents(input),
+  });
 }
 
 /**

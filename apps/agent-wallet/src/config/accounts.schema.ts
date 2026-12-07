@@ -15,6 +15,14 @@ export const walletAccountSchema = z.object({
     .min(1)
     .transform((value) => normalizeHiveAccount(value)),
   keys: walletAccountKeysSchema,
+  /**
+   * Account API key (`opin_sk_…`, created at `/api-keys` on the site) for IPFS uploads;
+   * without it uploads use the Waivio JWT session. Blank means unset.
+   */
+  apiKey: z
+    .string()
+    .transform((value) => value.trim() || undefined)
+    .optional(),
 });
 
 export const walletAccountsSchema = z.array(walletAccountSchema).min(1);

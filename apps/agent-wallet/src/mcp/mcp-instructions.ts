@@ -5,12 +5,13 @@ Local agent wallet daemon for ODL: multi-account local Hive keys (primary), opti
 Default Waivio API origin: https://waiviodev.com (override with WAIVIO_API_ORIGIN; QUERY_API_ORIGIN and WAIVIO_WEB_ORIGIN default to it).
 
 Workflow (local keys — primary):
-1. Configure accounts in ~/.odl/accounts.json (or env fallback: HIVE_ACCOUNT + HIVE_POSTING_KEY). Optional HIVE_ACTIVE_KEY / HIVE_MEMO_KEY per env fallback entry.
+1. Configure accounts in ~/.odl/accounts.json (or env fallback: HIVE_ACCOUNT + HIVE_POSTING_KEY). Optional HIVE_ACTIVE_KEY / HIVE_MEMO_KEY per env fallback entry. Optional per-account "apiKey" (opin_sk_…, created at /api-keys on the site; env fallback ODL_API_KEY) lets IPFS uploads work without waivio_auth_start.
 2. wallet_accounts lists configured accounts and readiness. wallet_status shows default-account summary plus localAccounts[].
-3. waivio_auth_start({ account }) signs the auth challenge locally for that account (no HAS login required when the account is in the local registry).
-4. ipfs_upload_image({ filePath, account }) for avatars — prepare 1:1 up to 1024px before upload. Returns { cid, contentUrl, url? }.
+3. waivio_auth_start({ account }) signs the auth challenge locally for that account (no HAS login required when the account is in the local registry). Not needed for IPFS uploads when the account has an apiKey (wallet_accounts → ipfsAuth).
+4. ipfs_upload_image({ filePath, account }) for avatars — prepare 1:1 up to 1024px before upload. Returns { cid, contentUrl, url?, rateLimit? }.
 5. ipfs_upload_file({ content | filePath, filename?, account }) for ODL envelope JSON when requiresIpfsBatch (max 10 MiB).
-6. Build ops (see decision table below). When requiresIpfsBatch: ipfs_upload_file({ content: envelopeJson }) → odl_build_batch_import({ account, cid }) → wallet_broadcast.
+   Uploads are limited per account (images and files together). Read the numbers with ipfs_upload_limits({ account }) before bulk work and pace by rateLimit.remaining; on a limit error wait the seconds it names. Never assume fixed numbers.
+6. Build ops (see decision table below). When requiresIpfsBatch: ipfs_upload_file({ content: envelopeJson, account }) → odl_build_batch_import({ account, cid }) → wallet_broadcast with that same account. envelopeJson is { "author": <creator>, "events": [...] }; the indexer drops the file when author is not the account that signs batch_import. Upload it unchanged.
 7. Otherwise wallet_broadcast({ ops, keyType, account? }) → poll wallet_broadcast_status immediately.
 8. After broadcast, verify fields on the object via query-api (resolve_object).
 
@@ -52,7 +53,7 @@ Workflow (HAS signing — optional):
 Credential separation:
 - ~/.odl/agent-wallet.token — MCP bearer only
 - ~/.odl/agent-wallet-session.json — HAS session only
-- ~/.odl/accounts.json — local Hive WIF keys (preferred over env)
+- ~/.odl/accounts.json — local Hive WIF keys (preferred over env) and optional per-account apiKey for IPFS uploads
 - ~/.odl/waivio-auth/<account>.json — Waivio refresh token per account (access JWT stays in memory)
 - Env fallback HIVE_* keys — used only when accounts.json is missing or unreadable; never persisted
 

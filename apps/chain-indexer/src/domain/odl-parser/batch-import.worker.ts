@@ -41,10 +41,18 @@ import { MessageDeleteHandler } from '../osl-parser/handlers/message-delete.hand
 import { MessageContextExcludeHandler } from '../osl-parser/handlers/message-context-exclude.handler';
 import { ShopDeselectHandler } from './handlers/shop-deselect.handler';
 import {
+  BATCH_IMPORT_AUTHOR_REQUIRED_FROM_BLOCK,
   BATCH_IMPORT_MAX_BYTES,
   BATCH_IMPORT_MAX_EVENTS,
 } from '../../constants/batch-import.constants';
 import { batchImportChildEventSchema } from './odl-envelope.schema';
+import {
+  BatchFileAuthorReader,
+  BatchFileAuthorRejectedError,
+  checkBatchFileAuthor,
+  isBatchFileAccepted,
+  type JsonToken,
+} from './batch-file-author';
 
 @Injectable()
 export class BatchImportWorker {
@@ -173,6 +181,7 @@ export class BatchImportWorker {
       stream,
       byteCounter,
       streamJson(),
+      this.authorGate(parentCtx),
       pickFilter({ filter: 'events' }),
       streamArrayMod.asStream(),
     ]);
@@ -261,10 +270,59 @@ export class BatchImportWorker {
     });
       return true;
     } catch (err: unknown) {
+      if (err instanceof BatchFileAuthorRejectedError) {
+        this.logRejectedAuthor(err, parentCtx, ref);
+        return false;
+      }
       this.logger.error(
         `batch_import: stream parse failed: ${err instanceof Error ? err.message : String(err)}`,
       );
       return false;
     }
+  }
+
+  /**
+   * Passes parser tokens through until the top-level `events` key, then lets the file
+   * in only when its `author` is the `batch_import` signer: no event of a rejected
+   * file is applied.
+   */
+  private authorGate(parentCtx: OdlEventContext): Transform {
+    const reader = new BatchFileAuthorReader();
+    return new Transform({
+      objectMode: true,
+      transform(token: JsonToken, _enc, cb) {
+        const author = reader.observe(token);
+        if (!author) {
+          cb(null, token);
+          return;
+        }
+        const verdict = checkBatchFileAuthor({
+          author,
+          signer: parentCtx.creator,
+          blockNum: parentCtx.blockNum,
+          requiredFromBlock: BATCH_IMPORT_AUTHOR_REQUIRED_FROM_BLOCK,
+        });
+        if (!isBatchFileAccepted(verdict)) {
+          cb(new BatchFileAuthorRejectedError(verdict, author));
+          return;
+        }
+        cb(null, token);
+      },
+    });
+  }
+
+  private logRejectedAuthor(
+    err: BatchFileAuthorRejectedError,
+    parentCtx: OdlEventContext,
+    ref: string,
+  ): void {
+    // Only a mismatch carries a validated account name; other values are untrusted input.
+    const named =
+      err.verdict === 'mismatch' && err.author.kind === 'value'
+        ? ` names @${err.author.value}`
+        : '';
+    this.logger.warn(
+      `batch_import: '${ref}' rejected (${err.verdict}): file${named}, signed by @${parentCtx.creator} in block ${parentCtx.blockNum}`,
+    );
   }
 }

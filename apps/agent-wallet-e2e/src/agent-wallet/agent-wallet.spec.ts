@@ -302,7 +302,7 @@ describe('agent-wallet MCP (e2e)', () => {
     expect(built.isError).toBe(false);
     expect(built.data.requiresIpfsBatch).toBe(true);
     expect(built.data.ops).toEqual([]);
-    expect(built.data.envelopeJson).toBeDefined();
+    expect(built.data.envelopeJson?.startsWith('{"author":"alice","events":')).toBe(true);
   });
 
   it('builds update_create without object_create for existing objects', async () => {

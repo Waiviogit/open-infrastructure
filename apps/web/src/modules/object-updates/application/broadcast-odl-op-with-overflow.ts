@@ -1,4 +1,5 @@
 import {
+  buildOdlBatchFileFromOp,
   buildOdlBatchImportOp,
   exceedsHiveCustomJsonLimit,
   type CustomJsonOp,
@@ -43,7 +44,10 @@ export async function broadcastOdlOpWithOverflow(
   let usedIpfsBatch = false;
 
   if (exceedsHiveCustomJsonLimit(input.op.json)) {
-    const upload = await uploadOdlToIpfs(input.op.json, input.objectId);
+    const upload = await uploadOdlToIpfs(
+      buildOdlBatchFileFromOp(input.op),
+      input.objectId,
+    );
     if ('error' in upload) {
       return {
         success: false,

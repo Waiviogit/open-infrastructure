@@ -57,6 +57,8 @@ export const agentWalletConfigSchema = z.object({
   HIVE_ACTIVE_KEY: z.string().optional(),
   HIVE_MEMO_KEY: z.string().optional(),
   HIVE_OWNER_KEY: z.string().optional(),
+  /** API key of the env fallback account (`HIVE_ACCOUNT`), for IPFS uploads. */
+  ODL_API_KEY: z.string().optional(),
   HIVE_RPC_NODES: z
     .string()
     .optional()

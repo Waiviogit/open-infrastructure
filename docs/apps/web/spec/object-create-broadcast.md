@@ -34,7 +34,7 @@ Hive validates `custom_json.json` UTF-8 byte length: `json.size() <= 8192`.
 | Function | Module | Role |
 |----------|--------|------|
 | `buildAllCreateEvents` | [`build-create-ops.ts`](../../../../apps/web/src/modules/object-create/application/build-create-ops.ts) | Builds ordered `object_create` + `update_create` events |
-| `buildCreateOdlJson` | same | Full envelope `JSON.stringify({ events })` — **IPFS upload** (no per-op limit) |
+| `buildCreateOdlJson` | same | Batch file `{ author: creator, events }` via `buildOdlBatchFileJson` — **IPFS upload** (no per-op limit); the indexer imports it only when `creator` signs the `batch_import` ([authorship](../../../spec/ipfs-batch-authorship.md)) |
 | `buildCreateOps` | same | Greedy split into `CustomJsonOp[]` — **direct chain broadcast** |
 | `OBJECT_CREATE_MAX_OPS_PER_TRX` | same | `5` — max `custom_json` ops per Hive transaction |
 

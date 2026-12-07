@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 
 import type { AgentWalletConfig } from '../config/agent-wallet.config';
 import { HasSessionService } from './has-session.service';
+import { IpfsGatewayAuthService, type IpfsAuthMode } from './ipfs-gateway-auth.service';
 import { LocalKeysService } from './local-keys.service';
 import { NotificationsSocketService } from './notifications-socket.service';
 import {
@@ -142,6 +143,7 @@ export class WalletAccountsService {
     private readonly localKeys: LocalKeysService,
     private readonly waivioAuth: WaivioAuthSessionService,
     private readonly notificationsSocket: NotificationsSocketService,
+    private readonly ipfsAuth: IpfsGatewayAuthService,
   ) {}
 
   getAccounts(): {
@@ -160,6 +162,8 @@ export class WalletAccountsService {
       notifications: {
         connected: boolean;
       };
+      /** How IPFS uploads authenticate: `api_key` (accounts.json), `jwt` (Waivio session) or `none`. */
+      ipfsAuth: IpfsAuthMode;
     }>;
   } {
     const readinessByAccount = new Map(
@@ -202,6 +206,7 @@ export class WalletAccountsService {
           notifications: {
             connected: this.notificationsSocket.isConnected(account),
           },
+          ipfsAuth: this.ipfsAuth.mode(account),
         };
       }),
     };

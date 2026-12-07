@@ -421,6 +421,11 @@ describe('parseObjectIdFromCreateOdlJson', () => {
 });
 
 describe('buildCreateOdlJson', () => {
+  it('names the creator as the batch file author, before the events', () => {
+    const json = buildCreateOdlJson({ ...BASE, fields: recipeRequiredFields() });
+    expect(json.startsWith('{"author":"alice","events":')).toBe(true);
+  });
+
   it('returns all events in one string regardless of size', () => {
     const fields = [
       ...legalOverflowBaseFields(),

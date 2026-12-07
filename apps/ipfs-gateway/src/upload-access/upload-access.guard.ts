@@ -3,8 +3,6 @@ import {
   HttpStatus,
   Injectable,
   Logger,
-  ServiceUnavailableException,
-  UnauthorizedException,
   type CanActivate,
   type ExecutionContext,
 } from '@nestjs/common';
@@ -16,18 +14,12 @@ import {
 } from '@opden-data-layer/clients';
 import type { Request, Response } from 'express';
 
-import { API_KEY_CHECK_UNAVAILABLE_CODE } from '../constants/upload-rate-limit.constants';
-import {
-  ApiKeyCheckUnavailableError,
-  ApiKeyInvalidError,
-  type UploadCaller,
-} from './upload-caller';
-import { UploadCallerService } from './upload-caller.service';
+import { UploadCallerGuard } from './upload-caller.guard';
 import { UploadRateLimiterService } from './upload-rate-limiter.service';
 
 /**
- * Authenticates an upload (internal key, API key or access JWT; always on) and counts
- * it against the account's upload limit. `UPLOAD_RATE_LIMIT_MODE`: `off` does not count,
+ * Authenticates an upload (`UploadCallerGuard`: internal key, API key or access JWT;
+ * always on) and counts it against the account's upload limit. `UPLOAD_RATE_LIMIT_MODE`: `off` does not count,
  * `observe` counts and logs, `enforce` answers 429.
  * @see docs/apps/ipfs-gateway/spec/upload-rate-limit.md
  */
@@ -38,7 +30,7 @@ export class UploadAccessGuard implements CanActivate {
 
   constructor(
     config: ConfigService,
-    private readonly callers: UploadCallerService,
+    private readonly callers: UploadCallerGuard,
     private readonly limiter: UploadRateLimiterService,
   ) {
     this.mode = config.get<RateLimitMode>('rateLimit.mode', 'off');
@@ -46,7 +38,7 @@ export class UploadAccessGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const http = context.switchToHttp();
-    const caller = await this.identify(http.getRequest<Request>());
+    const caller = await this.callers.authenticate(http.getRequest<Request>());
     if (caller.kind === 'internal' || this.mode === 'off') {
       return true;
     }
@@ -82,30 +74,5 @@ export class UploadAccessGuard implements CanActivate {
       },
       HttpStatus.TOO_MANY_REQUESTS,
     );
-  }
-
-  private async identify(req: Request): Promise<UploadCaller> {
-    let caller: UploadCaller | null;
-    try {
-      caller = await this.callers.identify(req);
-    } catch (e) {
-      if (e instanceof ApiKeyInvalidError) {
-        throw new UnauthorizedException({
-          message: 'Invalid API key',
-          code: RATE_LIMIT_ERROR_CODES.invalidKey,
-        });
-      }
-      if (e instanceof ApiKeyCheckUnavailableError) {
-        throw new ServiceUnavailableException({
-          message: 'API key cannot be checked right now',
-          code: API_KEY_CHECK_UNAVAILABLE_CODE,
-        });
-      }
-      throw e;
-    }
-    if (!caller) {
-      throw new UnauthorizedException();
-    }
-    return caller;
   }
 }

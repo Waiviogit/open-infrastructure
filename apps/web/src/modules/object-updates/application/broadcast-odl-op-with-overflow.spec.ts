@@ -88,7 +88,10 @@ describe('broadcastOdlOpWithOverflow', () => {
       objectId: 'obj-1',
     });
 
-    expect(uploadOdlToIpfs).toHaveBeenCalledWith(op.json, 'obj-1');
+    const [uploadedJson, uploadedObjectId] = uploadOdlToIpfs.mock.calls[0] as [string, string];
+    expect(uploadedObjectId).toBe('obj-1');
+    expect(uploadedJson.startsWith('{"author":"alice","events":')).toBe(true);
+    expect(JSON.parse(uploadedJson).events).toEqual(JSON.parse(op.json).events);
     expect(result).toEqual({
       success: true,
       transactionId: 'trx-1',

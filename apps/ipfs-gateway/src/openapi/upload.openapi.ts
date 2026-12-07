@@ -100,3 +100,45 @@ registry.registerPath({
     ...uploadAccessResponses,
   },
 });
+
+const uploadLimitsSchema = registry.register(
+  'UploadLimits',
+  z.object({
+    mode: z.enum(['off', 'observe', 'enforce']).openapi({
+      description: '`off`: not counted; `observe`: counted, never blocked; `enforce`: 429 over the limit',
+    }),
+    limits: z
+      .object({ per_minute: z.number().int(), per_day: z.number().int() })
+      .nullable()
+      .openapi({ description: 'Per-account limits; `null` for the internal service key (unlimited)' }),
+    usage: z
+      .object({ minute: z.number().int(), day: z.number().int() })
+      .nullable()
+      .openapi({
+        description:
+          'Uploads counted in the current minute and UTC day; `null` for the internal key or when counters are unavailable',
+      }),
+    reset: z.object({
+      minute_sec: z.number().int().openapi({ description: 'Seconds until the minute window resets' }),
+      day_sec: z.number().int().openapi({ description: 'Seconds until the UTC day window resets' }),
+    }),
+  }),
+);
+
+registry.registerPath({
+  method: 'get',
+  path: '/upload/rate-limit/me',
+  security: UPLOAD_SECURITY,
+  summary: "The caller's upload limits and current usage",
+  description:
+    'Authenticated like an upload (access token, `opin_sk_` API key, or the internal key) and never counted. ' +
+    'Read the limits here instead of hard-coding them; every counted upload also returns `RateLimit-*` headers.',
+  responses: {
+    200: {
+      description: 'Limits, usage and window resets',
+      content: { 'application/json': { schema: uploadLimitsSchema } },
+    },
+    401: uploadAccessResponses[401],
+    503: uploadAccessResponses[503],
+  },
+});

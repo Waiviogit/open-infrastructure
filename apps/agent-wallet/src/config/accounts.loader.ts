@@ -38,8 +38,15 @@ function buildEnvFallback(env: AgentWalletEnv): LoadedWalletAccounts {
     keys.owner = owner;
   }
 
+  const apiKey = env.ODL_API_KEY?.trim();
   return {
-    accounts: [{ account: normalizeHiveAccount(account), keys }],
+    accounts: [
+      {
+        account: normalizeHiveAccount(account),
+        keys,
+        ...(apiKey ? { apiKey } : {}),
+      },
+    ],
     source: 'env',
   };
 }
@@ -48,6 +55,7 @@ function normalizeLoadedAccounts(accounts: WalletAccount[]): WalletAccount[] {
   return accounts.map((entry) => ({
     account: normalizeHiveAccount(entry.account),
     keys: entry.keys,
+    ...(entry.apiKey ? { apiKey: entry.apiKey } : {}),
   }));
 }
 

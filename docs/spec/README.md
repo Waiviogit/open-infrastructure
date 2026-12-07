@@ -121,6 +121,7 @@ Details: [architecture overview](../architecture/overview.md).
 | [hive-account-authority.md](hive-account-authority.md) | Hive `account_auths` delegation, nested recursion (depth 2), owner→active |
 | [monetization.md](monetization.md) | Plan tiers, entitlement mapping, gateway enforcement |
 | [rate-limiting.md](rate-limiting.md) | query-api request limits per account (API key / access token) or IP; tiers, headers, codes, modes |
+| [ipfs-batch-authorship.md](ipfs-batch-authorship.md) | IPFS batch files name their `author`; the indexer imports a file only for the account that signed its `batch_import`; manual check |
 | [acceptance-tests.md](acceptance-tests.md) | Acceptance criteria and non-functional targets |
 | [resolved-view-waivio-legacy.md](resolved-view-waivio-legacy.md) | Informative: legacy Waivio pipeline vs ODL resolution |
 | [system-alerts.md](system-alerts.md) | Operator alert contract, Redis stream, ops Telegram delivery (shared with open-data-layer-specialists) |

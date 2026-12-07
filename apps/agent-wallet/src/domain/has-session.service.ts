@@ -12,7 +12,8 @@ import {
   buildGalleryItemBroadcastOp,
   buildObjectCreateEnvelope,
   buildOdlBatchImportOp,
-  buildOdlEnvelopeJson,
+  buildOdlBatchFileFromOp,
+  buildOdlBatchFileJson,
   buildOdlUpdateVoteOp,
   buildValidatedUpdateCreateOp,
   exceedsHiveCustomJsonLimit,
@@ -265,7 +266,10 @@ export class HasSessionService implements OnModuleInit, OnModuleDestroy {
     });
 
     if (result.requiresIpfsBatch) {
-      const envelopeJson = buildOdlEnvelopeJson(result.events);
+      const envelopeJson = buildOdlBatchFileJson({
+        author: creator,
+        events: result.events,
+      });
       return {
         ops: [],
         opsCount: 0,
@@ -322,7 +326,7 @@ export class HasSessionService implements OnModuleInit, OnModuleDestroy {
         opsCount: 0,
         bytes,
         requiresIpfsBatch: true,
-        envelopeJson: op.json,
+        envelopeJson: buildOdlBatchFileFromOp(op),
       };
     }
 

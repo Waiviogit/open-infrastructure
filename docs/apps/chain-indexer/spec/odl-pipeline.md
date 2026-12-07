@@ -90,6 +90,7 @@ ODL handlers emit `objectName: null` on `object_update`, `object_status_change`,
 3. Supported payload type: **`ipfs`** with a **`ref`** (CID). Other types log and skip.
 4. **Retries:** `BATCH_IMPORT_MAX_RETRIES` (default 3), exponential backoff base `BATCH_IMPORT_RETRY_DELAY_MS` (default 1000 ms): delay = `base * 2^attempt`.
 5. On success, **`IpfsClient.cat(ref)`** streams JSON; the worker parses a top-level **`events`** array (streaming JSON) and dispatches each event through the same action handlers as inline ODL (reusing `OdlEventContext` from the parent operation).
+6. **Author check:** the file is `{ "author", "events" }` and is applied only when `author` (written before `events`) is the `batch_import` signer; otherwise nothing is applied. Files without `author` are accepted only below `BATCH_IMPORT_AUTHOR_REQUIRED_FROM_BLOCK`. See [authorship of IPFS batch files](../../../spec/ipfs-batch-authorship.md).
 
 IPFS must be reachable at `IPFS_API_URL` when exercising this path. **The gateway that accepted the upload and chain-indexer must share the same Kubo** — gateway pins via `POST /upload/file`, indexer reads via `cat(ref)`. Different nodes (or split `IPFS_API_URL` values) cause silent batch loss after retries. See skill `ipfs-file-upload` (shared Kubo node).
 

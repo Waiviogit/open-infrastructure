@@ -31,3 +31,16 @@ export class ApiKeyCheckUnavailableError extends Error {
     this.name = 'ApiKeyCheckUnavailableError';
   }
 }
+
+/** Request slot where `UploadCallerGuard` leaves the authenticated caller. */
+const UPLOAD_CALLER_KEY = Symbol('uploadCaller');
+
+type WithUploadCaller = { [UPLOAD_CALLER_KEY]?: UploadCaller };
+
+export function attachUploadCaller(req: object, caller: UploadCaller): void {
+  (req as WithUploadCaller)[UPLOAD_CALLER_KEY] = caller;
+}
+
+export function uploadCallerOf(req: object): UploadCaller | undefined {
+  return (req as WithUploadCaller)[UPLOAD_CALLER_KEY];
+}

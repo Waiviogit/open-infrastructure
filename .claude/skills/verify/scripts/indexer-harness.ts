@@ -54,7 +54,8 @@ const NOTIFICATION_STREAM_KEY = 'chain-indexer:notifications:stream';
     ScheduleModule.forRoot(),
     IpfsClientModule.forRootAsync({
       imports: [ConfigModule],
-      useFactory: () => ({ apiUrl: 'http://127.0.0.1:1' }),
+      // Unreachable unless a scenario needs IPFS: point IPFS_API_URL at a throwaway Kubo.
+      useFactory: () => ({ apiUrl: process.env.IPFS_API_URL ?? 'http://127.0.0.1:1' }),
       inject: [ConfigService],
     }),
     RedisClientModule.forRootAsync({
@@ -112,8 +113,11 @@ export type Harness = {
   db: Kysely<OdlDatabase>;
   /** Any provider from the harness Nest context (e.g. a worker class, to call `runBatch()` synchronously). */
   get<T>(token: unknown): T;
-  /** Wraps custom_json ops into one synthetic Hive block (one tx per op) and parses it. */
-  hiveBlock(ops: CustomJsonOpLike[]): Promise<number>;
+  /**
+   * Wraps custom_json ops into one synthetic Hive block (one tx per op) and parses it.
+   * `blockNum` pins the block number (rules that depend on it, e.g. activation blocks).
+   */
+  hiveBlock(ops: CustomJsonOpLike[], opts?: { blockNum?: number }): Promise<number>;
   /** Any Hive wire ops (e.g. `['account_update2', {...}]` captured from the web), one tx per op. */
   hiveWireBlock(ops: Array<[string, Record<string, unknown>]>): Promise<number>;
   /** Parses one synthetic Hive Engine block referencing the given Hive block number. */
@@ -154,20 +158,21 @@ async function main(): Promise<void> {
   const harness: Harness = {
     db: app.get(KYSELY),
     get: <T>(token: unknown): T => app.get(token as never) as T,
-    async hiveBlock(ops) {
+    async hiveBlock(ops, opts) {
       blockNum += 1;
+      const num = opts?.blockNum ?? blockNum;
       await hive.parseBlock({
         timestamp: new Date().toISOString().slice(0, 19),
         transactions: ops.map((op, i) => ({
-          block_num: blockNum,
-          transaction_id: `verify-trx-${blockNum}-${i}`,
+          block_num: num,
+          transaction_id: `verify-trx-${num}-${i}`,
           operations: [[
             'custom_json',
             { ...op, required_auths: [...op.required_auths], required_posting_auths: [...op.required_posting_auths] },
           ]],
         })),
       });
-      return blockNum;
+      return num;
     },
     async hiveWireBlock(ops) {
       blockNum += 1;

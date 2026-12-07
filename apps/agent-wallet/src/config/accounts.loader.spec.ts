@@ -47,6 +47,31 @@ describe('loadWalletAccounts', () => {
     ]);
   });
 
+  it('keeps a per-account API key and drops a blank one', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'agent-wallet-accounts-'));
+    const filePath = join(dir, 'accounts.json');
+    writeFileSync(
+      filePath,
+      JSON.stringify([
+        { account: 'alice', keys: { posting: '5Ja' }, apiKey: ' opin_sk_abc ' },
+        { account: 'bob', keys: { posting: '5Jb' }, apiKey: '  ' },
+      ]),
+    );
+
+    const result = loadWalletAccounts(filePath, envFallback);
+    expect(result.source).toBe('file');
+    expect(result.accounts[0]?.apiKey).toBe('opin_sk_abc');
+    expect(result.accounts[1]).not.toHaveProperty('apiKey');
+  });
+
+  it('takes the env fallback API key from ODL_API_KEY', () => {
+    const result = loadWalletAccounts(join(tmpdir(), 'missing-accounts.json'), {
+      ...envFallback,
+      ODL_API_KEY: 'opin_sk_env',
+    });
+    expect(result.accounts[0]?.apiKey).toBe('opin_sk_env');
+  });
+
   it('falls back to env when file is missing', () => {
     const result = loadWalletAccounts(
       join(tmpdir(), 'missing-accounts.json'),

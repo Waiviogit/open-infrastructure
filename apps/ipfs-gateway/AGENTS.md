@@ -52,7 +52,8 @@ Upload routes use `UploadAccessGuard` (`src/upload-access/`), not `JwtAccessGuar
 
 - Tune limits in `constants/upload-rate-limit.constants.ts` / env (`UPLOAD_RATE_LIMIT_*`); the mode is `UPLOAD_RATE_LIMIT_MODE`, not query-api's `RATE_LIMIT_MODE`.
 - API keys are verified through auth-api (`AuthApiKeysClient`), never by reading `api_keys`: this app stays without Postgres. Parse keys only with the `@opden-data-layer/clients` api-key helpers.
-- A new upload route gets `@UseGuards(UploadAccessGuard)`.
+- A new upload route gets `@UseGuards(UploadAccessGuard)`. A route that needs the caller without counting it (e.g. `GET /upload/rate-limit/me`) uses `UploadCallerGuard` + `@CurrentUploadCaller()`.
+- Limits are read through `GET /upload/rate-limit/me`; docs and skills outside this app point there instead of copying numbers.
 
 ## OpenAPI
 

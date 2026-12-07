@@ -117,13 +117,13 @@ export function registerAgentWalletTools(
     'ipfs_upload_image',
     {
       description:
-        'Upload a local image to IPFS via Waivio gateway. Requires active Waivio auth. For avatars prepare 1:1 up to 1024px before upload. Returns { cid, contentUrl, url? }.',
+        'Upload a local image to IPFS via Waivio gateway. Authenticates with the account apiKey from accounts.json, else its Waivio auth session. Counts against the account upload limit (see ipfs_upload_limits). For avatars prepare 1:1 up to 1024px before upload. Returns { cid, contentUrl, url?, rateLimit? }.',
       inputSchema: z.object({
         filePath: z.string().min(1).describe('Absolute or relative path to a local image file (max 50 MiB)'),
         account: z
           .string()
           .optional()
-          .describe('Hive account whose Waivio auth token is used for upload'),
+          .describe('Hive account whose API key or Waivio auth token is used for upload'),
       }),
     },
     async (args) => {
@@ -140,7 +140,7 @@ export function registerAgentWalletTools(
     'ipfs_upload_file',
     {
       description:
-        'Upload a generic file or inline JSON to IPFS via Waivio gateway POST /upload/file (max 10 MiB). Requires active Waivio auth. Provide exactly one of filePath or content. Returns { cid, contentUrl, url? }.',
+        'Upload a generic file or inline JSON to IPFS via Waivio gateway POST /upload/file (max 10 MiB). Authenticates with the account apiKey from accounts.json, else its Waivio auth session; counts against the account upload limit (see ipfs_upload_limits). For an ODL batch file pass envelopeJson from odl_build_* unchanged and the same account that signs odl_build_batch_import. Provide exactly one of filePath or content. Returns { cid, contentUrl, url?, rateLimit? }.',
       inputSchema: z.object({
         filePath: z
           .string()
@@ -157,12 +157,34 @@ export function registerAgentWalletTools(
         account: z
           .string()
           .optional()
-          .describe('Hive account whose Waivio auth token is used for upload'),
+          .describe('Hive account whose API key or Waivio auth token is used for upload'),
       }),
     },
     async (args) => {
       try {
         const result = await deps.ipfsUpload.uploadFile(args);
+        return jsonToolResult(result);
+      } catch (error) {
+        return toolError((error as Error).message);
+      }
+    },
+  );
+
+  server.registerTool(
+    'ipfs_upload_limits',
+    {
+      description:
+        "The account's IPFS upload limits and current usage from the gateway: { mode, limits: { per_minute, per_day }, usage: { minute, day }, reset: { minute_sec, day_sec } }. Does not count an upload. Call before bulk uploads instead of assuming numbers.",
+      inputSchema: z.object({
+        account: z
+          .string()
+          .optional()
+          .describe('Hive account whose API key or Waivio auth token is used'),
+      }),
+    },
+    async (args) => {
+      try {
+        const result = await deps.ipfsUpload.uploadLimits(args.account);
         return jsonToolResult(result);
       } catch (error) {
         return toolError((error as Error).message);

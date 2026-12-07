@@ -71,7 +71,7 @@ CI publishes a **portable archive** (`agent-wallet-portable.tar.gz`: `main.js`, 
 | `has_logout` | — |
 | `odl_build_object_create` | `ops`, `opsCount`, `bytes`, `warnings`, `suggestIpfsBatch`, `requiresIpfsBatch`, `envelopeJson?` — **new objects only** |
 | `odl_build_update_create` | `ops`, `opsCount`, `bytes`, `requiresIpfsBatch`, `envelopeJson?` — single `update_create` for existing object |
-| `odl_build_batch_import` | `ops`, `opsCount`, `bytes` — one `batch_import` op for an IPFS CID |
+| `odl_build_batch_import` | `ops`, `opsCount`, `bytes` — one `batch_import` op for an IPFS CID. `envelopeJson` from the builders is a batch file `{ author, events }`; upload and broadcast it with the same `account` ([authorship](../../../spec/ipfs-batch-authorship.md)) |
 | `odl_build_gallery_item` | `ops`, `opsCount`, `bytes` — gallery item (+ album ensure when needed) |
 | `odl_build_update_vote` | `ops`, `opsCount`, `bytes` — one `update_vote` (`for` / `against` / `remove`) on an existing `update_id`; `against` is how a field value is “deleted” |
 | `hive_build_post` | `ops`, `opsCount: 2`, `json_metadata`, `warnings` — root Hive post (`comment` + `comment_options`); `author` may be a grantor |
@@ -83,11 +83,12 @@ Leo object threads (Social > Threads) are **not** built by agent-wallet — see 
 
 | `has_broadcast` | `requestId` |
 | `has_broadcast_status` | `signed` / `rejected` / `error` / `expired`, `transactionId` |
-| `wallet_accounts` | configured accounts with key/Waivio/notifications readiness (no secrets) |
+| `wallet_accounts` | configured accounts with key/Waivio/notifications readiness and `ipfsAuth` (`api_key` \| `jwt` \| `none`; no secrets) |
 | `wallet_status` | signing mode, HAS/Waivio/local readiness, `localAccounts[]` (no secrets) |
 | `waivio_auth_start` / `waivio_auth_status` / `waivio_auth_logout` | Waivio JWT session per account (optional `account`) |
-| `ipfs_upload_image` | `{ cid, url? }` after authenticated upload (optional `account`; max 50 MiB) |
-| `ipfs_upload_file` | `{ cid }` — ODL envelope JSON via `/upload/file` (optional `account`; max 10 MiB) |
+| `ipfs_upload_image` | `{ cid, contentUrl, url?, rateLimit? }` after authenticated upload (optional `account`; max 50 MiB) |
+| `ipfs_upload_file` | `{ cid, contentUrl, url?, rateLimit? }` — ODL batch file via `/upload/file` (optional `account`; max 10 MiB) |
+| `ipfs_upload_limits` | the account's upload limits, usage and window resets from `GET /ipfs-gateway/upload/rate-limit/me` (not counted) |
 | `wallet_broadcast` / `wallet_broadcast_status` | mode-aware broadcast (HAS or local keys; optional `account` signer) |
 | `osl_build_channel_create` | group / object `channel_create` envelope |
 | `osl_activity_fingerprint` | SimHash of original caption (no network; for archival imports) |
@@ -122,6 +123,7 @@ Leo object threads (Social > Threads) are **not** built by agent-wallet — see 
 | `HIVE_ACTIVE_KEY` | — | **Fallback** optional active WIF |
 | `HIVE_MEMO_KEY` | — | **Fallback** optional memo WIF |
 | `HIVE_OWNER_KEY` | — | **Fallback** optional owner WIF (readiness only; never used for broadcast) |
+| `ODL_API_KEY` | — | **Fallback** optional account API key (`opin_sk_…`) for IPFS uploads |
 | `NOTIFICATIONS_WS_URL` | derived from `WAIVIO_API_ORIGIN` | Notifications WS for inbound message push |
 | `HIVE_RPC_NODES` | `https://api.hive.blog` | Comma-separated Hive RPC URLs |
 | `AGENT_WALLET_DATA_DIR` | `~/.odl` | MCP token + HAS + Waivio refresh session files |

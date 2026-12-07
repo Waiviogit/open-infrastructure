@@ -6,6 +6,7 @@ import {
   IPFS_UPLOAD_FILE_MAX_BYTES,
   IPFS_UPLOAD_MAX_BYTES,
 } from '../constants/ipfs-upload';
+import { IpfsGatewayAuthService } from './ipfs-gateway-auth.service';
 import { IpfsUploadService } from './ipfs-upload.service';
 import type { WaivioAuthSessionService } from './waivio-auth-session.service';
 
@@ -15,14 +16,28 @@ jest.mock('node:fs/promises', () => ({
 }));
 
 describe('IpfsUploadService', () => {
+  const settings: Record<string, unknown> = {
+    waivioApiOrigin: 'https://waiviodev.com',
+    webOrigin: 'https://waivio.test',
+    defaultAccount: 'alice',
+    accounts: [
+      { account: 'alice', keys: { posting: '5Ja' } },
+      { account: 'bob', keys: { posting: '5Jb' }, apiKey: 'opin_sk_bob' },
+    ],
+  };
   const config = {
-    get: jest.fn().mockReturnValue('https://waiviodev.com'),
+    get: jest.fn((key: string) => settings[key]),
   } as unknown as ConfigService;
+  const getAccessToken = jest.fn().mockResolvedValue('access-token');
   const waivioAuth = {
-    getAccessToken: jest.fn().mockResolvedValue('access-token'),
+    getAccessToken,
+    getStatus: jest.fn(() => ({ active: true })),
   } as unknown as WaivioAuthSessionService;
 
-  const service = new IpfsUploadService(config, waivioAuth);
+  const service = new IpfsUploadService(
+    config,
+    new IpfsGatewayAuthService(config as never, waivioAuth),
+  );
   const mockedStat = stat as jest.MockedFunction<typeof stat>;
   const mockedReadFile = readFile as jest.MockedFunction<typeof readFile>;
 
@@ -138,6 +153,80 @@ describe('IpfsUploadService', () => {
       );
     });
 
+    it('uploads with the account API key instead of a Waivio session', async () => {
+      (global.fetch as jest.Mock).mockResolvedValue(
+        new Response(JSON.stringify({ cid: 'QmKeyCid' }), {
+          status: 201,
+          headers: {
+            'Content-Type': 'application/json',
+            'RateLimit-Limit': '5',
+            'RateLimit-Remaining': '3',
+            'RateLimit-Reset': '41',
+          },
+        }),
+      );
+
+      const result = await service.uploadFile({ content: '{}', account: 'bob' });
+
+      expect(result).toMatchObject({
+        cid: 'QmKeyCid',
+        rateLimit: { limit: 5, remaining: 3, resetSec: 41 },
+      });
+      const init = (global.fetch as jest.Mock).mock.calls[0][1] as RequestInit;
+      expect(init.headers).toEqual({
+        'X-API-Key': 'opin_sk_bob',
+        'Content-Type': 'application/octet-stream',
+      });
+      expect(getAccessToken).not.toHaveBeenCalled();
+    });
+
+    it('names the wait when the upload limit is reached', async () => {
+      (global.fetch as jest.Mock).mockResolvedValue(
+        new Response(JSON.stringify({ message: 'Too many uploads', code: 'RATE_LIMIT_EXCEEDED' }), {
+          status: 429,
+          headers: { 'Retry-After': '17' },
+        }),
+      );
+
+      await expect(service.uploadFile({ content: '{}', account: 'bob' })).rejects.toThrow(
+        'IPFS upload limit reached for @bob (RATE_LIMIT_EXCEEDED); retry in 17s',
+      );
+    });
+
+    it('does not retry a rejected API key and says how to replace it', async () => {
+      (global.fetch as jest.Mock).mockResolvedValue(
+        new Response(JSON.stringify({ code: 'API_KEY_INVALID' }), { status: 401 }),
+      );
+
+      await expect(service.uploadFile({ content: '{}', account: 'bob' })).rejects.toThrow(
+        'create a new one at https://waivio.test/api-keys',
+      );
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports an API key that cannot be checked right now', async () => {
+      (global.fetch as jest.Mock).mockResolvedValue(
+        new Response(JSON.stringify({ code: 'API_KEY_CHECK_UNAVAILABLE' }), { status: 503 }),
+      );
+
+      await expect(service.uploadFile({ content: '{}', account: 'bob' })).rejects.toThrow(
+        'cannot check the API key for @bob right now',
+      );
+    });
+
+    it('refreshes a rejected JWT once', async () => {
+      (global.fetch as jest.Mock)
+        .mockResolvedValueOnce(new Response('', { status: 401 }))
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ cid: 'QmRetry' }), { status: 201 }),
+        );
+
+      const result = await service.uploadFile({ content: '{}' });
+
+      expect(result.cid).toBe('QmRetry');
+      expect(getAccessToken).toHaveBeenLastCalledWith('alice', true);
+    });
+
     it('surfaces gateway 401 without returning a cid', async () => {
       (global.fetch as jest.Mock).mockResolvedValue(
         new Response('', { status: 401 }),
@@ -147,6 +236,33 @@ describe('IpfsUploadService', () => {
         '401',
       );
     });
+  });
+
+  it('reads upload limits without counting an upload', async () => {
+    const limits = {
+      mode: 'enforce',
+      limits: { per_minute: 5, per_day: 100 },
+      usage: { minute: 1, day: 9 },
+      reset: { minute_sec: 30, day_sec: 4000 },
+    };
+    (global.fetch as jest.Mock).mockResolvedValue(
+      new Response(JSON.stringify(limits), { status: 200 }),
+    );
+
+    await expect(service.uploadLimits('bob')).resolves.toEqual(limits);
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://waiviodev.com/ipfs-gateway/upload/rate-limit/me',
+      { method: 'GET', headers: { 'X-API-Key': 'opin_sk_bob' } },
+    );
+  });
+
+  it('asks for credentials when the account has neither API key nor session', async () => {
+    (waivioAuth.getStatus as jest.Mock).mockReturnValueOnce({ active: false });
+
+    await expect(service.uploadLimits('alice')).rejects.toThrow(
+      'add "apiKey" to its accounts.json entry or run waivio_auth_start',
+    );
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it('surfaces gateway 400 message', async () => {
