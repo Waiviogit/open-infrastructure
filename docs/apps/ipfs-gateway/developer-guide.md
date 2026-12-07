@@ -135,14 +135,16 @@ No Redis or external load balancer is required for this fallback; it is sequenti
 
 Peer URLs must include the **global path prefix** if your deployment uses it (e.g. `/ipfs-gateway`).
 
+Upload authentication and limits (`JWT_SECRET`, `REDIS_URI`, `UPLOAD_RATE_LIMIT_*`, `INTERNAL_API_KEY`, `AUTH_API_BASE_URL`): see [spec overview → Configuration](spec/overview.md#5-configuration) and [upload rate limit](spec/upload-rate-limit.md).
+
 ## 6) HTTP API (global prefix)
 
 All routes are under the global prefix **`/ipfs-gateway`** (see `main.ts`).
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `POST` | `/upload/image` | Multipart field `file`; max **50 MiB** per file; image converted to WebP, pinned, copied into MFS `/images/` |
-| `POST` | `/upload/file` | Raw body `application/octet-stream`; max **16 MiB**; streamed to IPFS, optional `?filename=`; copied into MFS `/files/` |
+| `POST` | `/upload/image` | Needs an account, counted ([upload rate limit](spec/upload-rate-limit.md)); multipart field `file`; max **50 MiB** per file; image converted to WebP, pinned, copied into MFS `/images/` |
+| `POST` | `/upload/file` | Same authentication and counter; raw body `application/octet-stream`; max **16 MiB**; streamed to IPFS, optional `?filename=`; copied into MFS `/files/` |
 | `GET` | `/files/{cid}` | Stream object by CID as octet-stream (local first, then peer fallback via `/files/{cid}` on peers) |
 | `GET` | `/content/image/{cid}` | Same object as WebP with inline disposition (browser-friendly, CDN-cacheable) |
 | `GET` | `/namespaces/{namespace}/cid` | `namespace` ∈ `images` \| `files`; returns directory CID for bulk pin |

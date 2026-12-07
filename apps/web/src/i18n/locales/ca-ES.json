@@ -1146,6 +1146,8 @@
   "object_create_image_remove": "Treu",
   "object_create_image_service_unavailable": "El servei d'imatges no està disponible. Comprova que la passarel·la IPFS funciona i que IPFS_GATEWAY_SERVER_URL està definit a .env.",
   "object_create_image_upload_error": "No s'ha pogut pujar, torna-ho a provar",
+  "ipfs_upload_rate_limited": "Massa pujades. Espera un minut i torna-ho a provar.",
+  "ipfs_upload_quota_exceeded": "Has arribat al límit de pujades d’avui. Torna-ho a provar demà.",
   "object_create_image_uploading": "S'està pujant…",
   "object_create_image_url_copied": "URL copiat",
   "object_create_image_zone_title": "Imatge",

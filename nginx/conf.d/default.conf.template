@@ -151,6 +151,11 @@ server {
         client_max_body_size 55m;
     }
 
+    # auth-api internal routes (API key verification for ipfs-gateway): server-to-server only.
+    location /auth/v1/internal/ {
+        return 404;
+    }
+
     # auth-api: challenge/verify/refresh, plus the account's API keys
     # (DELETE /auth/v1/api-keys/:id, browser preflight OPTIONS). docs/apps/auth-api/spec/api-keys.md
     location /auth/ {

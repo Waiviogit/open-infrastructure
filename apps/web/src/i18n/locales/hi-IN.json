@@ -1140,6 +1140,8 @@
   "object_create_image_remove": "हटाएँ",
   "object_create_image_service_unavailable": "इमेज सेवा उपलब्ध नहीं है। जाँचें कि IPFS गेटवे चल रहा है और .env में IPFS_GATEWAY_SERVER_URL सेट है।",
   "object_create_image_upload_error": "अपलोड विफल रहा, फिर कोशिश करें",
+  "ipfs_upload_rate_limited": "बहुत अधिक अपलोड। एक मिनट रुकें और फिर से कोशिश करें।",
+  "ipfs_upload_quota_exceeded": "आप आज की अपलोड सीमा तक पहुँच गए हैं। कल फिर से कोशिश करें।",
   "object_create_image_uploading": "अपलोड हो रहा है…",
   "object_create_image_url_copied": "URL कॉपी हो गया",
   "object_create_image_zone_title": "इमेज",

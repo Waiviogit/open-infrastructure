@@ -30,3 +30,8 @@ export {
   titleToPostSlug,
 } from './hive-permlink';
 export { isImageCaptionAlt, POST_IMAGE_CAPTION_CLASS } from './image-caption';
+export {
+  ipfsUploadLimitError,
+  ipfsUploadLimitMessageKey,
+  type IpfsUploadLimitError,
+} from './ipfs-upload-limit';

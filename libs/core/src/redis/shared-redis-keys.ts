@@ -16,4 +16,10 @@ export const sharedRedisKey = {
    * auth-api when the owner revokes the key, so revocation applies at once.
    */
   queryApiApiKey: (keyId: string) => buildRedisKey('query-api', 'cache', 'api-key', keyId),
+  /**
+   * ipfs-gateway cache of an API key verified through auth-api: written by ipfs-gateway,
+   * deleted by auth-api on revocation, like {@link sharedRedisKey.queryApiApiKey}.
+   */
+  ipfsGatewayApiKey: (keyId: string) =>
+    buildRedisKey('ipfs-gateway', 'cache', 'api-key', keyId),
 } as const;

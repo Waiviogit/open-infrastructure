@@ -20,6 +20,7 @@ src/
   constants/       upload limits, MFS namespace keys, content-type helpers
   controllers/     HTTP controllers (barrel index.ts)
   domain/          injectable services (gateway read, image processing, MFS init, pin sync)
+  upload-access/   upload authentication + per-account upload limit (UploadAccessGuard)
   openapi/         per-area spec + registry + generate script
 ```
 
@@ -44,6 +45,14 @@ src/
 ## Upload limits
 
 - Centralize limits in **`constants/upload.constants.ts`** (and related constants). Do **not** hardcode sizes or magic numbers in controllers or services.
+
+## Upload authentication and rate limit
+
+Upload routes use `UploadAccessGuard` (`src/upload-access/`), not `JwtAccessGuard`: access JWT, `opin_sk_` API key or `INTERNAL_API_KEY`, counted per account. Spec: [`docs/apps/ipfs-gateway/spec/upload-rate-limit.md`](../../docs/apps/ipfs-gateway/spec/upload-rate-limit.md).
+
+- Tune limits in `constants/upload-rate-limit.constants.ts` / env (`UPLOAD_RATE_LIMIT_*`); the mode is `UPLOAD_RATE_LIMIT_MODE`, not query-api's `RATE_LIMIT_MODE`.
+- API keys are verified through auth-api (`AuthApiKeysClient`), never by reading `api_keys`: this app stays without Postgres. Parse keys only with the `@opden-data-layer/clients` api-key helpers.
+- A new upload route gets `@UseGuards(UploadAccessGuard)`.
 
 ## OpenAPI
 

@@ -1152,6 +1152,8 @@
   "object_create_image_remove": "Видалити",
   "object_create_image_service_unavailable": "Сервіс зображень недоступний. Перевірте, що шлюз IPFS запущено, а IPFS_GATEWAY_SERVER_URL задано в .env.",
   "object_create_image_upload_error": "Не вдалося завантажити, спробуйте ще раз",
+  "ipfs_upload_rate_limited": "Забагато завантажень. Зачекайте хвилину й спробуйте ще раз.",
+  "ipfs_upload_quota_exceeded": "Ви досягли денного ліміту завантажень. Спробуйте завтра.",
   "object_create_image_uploading": "Завантаження…",
   "object_create_image_url_copied": "URL скопійовано",
   "object_create_image_zone_title": "Зображення",

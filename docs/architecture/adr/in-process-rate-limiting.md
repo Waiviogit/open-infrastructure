@@ -28,16 +28,16 @@ Partners (own sites, bots, agents) call query-api directly. We need to limit the
 
 1. **Identity.** An account proves itself with its Hive key once (existing auth-api sign-in) and then issues **API keys** under that session. No separate partner registration.
 2. **Issuing is auth-api's job.** Keys are credentials, like challenges and sessions: auth-api creates, lists and revokes them (`/auth/v1/api-keys`). query-api only reads `api_keys` to verify a key. The key format and hashing live in one shared module (`@opden-data-layer/clients` `api-key`), so issuer and verifier cannot drift apart.
-3. **Enforcement is in-process.** A global `APP_GUARD` in query-api counts requests in Redis. The decision logic (`rate-limit-decision.ts`) has no Nest or Express dependency, so it can move into a gateway when a second service needs limits.
+3. **Enforcement is in-process.** A global `APP_GUARD` in query-api counts requests in Redis. The decision logic has no Nest or Express dependency. Since 2026-12-07 it lives in `@opden-data-layer/clients` (`libs/clients/src/rate-limit/`), shared with the second consumer, ipfs-gateway uploads ([upload rate limit](../../apps/ipfs-gateway/spec/upload-rate-limit.md)).
 4. **Plan is not in the token.** Tokens and keys only say *which account*. The tier is resolved per request (`AccountTierResolver`), so a paid plan is added without reissuing keys or touching auth-api.
-5. **Fail open.** If Redis (counters) or Postgres (key lookup) fails, the request passes (counted as anonymous for a failed key lookup). Denying all public reads because a counter store is down is worse than a short period without limits; outages are alerted separately.
+5. **Fail open.** If Redis (counters) or Postgres (key lookup) fails, the request passes (counted as anonymous for a failed key lookup). Denying all public reads because a counter store is down is worse than a short period without limits; outages are alerted separately. Exception: ipfs-gateway uploads have no anonymous tier, so an API key that cannot be verified answers 503 there (JWT uploads still work); a counter failure still lets the upload pass.
 6. **Our own traffic** carries `INTERNAL_API_KEY` from env and is never counted.
 
 ## 3. Rules
 
 | # | Rule | Enforcement |
 |---|------|-------------|
-| 1 | Only auth-api writes `api_keys`; query-api reads it | Code review; query-api repository has a single read method |
+| 1 | Only auth-api writes `api_keys`; query-api reads it; services without the database (ipfs-gateway) verify keys through auth-api's internal route | Code review; query-api repository has a single read method |
 | 2 | Key generation, parsing and hash comparison come from `@opden-data-layer/clients` only | Code review |
 | 3 | Every web → query-api request sends `queryApiServiceHeaders()` | `query-api-service-headers.guard.spec.ts` |
 | 4 | `enforce` mode requires `INTERNAL_API_KEY` | query-api env validation |

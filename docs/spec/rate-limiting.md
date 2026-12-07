@@ -6,12 +6,13 @@ type: spec
 status: active
 scope: cross-cutting
 tags: [platform, rate-limiting, api-keys, query-api, auth-api]
-updated_at: 2026-12-01
+updated_at: 2026-12-07
 related:
   - docs/apps/auth-api/spec/api-keys.md
   - docs/architecture/adr/in-process-rate-limiting.md
   - docs/spec/reject-codes.md
   - docs/spec/monetization.md
+  - docs/apps/ipfs-gateway/spec/upload-rate-limit.md
 ---
 
 # Request rate limiting and API keys
@@ -93,3 +94,7 @@ Rollout: deploy with `observe` and `INTERNAL_API_KEY` set in query-api **and** w
 ## Account status
 
 `GET /query/v1/rate-limit/me` (access JWT): `{ tier, limits: { per_minute, per_day }, usage: { minute, day } | null }`. Owner-private; not mirrored in MCP. Shown on the web page [`/api-keys`](../apps/web/spec/pages/api-keys/page.md).
+
+## Other services
+
+ipfs-gateway counts uploads per account with the same API keys, internal key, modes, codes and headers, but its own small limits (5 a minute, 100 a day) and its own mode variable (`UPLOAD_RATE_LIMIT_MODE`): [upload rate limit](../apps/ipfs-gateway/spec/upload-rate-limit.md). The shared pieces (decision, modes, codes, headers, internal key check) live in `@opden-data-layer/clients` (`libs/clients/src/rate-limit/`).

@@ -5,6 +5,7 @@ import {
 } from '@opden-data-layer/hive-broadcast';
 
 import { getWalletFacade } from '@/modules/auth';
+import type { IpfsUploadLimitError } from '@/shared/domain';
 import { uploadOdlToIpfs } from '@/modules/object-create/infrastructure/actions/upload-odl-to-ipfs.action';
 import {
   awaitBatchImportByTrx,
@@ -14,7 +15,8 @@ import {
 export type BroadcastOdlOverflowError =
   | 'unauthorized'
   | 'upload_failed'
-  | 'broadcast_failed';
+  | 'broadcast_failed'
+  | IpfsUploadLimitError;
 
 export type BroadcastOdlOpWithOverflowInput = {
   op: CustomJsonOp;
@@ -27,6 +29,13 @@ export type BroadcastOdlOpWithOverflowResult =
   | { success: true; transactionId: string; usedIpfsBatch: boolean }
   | { success: false; error: BroadcastOdlOverflowError };
 
+function overflowUploadError(code: string): BroadcastOdlOverflowError {
+  if (code === 'unauthorized' || code === 'rate_limited' || code === 'upload_quota_exceeded') {
+    return code;
+  }
+  return 'upload_failed';
+}
+
 export async function broadcastOdlOpWithOverflow(
   input: BroadcastOdlOpWithOverflowInput,
 ): Promise<BroadcastOdlOpWithOverflowResult> {
@@ -38,7 +47,7 @@ export async function broadcastOdlOpWithOverflow(
     if ('error' in upload) {
       return {
         success: false,
-        error: upload.error === 'unauthorized' ? 'unauthorized' : 'upload_failed',
+        error: overflowUploadError(upload.error),
       };
     }
     opToBroadcast = buildOdlBatchImportOp({

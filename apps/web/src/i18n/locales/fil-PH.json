@@ -1140,6 +1140,8 @@
   "object_create_image_remove": "Alisin",
   "object_create_image_service_unavailable": "Hindi available ang image service. Tiyaking tumatakbo ang IPFS gateway at naka-set ang IPFS_GATEWAY_SERVER_URL sa .env.",
   "object_create_image_upload_error": "Nabigo ang upload, subukan ulit",
+  "ipfs_upload_rate_limited": "Masyadong maraming upload. Maghintay ng isang minuto at subukang muli.",
+  "ipfs_upload_quota_exceeded": "Naabot mo na ang limitasyon ng upload ngayong araw. Subukang muli bukas.",
   "object_create_image_uploading": "Nag-a-upload…",
   "object_create_image_url_copied": "Nakopya ang URL",
   "object_create_image_zone_title": "Larawan",

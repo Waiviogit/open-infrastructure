@@ -1140,6 +1140,8 @@
   "object_create_image_remove": "Entfernen",
   "object_create_image_service_unavailable": "Der Bilddienst ist nicht verfügbar. Prüfe, ob das IPFS-Gateway läuft und IPFS_GATEWAY_SERVER_URL in .env gesetzt ist.",
   "object_create_image_upload_error": "Hochladen fehlgeschlagen, versuche es erneut",
+  "ipfs_upload_rate_limited": "Zu viele Uploads. Warte eine Minute und versuche es erneut.",
+  "ipfs_upload_quota_exceeded": "Du hast das heutige Upload-Limit erreicht. Versuche es morgen erneut.",
   "object_create_image_uploading": "Wird hochgeladen…",
   "object_create_image_url_copied": "URL kopiert",
   "object_create_image_zone_title": "Bild",

@@ -10,5 +10,13 @@ export const apiKeyParamsSchema = z.object({
   keyId: z.string().refine(isApiKeyId, { message: 'Invalid key id' }),
 });
 
+/** Generous upper bound: a real key is 85 characters; anything longer is rejected unparsed. */
+const VERIFY_KEY_MAX_LENGTH = 256;
+
+export const verifyApiKeyBodySchema = z.object({
+  key: z.string().trim().min(1).max(VERIFY_KEY_MAX_LENGTH),
+});
+
 export type CreateApiKeyBody = z.infer<typeof createApiKeyBodySchema>;
 export type ApiKeyParams = z.infer<typeof apiKeyParamsSchema>;
+export type VerifyApiKeyBody = z.infer<typeof verifyApiKeyBodySchema>;

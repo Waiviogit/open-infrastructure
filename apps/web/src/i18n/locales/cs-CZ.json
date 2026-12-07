@@ -1152,6 +1152,8 @@
   "object_create_image_remove": "Odebrat",
   "object_create_image_service_unavailable": "Služba obrázků není dostupná. Zkontrolujte, že běží brána IPFS a že je v .env nastaveno IPFS_GATEWAY_SERVER_URL.",
   "object_create_image_upload_error": "Nahrání se nezdařilo, zkuste to znovu",
+  "ipfs_upload_rate_limited": "Příliš mnoho nahrávání. Počkejte minutu a zkuste to znovu.",
+  "ipfs_upload_quota_exceeded": "Dosáhli jste dnešního limitu nahrávání. Zkuste to znovu zítra.",
   "object_create_image_uploading": "Nahrávání…",
   "object_create_image_url_copied": "URL zkopírována",
   "object_create_image_zone_title": "Obrázek",

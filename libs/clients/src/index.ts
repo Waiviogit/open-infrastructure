@@ -1,5 +1,6 @@
 export * from './jwt-auth';
 export * from './api-key';
+export * from './rate-limit';
 export * from './redis-client';
 export * from './hive-client';
 export * from './hive-engine-client';

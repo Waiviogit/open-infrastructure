@@ -1146,6 +1146,8 @@
   "object_create_image_remove": "Remover",
   "object_create_image_service_unavailable": "O serviço de imagens não está disponível. Verifique se o gateway IPFS está em execução e se IPFS_GATEWAY_SERVER_URL está definido no .env.",
   "object_create_image_upload_error": "Falha no envio, tente novamente",
+  "ipfs_upload_rate_limited": "Muitos envios. Aguarde um minuto e tente novamente.",
+  "ipfs_upload_quota_exceeded": "Você atingiu o limite de envios de hoje. Tente novamente amanhã.",
   "object_create_image_uploading": "Enviando…",
   "object_create_image_url_copied": "URL copiada",
   "object_create_image_zone_title": "Imagem",

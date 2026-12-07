@@ -1146,6 +1146,8 @@
   "object_create_image_remove": "Retirer",
   "object_create_image_service_unavailable": "Le service d'images est indisponible. Vérifiez que la passerelle IPFS est en marche et que IPFS_GATEWAY_SERVER_URL est défini dans .env.",
   "object_create_image_upload_error": "Échec de l'import, réessayez",
+  "ipfs_upload_rate_limited": "Trop d’envois. Attendez une minute et réessayez.",
+  "ipfs_upload_quota_exceeded": "Vous avez atteint la limite d’envois du jour. Réessayez demain.",
   "object_create_image_uploading": "Import…",
   "object_create_image_url_copied": "URL copiée",
   "object_create_image_zone_title": "Image",

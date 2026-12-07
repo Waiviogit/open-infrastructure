@@ -48,6 +48,8 @@ services:
       PORT: ${IPFS_GATEWAY_APP_PORT:-7300}
       IPFS_API_URL: ${IPFS_API_URL:-http://ipfs:5001}
       JWT_SECRET: ${JWT_SECRET:-change-me-min-16-chars-for-dev}
+      REDIS_URI: ${REDIS_URI:-redis://redis:6379}
+      AUTH_API_BASE_URL: ${AUTH_API_BASE_URL:-http://auth-api:7100}
     networks:
       - opden-data-layer-net
     restart: unless-stopped

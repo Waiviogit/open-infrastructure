@@ -1,9 +1,11 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash } from 'node:crypto';
 
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import {
+  API_KEY_HEADER,
+  internalApiKeyMatcher,
   isApiKeySecretValid,
   looksLikeApiKey,
   parseApiKey,
@@ -13,7 +15,7 @@ import type { Request } from 'express';
 import { z } from 'zod';
 
 import { normalizeHiveAccount } from '../auth/normalize-hive-account';
-import { API_KEY_CACHE_TTL_SEC, API_KEY_HEADER } from '../constants/rate-limit.constants';
+import { API_KEY_CACHE_TTL_SEC } from '../constants/rate-limit.constants';
 import { redisKey } from '../constants/redis-keys';
 import { resolveClientIp } from '../http/client-ip';
 import { ApiKeysRepository } from '../repositories/api-keys.repository';
@@ -58,7 +60,7 @@ function bearerToken(header: string | undefined): string | undefined {
 @Injectable()
 export class CallerIdentityService {
   private readonly logger = new Logger(CallerIdentityService.name);
-  private readonly internalKeyHash: Buffer | null;
+  private readonly isInternalKey: (value: string) => boolean;
 
   constructor(
     config: ConfigService,
@@ -66,8 +68,7 @@ export class CallerIdentityService {
     private readonly apiKeys: ApiKeysRepository,
     private readonly redis: RedisClientFactory,
   ) {
-    const internalKey = config.get<string>('rateLimit.internalApiKey');
-    this.internalKeyHash = internalKey ? sha256(internalKey) : null;
+    this.isInternalKey = internalApiKeyMatcher(config.get<string>('rateLimit.internalApiKey'));
   }
 
   async identify(req: Request): Promise<CallerIdentity> {
@@ -94,10 +95,6 @@ export class CallerIdentityService {
       ? sha256(rateLimitIpSubject(ip)).toString('hex')
       : UNKNOWN_IP_SUBJECT;
     return { kind: 'anonymous', ipSubject };
-  }
-
-  private isInternalKey(value: string): boolean {
-    return this.internalKeyHash !== null && timingSafeEqual(sha256(value), this.internalKeyHash);
   }
 
   private accountFromJwt(token: string): string | null {

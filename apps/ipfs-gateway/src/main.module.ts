@@ -1,11 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
-import {
-  IpfsClientModule,
-  JwtAuthModule,
-  RedisClientModule,
-} from '@opden-data-layer/clients';
+import { IpfsClientModule, RedisClientModule } from '@opden-data-layer/clients';
 import {
   ContentController,
   FilesController,
@@ -19,6 +15,7 @@ import { PinSyncService } from './domain/pin-sync.service';
 import ipfsGatewayConfig from './config/ipfs-gateway.config';
 import { SystemAlertsModule } from '@opden-data-layer/system-alerts';
 import { SYSTEM_ALERT_SOURCE } from './constants/system-alerts';
+import { UploadAccessModule } from './upload-access';
 
 @Module({
   imports: [
@@ -36,7 +33,7 @@ import { SYSTEM_ALERT_SOURCE } from './constants/system-alerts';
     }),
     SystemAlertsModule.forRoot({ source: SYSTEM_ALERT_SOURCE }),
     ScheduleModule.forRoot(),
-    JwtAuthModule,
+    UploadAccessModule,
     IpfsClientModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (config: ConfigService) => ({

@@ -1146,6 +1146,8 @@
   "object_create_image_remove": "Rimuovi",
   "object_create_image_service_unavailable": "Il servizio immagini non è disponibile. Verifica che il gateway IPFS sia attivo e che IPFS_GATEWAY_SERVER_URL sia impostato in .env.",
   "object_create_image_upload_error": "Caricamento non riuscito, riprova",
+  "ipfs_upload_rate_limited": "Troppi caricamenti. Attendi un minuto e riprova.",
+  "ipfs_upload_quota_exceeded": "Hai raggiunto il limite di caricamenti di oggi. Riprova domani.",
   "object_create_image_uploading": "Caricamento…",
   "object_create_image_url_copied": "URL copiato",
   "object_create_image_zone_title": "Immagine",

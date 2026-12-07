@@ -73,6 +73,30 @@ describeDb('ApiKeysRepository', () => {
     });
   });
 
+  it('finds an active key by id and hides a revoked one', async () => {
+    await withRollback(db, async (trx) => {
+      const repo = new ApiKeysRepository(asAuthDatabase(trx));
+      const id = keyId();
+      await repo.insert({
+        key_id: id,
+        account: 'alice',
+        secret_hash: 'h1',
+        secret_hint: 'aaaa',
+        label: 'a',
+      });
+
+      expect(await repo.findActiveByKeyId(id)).toEqual({
+        key_id: id,
+        account: 'alice',
+        secret_hash: 'h1',
+      });
+      expect(await repo.findActiveByKeyId(keyId())).toBeNull();
+
+      await repo.revoke('alice', id, new Date());
+      expect(await repo.findActiveByKeyId(id)).toBeNull();
+    });
+  });
+
   it('lets only one of two parallel creates take the last slot', async () => {
     const account = `acc-${randomUUID()}`;
     try {

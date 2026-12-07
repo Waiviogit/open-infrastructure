@@ -1134,6 +1134,8 @@
   "object_create_image_remove": "削除",
   "object_create_image_service_unavailable": "画像サービスを利用できません。IPFS ゲートウェイが起動しており、.env に IPFS_GATEWAY_SERVER_URL が設定されていることを確認してください。",
   "object_create_image_upload_error": "アップロードに失敗しました。もう一度お試しください",
+  "ipfs_upload_rate_limited": "アップロードが多すぎます。1分待ってから、もう一度お試しください。",
+  "ipfs_upload_quota_exceeded": "本日のアップロード上限に達しました。明日もう一度お試しください。",
   "object_create_image_uploading": "アップロード中…",
   "object_create_image_url_copied": "URL をコピーしました",
   "object_create_image_zone_title": "画像",

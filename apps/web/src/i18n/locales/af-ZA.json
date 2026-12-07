@@ -1140,6 +1140,8 @@
   "object_create_image_remove": "Verwyder",
   "object_create_image_service_unavailable": "Prentdiens is nie beskikbaar nie. Kontroleer dat die IPFS-poort loop en dat IPFS_GATEWAY_SERVER_URL in .env gestel is.",
   "object_create_image_upload_error": "Oplaai het misluk, probeer weer",
+  "ipfs_upload_rate_limited": "Te veel oplaaie. Wag 'n minuut en probeer weer.",
+  "ipfs_upload_quota_exceeded": "Jy het vandag se oplaailimiet bereik. Probeer môre weer.",
   "object_create_image_uploading": "Laai tans op…",
   "object_create_image_url_copied": "URL gekopieer",
   "object_create_image_zone_title": "Prent",

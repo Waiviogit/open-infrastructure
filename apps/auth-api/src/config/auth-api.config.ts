@@ -29,6 +29,7 @@ export default () => {
       ttlSeconds: env.CHALLENGE_TTL_SECONDS,
     },
     authAppDisplayOrigin: env.AUTH_APP_DISPLAY_ORIGIN,
+    internalApiKey: env.INTERNAL_API_KEY,
     hivesigner: {
       appName: env.HIVESIGNER_APP_NAME,
       clientSecret: env.HIVESIGNER_CLIENT_SECRET,

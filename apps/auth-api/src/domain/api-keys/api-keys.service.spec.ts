@@ -8,7 +8,11 @@ import { sharedRedisKey } from '@opden-data-layer/core';
 import type { ApiKey, AuthDatabase } from '../../database';
 import type { ApiKeysRepository } from '../../repositories/api-keys.repository';
 import { API_KEYS_MAX_ACTIVE_PER_ACCOUNT } from './api-keys.constants';
-import { ApiKeyNotFoundError, ApiKeysLimitReachedError } from './api-keys.errors';
+import {
+  ApiKeyInvalidError,
+  ApiKeyNotFoundError,
+  ApiKeysLimitReachedError,
+} from './api-keys.errors';
 import { ApiKeysService } from './api-keys.service';
 
 const TRX = { trx: true };
@@ -35,6 +39,7 @@ function setup(activeCount = 0) {
       row({ ...values }),
     ),
     revoke: jest.fn().mockResolvedValue(true),
+    findActiveByKeyId: jest.fn().mockResolvedValue(null),
   };
   const del = jest.fn().mockResolvedValue(undefined);
   const redis = { getClient: () => ({ del }) } as unknown as RedisClientFactory;
@@ -103,7 +108,7 @@ describe('ApiKeysService', () => {
     expect(keys.insert).not.toHaveBeenCalled();
   });
 
-  it('revokes an own key and drops the query-api cache entry', async () => {
+  it('revokes an own key and drops the query-api and ipfs-gateway cache entries', async () => {
     const { service, keys, del } = setup();
 
     await service.revoke('alice', 'a1b2c3d4e5f6');
@@ -114,6 +119,7 @@ describe('ApiKeysService', () => {
       expect.any(Date),
     );
     expect(del).toHaveBeenCalledWith(sharedRedisKey.queryApiApiKey('a1b2c3d4e5f6'));
+    expect(del).toHaveBeenCalledWith(sharedRedisKey.ipfsGatewayApiKey('a1b2c3d4e5f6'));
   });
 
   it('reports a missing, foreign or already revoked key as not found', async () => {
@@ -131,5 +137,47 @@ describe('ApiKeysService', () => {
     del.mockRejectedValue(new Error('redis down'));
 
     await expect(service.revoke('alice', 'a1b2c3d4e5f6')).resolves.toBeUndefined();
+  });
+
+  describe('verify', () => {
+    const SECRET = 'ab'.repeat(32);
+    const KEY = `opin_sk_a1b2c3d4e5f6_${SECRET}`;
+
+    it('returns the owner of an active key with the right secret', async () => {
+      const { service, keys } = setup();
+      keys.findActiveByKeyId.mockResolvedValue(
+        row({ secret_hash: hashApiKeySecret(SECRET) }),
+      );
+
+      await expect(service.verify(KEY)).resolves.toEqual({
+        valid: true,
+        account: 'alice',
+        keyId: 'a1b2c3d4e5f6',
+      });
+      expect(keys.findActiveByKeyId).toHaveBeenCalledWith('a1b2c3d4e5f6');
+    });
+
+    it('rejects a malformed key without a lookup', async () => {
+      const { service, keys } = setup();
+
+      await expect(service.verify('opin_sk_nope')).rejects.toBeInstanceOf(ApiKeyInvalidError);
+      expect(keys.findActiveByKeyId).not.toHaveBeenCalled();
+    });
+
+    it('rejects an unknown or revoked key and a wrong secret', async () => {
+      const { service, keys } = setup();
+
+      await expect(service.verify(KEY)).rejects.toBeInstanceOf(ApiKeyInvalidError);
+
+      keys.findActiveByKeyId.mockResolvedValue(row({ secret_hash: hashApiKeySecret('cd'.repeat(32)) }));
+      await expect(service.verify(KEY)).rejects.toBeInstanceOf(ApiKeyInvalidError);
+    });
+
+    it('re-throws a database error', async () => {
+      const { service, keys } = setup();
+      keys.findActiveByKeyId.mockRejectedValue(new Error('db down'));
+
+      await expect(service.verify(KEY)).rejects.toThrow('db down');
+    });
   });
 });

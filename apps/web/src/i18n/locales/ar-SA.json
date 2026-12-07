@@ -1164,6 +1164,8 @@
   "object_create_image_remove": "إزالة",
   "object_create_image_service_unavailable": "خدمة الصور غير متاحة. تحقق من أن بوابة IPFS تعمل وأن IPFS_GATEWAY_SERVER_URL مُعيّن في ملف ‎.env.",
   "object_create_image_upload_error": "فشل الرفع، حاول مرة أخرى",
+  "ipfs_upload_rate_limited": "عمليات رفع كثيرة جدًا. انتظر دقيقة ثم حاول مرة أخرى.",
+  "ipfs_upload_quota_exceeded": "لقد بلغت حد الرفع لهذا اليوم. حاول مرة أخرى غدًا.",
   "object_create_image_uploading": "جارٍ الرفع…",
   "object_create_image_url_copied": "تم نسخ URL",
   "object_create_image_zone_title": "الصورة",

@@ -15,13 +15,14 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { createHash } from 'node:crypto';
 import { Readable, Transform } from 'node:stream';
 import type { Request } from 'express';
-import { IpfsClient, JwtAccessGuard } from '@opden-data-layer/clients';
+import { IpfsClient } from '@opden-data-layer/clients';
 import { MFS_NAMESPACE } from '../constants/mfs-namespaces';
 import {
   UPLOAD_FILE_MAX_BYTES,
   UPLOAD_IMAGE_MAX_FILE_BYTES,
 } from '../constants/upload.constants';
 import { ImageProcessorService } from '../domain/image-processor.service';
+import { UploadAccessGuard } from '../upload-access';
 
 function filenameFromBufferSha256(buffer: Buffer, ext: string): string {
   const hash = createHash('sha256').update(buffer).digest('hex');
@@ -30,6 +31,10 @@ function filenameFromBufferSha256(buffer: Buffer, ext: string): string {
 
 const FILE_TOO_LARGE_ERROR = 'FILE_TOO_LARGE';
 
+/**
+ * Uploads need an account (access JWT or `opin_sk_` API key) or the internal service key,
+ * and count against the account's upload limit (`UploadAccessGuard`).
+ */
 @Controller('upload')
 export class UploadController {
   constructor(
@@ -38,7 +43,7 @@ export class UploadController {
   ) {}
 
   @Post('image')
-  @UseGuards(JwtAccessGuard)
+  @UseGuards(UploadAccessGuard)
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(
     FileInterceptor('file', {
@@ -69,7 +74,7 @@ export class UploadController {
    * Optional ?filename=<name> query param controls the MFS entry name.
    */
   @Post('file')
-  @UseGuards(JwtAccessGuard)
+  @UseGuards(UploadAccessGuard)
   @HttpCode(HttpStatus.CREATED)
   async uploadFile(
     @Req() req: Request,

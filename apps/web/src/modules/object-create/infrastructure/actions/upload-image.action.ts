@@ -4,13 +4,18 @@ import { getIpfsGatewayServerBaseUrl } from '@/config/get-ipfs-gateway-server-ba
 import { getIpfsContentBaseUrl } from '@/config/get-ipfs-content-base-url';
 import { imageContentUrlForCid } from '@/config/ipfs-content-url';
 import { getBearerAccessToken } from '@/shared/infrastructure/auth/get-bearer-access-token.server';
+import {
+  ipfsUploadLimitError,
+  type IpfsUploadLimitError,
+} from '@/shared/domain';
 import { safeFetch } from '@/shared/infrastructure/http/safe-fetch.server';
 
 export type UploadImageToIpfsErrorCode =
   | 'unauthorized'
   | 'service_unavailable'
   | 'upload_failed'
-  | 'invalid_url';
+  | 'invalid_url'
+  | IpfsUploadLimitError;
 
 export type UploadImageToIpfsResult =
   | { cid: string; previewUrl: string }
@@ -38,7 +43,7 @@ export async function uploadImageToIpfs(
 
   const res = fetched.response;
   if (!res.ok) {
-    return { error: 'upload_failed' };
+    return { error: (await ipfsUploadLimitError(res)) ?? 'upload_failed' };
   }
 
   let data: { cid?: string };

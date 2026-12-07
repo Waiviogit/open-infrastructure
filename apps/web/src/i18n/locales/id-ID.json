@@ -1134,6 +1134,8 @@
   "object_create_image_remove": "Hapus",
   "object_create_image_service_unavailable": "Layanan gambar tidak tersedia. Pastikan gateway IPFS berjalan dan IPFS_GATEWAY_SERVER_URL diatur di .env.",
   "object_create_image_upload_error": "Unggahan gagal, coba lagi",
+  "ipfs_upload_rate_limited": "Terlalu banyak unggahan. Tunggu satu menit lalu coba lagi.",
+  "ipfs_upload_quota_exceeded": "Anda telah mencapai batas unggahan hari ini. Coba lagi besok.",
   "object_create_image_uploading": "Mengunggah…",
   "object_create_image_url_copied": "URL disalin",
   "object_create_image_zone_title": "Gambar",

@@ -5,6 +5,8 @@ import type { ApiKey, AuthDatabase, NewApiKey } from '../database';
 
 type DbExecutor = Kysely<AuthDatabase>;
 
+export type ApiKeyLookupRow = Pick<ApiKey, 'key_id' | 'account' | 'secret_hash'>;
+
 /** Namespaces the advisory lock key so it never shares a hash space with other lock users. */
 const API_KEYS_LOCK_KEY_PREFIX = 'api_keys';
 
@@ -62,6 +64,25 @@ export class ApiKeysRepository {
     } catch (e) {
       this.logger.error((e as Error).message);
       return [];
+    }
+  }
+
+  /**
+   * Active key by its public id; `null` when missing or revoked. Re-throws on error:
+   * the caller must tell "no such key" from "lookup failed".
+   */
+  async findActiveByKeyId(keyId: string): Promise<ApiKeyLookupRow | null> {
+    try {
+      const row = await this.db
+        .selectFrom('api_keys')
+        .select(['key_id', 'account', 'secret_hash'])
+        .where('key_id', '=', keyId)
+        .where('revoked_at', 'is', null)
+        .executeTakeFirst();
+      return row ?? null;
+    } catch (e) {
+      this.logger.error((e as Error).message);
+      throw e;
     }
   }
 

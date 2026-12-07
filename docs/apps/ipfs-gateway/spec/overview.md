@@ -6,7 +6,7 @@ type: overview
 status: active
 scope: ipfs-gateway
 tags: [ipfs-gateway, overview]
-updated_at: 2026-06-10
+updated_at: 2026-12-07
 related:
   - docs/README.md
 ---
@@ -28,7 +28,13 @@ The **ipfs-gateway** application is a controlled HTTP layer in front of a Kubo (
 - Use deterministic filenames derived from SHA-256 of content (`{sha256}.{ext}`) for deduplication-friendly naming.
 - Expose read-by-CID and namespace-directory-CID discovery for integrators and replica nodes.
 
-Future extensions (e.g. API keys) apply at this gateway layer without changing Kubo’s public exposure model.
+Upload authentication and the per-account upload limit apply at this gateway layer without changing Kubo’s public exposure model.
+
+## Feature specs
+
+| Feature | Spec |
+|---------|------|
+| Upload authentication (JWT, API key, internal key) and rate limit | [upload-rate-limit.md](upload-rate-limit.md) |
 
 ## 2) MFS namespaces
 
@@ -75,6 +81,11 @@ No Redis or external load balancer is required for this fallback; it is sequenti
 |----------|----------|---------|-------------|
 | `PORT` | No | `7300` | HTTP listen port for the Nest app |
 | `JWT_SECRET` | Yes | — | Same as auth-api; verifies `Authorization: Bearer` on upload routes |
+| `REDIS_URI` | No | `redis://localhost:6379` | Upload counters, API key cache, operator alerts |
+| `UPLOAD_RATE_LIMIT_MODE` | No | `off` | `off` / `observe` / `enforce` — [upload rate limit](upload-rate-limit.md) |
+| `UPLOAD_RATE_LIMIT_PER_MINUTE` / `_PER_DAY` | No | `5` / `100` | Uploads per account |
+| `INTERNAL_API_KEY` | No | — | Shared service key: unlimited uploads; signs API key checks at auth-api |
+| `AUTH_API_BASE_URL` | No | `http://localhost:7100` | auth-api, for API key verification |
 | `IPFS_API_URL` | No | `http://localhost:5001` | Kubo HTTP API base URL |
 | `IPFS_GATEWAY_URL` | No | — | Public URL of an IPFS **HTTP gateway** (e.g. for `url` fields in upload responses) |
 | `IPFS_PEER_URLS` | No | — | Comma-separated peer **ipfs-gateway** base URLs (include path prefix `/ipfs-gateway` if used) |
@@ -86,8 +97,8 @@ All routes are under the global prefix **`/ipfs-gateway`** (see `main.ts`).
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `POST` | `/upload/image` | **Bearer JWT** (`typ: access`); multipart field `file`; max **50 MiB**; WebP, MFS `/images/` |
-| `POST` | `/upload/file` | **Bearer JWT**; raw `application/octet-stream`; streamed; optional `?filename=`; max **`UPLOAD_FILE_MAX_BYTES` = 16 MiB** (`upload.constants.ts`); MFS `/files/` — ODL envelopes for `batch_import` |
+| `POST` | `/upload/image` | **Bearer JWT** (`typ: access`), API key or internal key, counted ([upload rate limit](upload-rate-limit.md)); multipart field `file`; max **50 MiB**; WebP, MFS `/images/` |
+| `POST` | `/upload/file` | Same authentication and counter as `/upload/image`; raw `application/octet-stream`; streamed; optional `?filename=`; max **`UPLOAD_FILE_MAX_BYTES` = 16 MiB** (`upload.constants.ts`); MFS `/files/` — ODL envelopes for `batch_import` |
 | `GET` | `/files/{cid}` | Stream object by CID as octet-stream (local first, then peer fallback) |
 | `GET` | `/content/image/{cid}` | Same object as WebP with inline disposition (CDN-cacheable) |
 | `GET` | `/namespaces/{namespace}/cid` | `namespace` ∈ `images` \| `files`; returns directory CID for bulk pin |

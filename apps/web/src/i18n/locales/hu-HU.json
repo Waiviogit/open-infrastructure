@@ -1140,6 +1140,8 @@
   "object_create_image_remove": "Eltávolítás",
   "object_create_image_service_unavailable": "A képszolgáltatás nem érhető el. Ellenőrizd, hogy fut-e az IPFS gateway, és hogy az IPFS_GATEWAY_SERVER_URL be van-e állítva a .env fájlban.",
   "object_create_image_upload_error": "A feltöltés nem sikerült, próbáld újra",
+  "ipfs_upload_rate_limited": "Túl sok feltöltés. Várj egy percet, és próbáld újra.",
+  "ipfs_upload_quota_exceeded": "Elérted a mai feltöltési korlátot. Próbáld újra holnap.",
   "object_create_image_uploading": "Feltöltés…",
   "object_create_image_url_copied": "URL másolva",
   "object_create_image_zone_title": "Kép",

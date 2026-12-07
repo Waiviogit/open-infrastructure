@@ -1197,6 +1197,8 @@
   "object_create_image_remove": "Удалить",
   "object_create_image_service_unavailable": "Сервис изображений недоступен. Проверьте, что шлюз IPFS запущен и IPFS_GATEWAY_SERVER_URL задан в .env.",
   "object_create_image_upload_error": "Не удалось загрузить, попробуйте снова",
+  "ipfs_upload_rate_limited": "Слишком много загрузок. Подождите минуту и попробуйте снова.",
+  "ipfs_upload_quota_exceeded": "Вы достигли дневного лимита загрузок. Попробуйте завтра.",
   "object_create_image_uploading": "Загрузка…",
   "object_create_image_url_copied": "URL скопирован",
   "object_create_image_zone_title": "Изображение",

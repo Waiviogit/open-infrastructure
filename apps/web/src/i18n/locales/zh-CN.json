@@ -1134,6 +1134,8 @@
   "object_create_image_remove": "移除",
   "object_create_image_service_unavailable": "图片服务不可用。请检查 IPFS 网关是否正在运行，以及 .env 中是否已设置 IPFS_GATEWAY_SERVER_URL。",
   "object_create_image_upload_error": "上传失败，请重试",
+  "ipfs_upload_rate_limited": "上传次数过多。请等待一分钟后重试。",
+  "ipfs_upload_quota_exceeded": "你已达到今天的上传上限。请明天再试。",
   "object_create_image_uploading": "上传中…",
   "object_create_image_url_copied": "URL 已复制",
   "object_create_image_zone_title": "图片",

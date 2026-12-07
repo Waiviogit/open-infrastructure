@@ -101,9 +101,10 @@ Query service MUST return stable machine-readable codes for governance resolutio
 | `PLAN_ENTITLEMENT_REQUIRED` | Requested governance capability is not available in current subscription plan. |
 | `GLOBAL_POLICY_VIOLATION` | Request attempts to bypass or conflict with mandatory global policy. |
 | `MASK_EVALUATION_TIMEOUT` | Query mask computation exceeded configured timeout budget. |
-| `RATE_LIMIT_EXCEEDED` | Request exceeded the per-minute limit of its tier (HTTP 429, `Retry-After`). See [rate-limiting.md](rate-limiting.md). |
+| `RATE_LIMIT_EXCEEDED` | Request exceeded the per-minute limit of its tier (HTTP 429, `Retry-After`). See [rate-limiting.md](rate-limiting.md); ipfs-gateway uploads: [upload-rate-limit.md](../apps/ipfs-gateway/spec/upload-rate-limit.md). |
 | `QUOTA_EXCEEDED` | Request exceeded the per-day quota of its tier (HTTP 429, `Retry-After`). |
 | `API_KEY_INVALID` | `X-API-Key` / bearer API key is malformed, unknown or revoked (HTTP 401). |
+| `API_KEY_CHECK_UNAVAILABLE` | ipfs-gateway could not verify an API key with auth-api (HTTP 503); retry later or upload with the access token. |
 
 auth-api API key management ([api-keys.md](../apps/auth-api/spec/api-keys.md)):
 

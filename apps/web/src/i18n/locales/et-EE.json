@@ -1140,6 +1140,8 @@
   "object_create_image_remove": "Eemalda",
   "object_create_image_service_unavailable": "Pilditeenus pole saadaval. Kontrolli, et IPFS-lüüs töötab ja IPFS_GATEWAY_SERVER_URL on failis .env määratud.",
   "object_create_image_upload_error": "Üleslaadimine ebaõnnestus, proovi uuesti",
+  "ipfs_upload_rate_limited": "Liiga palju üleslaadimisi. Oota minut ja proovi uuesti.",
+  "ipfs_upload_quota_exceeded": "Oled jõudnud tänase üleslaadimise piirini. Proovi homme uuesti.",
   "object_create_image_uploading": "Üleslaadimine…",
   "object_create_image_url_copied": "URL kopeeritud",
   "object_create_image_zone_title": "Pilt",

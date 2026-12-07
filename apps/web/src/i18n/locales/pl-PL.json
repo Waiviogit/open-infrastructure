@@ -1152,6 +1152,8 @@
   "object_create_image_remove": "Usuń",
   "object_create_image_service_unavailable": "Usługa obrazów jest niedostępna. Sprawdź, czy brama IPFS działa i czy w .env ustawiono IPFS_GATEWAY_SERVER_URL.",
   "object_create_image_upload_error": "Przesyłanie nie powiodło się, spróbuj ponownie",
+  "ipfs_upload_rate_limited": "Zbyt wiele przesłań. Odczekaj minutę i spróbuj ponownie.",
+  "ipfs_upload_quota_exceeded": "Osiągnięto dzisiejszy limit przesłań. Spróbuj ponownie jutro.",
   "object_create_image_uploading": "Przesyłanie…",
   "object_create_image_url_copied": "Skopiowano URL",
   "object_create_image_zone_title": "Obraz",

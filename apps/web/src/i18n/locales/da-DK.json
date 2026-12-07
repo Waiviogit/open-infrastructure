@@ -1140,6 +1140,8 @@
   "object_create_image_remove": "Fjern",
   "object_create_image_service_unavailable": "Billedtjenesten er ikke tilgængelig. Tjek, at IPFS-gatewayen kører, og at IPFS_GATEWAY_SERVER_URL er angivet i .env.",
   "object_create_image_upload_error": "Upload mislykkedes, prøv igen",
+  "ipfs_upload_rate_limited": "For mange uploads. Vent et minut, og prøv igen.",
+  "ipfs_upload_quota_exceeded": "Du har nået dagens uploadgrænse. Prøv igen i morgen.",
   "object_create_image_uploading": "Uploader…",
   "object_create_image_url_copied": "URL kopieret",
   "object_create_image_zone_title": "Billede",

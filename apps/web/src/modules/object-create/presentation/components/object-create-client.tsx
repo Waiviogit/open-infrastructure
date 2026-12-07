@@ -7,6 +7,8 @@ import { flushSync } from 'react-dom';
 import { OBJECT_TYPE_REGISTRY } from '@opden-data-layer/core/object-type-registry';
 
 import { useI18n } from '@/i18n/providers/i18n-provider';
+import type { Translate } from '@/i18n/types';
+import { ipfsUploadLimitMessageKey } from '@/shared/domain';
 import { useInstantNavigation } from '@/shared/presentation';
 
 import { useObjectCreateForm } from '../../application/use-object-create-form';
@@ -27,6 +29,17 @@ import { ObjectPreviewPanel } from './object-preview-panel';
 import { PendingOpsDock } from './pending-ops-dock';
 import { ObjectTypeSelector } from './object-type-selector';
 import { RelationsEditor } from './relations-editor';
+
+function objectCreateErrorMessage(error: string, t: Translate): string {
+  if (error === 'validation') {
+    return t('object_edit_validation_error');
+  }
+  if (error === 'publish_failed') {
+    return t('create_object_error');
+  }
+  const limitKey = ipfsUploadLimitMessageKey(error);
+  return limitKey ? t(limitKey) : error;
+}
 
 export type ObjectCreateClientProps = {
   username: string;
@@ -195,11 +208,7 @@ export function ObjectCreateClient({
 
         {form.error ? (
           <p className="mb-4 text-body-sm text-accent" role="alert">
-            {form.error === 'validation'
-              ? t('object_edit_validation_error')
-              : form.error === 'publish_failed'
-                ? t('create_object_error')
-                : form.error}
+            {objectCreateErrorMessage(form.error, t)}
           </p>
         ) : null}
 

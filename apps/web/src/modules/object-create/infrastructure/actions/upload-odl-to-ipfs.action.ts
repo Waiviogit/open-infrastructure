@@ -2,6 +2,7 @@
 
 import { getIpfsGatewayServerBaseUrl } from '@/config/get-ipfs-gateway-server-base-url';
 import { getBearerAccessToken } from '@/shared/infrastructure/auth/get-bearer-access-token.server';
+import { ipfsUploadLimitError } from '@/shared/domain';
 import { safeFetch } from '@/shared/infrastructure/http/safe-fetch.server';
 
 export type UploadOdlToIpfsResult = { cid: string } | { error: string };
@@ -40,7 +41,7 @@ export async function uploadOdlToIpfs(
 
   const res = fetched.response;
   if (!res.ok) {
-    return { error: 'upload_failed' };
+    return { error: (await ipfsUploadLimitError(res)) ?? 'upload_failed' };
   }
 
   let data: { cid?: string };

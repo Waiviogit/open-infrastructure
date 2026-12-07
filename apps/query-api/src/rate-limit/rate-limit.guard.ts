@@ -9,12 +9,13 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
-import type { Request, Response } from 'express';
-
 import {
   RATE_LIMIT_ERROR_CODES,
+  setRateLimitHeaders,
   type RateLimitMode,
-} from '../constants/rate-limit.constants';
+} from '@opden-data-layer/clients';
+import type { Request, Response } from 'express';
+
 import { AccountTierResolver } from './account-tier-resolver.service';
 import {
   ApiKeyInvalidError,
@@ -23,7 +24,6 @@ import {
   type CountedIdentity,
 } from './caller-identity';
 import { CallerIdentityService } from './caller-identity.service';
-import type { RateLimitDecision } from './rate-limit-decision';
 import { RateLimiterService } from './rate-limiter.service';
 import { SKIP_RATE_LIMIT_KEY } from './skip-rate-limit.decorator';
 
@@ -33,12 +33,6 @@ function subjectLabel(identity: CountedIdentity): string {
   return identity.kind === 'account'
     ? `account ${identity.account} (${identity.via})`
     : `ip ${identity.ipSubject.slice(0, IP_SUBJECT_LOG_CHARS)}`;
-}
-
-function setRateLimitHeaders(res: Response, decision: RateLimitDecision): void {
-  res.setHeader('RateLimit-Limit', String(decision.limit));
-  res.setHeader('RateLimit-Remaining', String(decision.remaining));
-  res.setHeader('RateLimit-Reset', String(decision.resetSec));
 }
 
 /**

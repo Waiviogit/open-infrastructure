@@ -1146,6 +1146,8 @@
   "object_create_image_remove": "Quitar",
   "object_create_image_service_unavailable": "El servicio de imágenes no está disponible. Comprueba que el gateway de IPFS esté en ejecución y que IPFS_GATEWAY_SERVER_URL esté definido en .env.",
   "object_create_image_upload_error": "Error al subir, inténtalo de nuevo",
+  "ipfs_upload_rate_limited": "Demasiadas subidas. Espera un minuto y vuelve a intentarlo.",
+  "ipfs_upload_quota_exceeded": "Has alcanzado el límite de subidas de hoy. Vuelve a intentarlo mañana.",
   "object_create_image_uploading": "Subiendo…",
   "object_create_image_url_copied": "URL copiada",
   "object_create_image_zone_title": "Imagen",

@@ -1,3 +1,4 @@
+import { INTERNAL_API_KEY_MIN_LENGTH } from '@opden-data-layer/clients';
 import { z } from 'zod';
 
 import {
@@ -50,6 +51,15 @@ export const authApiConfigSchema = z.object({
   ),
   HIVESIGNER_SCOPE: nonEmptyOr(DEFAULT_HIVESIGNER_SCOPE),
   HIVESIGNER_API_URL: nonEmptyOr(DEFAULT_HIVESIGNER_API_URL).pipe(z.string().url()),
+  /**
+   * Shared service key (same value in query-api, ipfs-gateway, web). Authorizes the
+   * internal routes (`/auth/v1/internal/*`); unset = those routes answer 401.
+   */
+  INTERNAL_API_KEY: z
+    .string()
+    .optional()
+    .transform((s) => (s?.trim() ? s.trim() : undefined))
+    .pipe(z.string().min(INTERNAL_API_KEY_MIN_LENGTH).optional()),
 });
 
 export type AuthApiEnv = z.infer<typeof authApiConfigSchema>;

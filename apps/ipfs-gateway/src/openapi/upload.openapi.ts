@@ -15,9 +15,22 @@ const ipfsUploadResultSchema = registry.register(
   }),
 );
 
+/** Either an access token / API key as bearer, or an API key in `X-API-Key`. */
+const UPLOAD_SECURITY: Record<string, string[]>[] = [{ bearerAuth: [] }, { apiKeyAuth: [] }];
+
+const uploadAccessResponses = {
+  401: { description: 'Missing or invalid access token, or `API_KEY_INVALID`' },
+  429: {
+    description:
+      'Upload limit of the account reached (`RATE_LIMIT_EXCEEDED` per minute, `QUOTA_EXCEEDED` per day); see `Retry-After`',
+  },
+  503: { description: '`API_KEY_CHECK_UNAVAILABLE`: the API key cannot be checked right now' },
+};
+
 registry.registerPath({
   method: 'post',
   path: '/upload/image',
+  security: UPLOAD_SECURITY,
   summary: 'Upload image (converted to WebP) to IPFS',
   description:
     `Accepts multipart form field \`file\`. Max upload size is ${UPLOAD_IMAGE_MAX_FILE_BYTES / (1024 * 1024)} MiB per file. ` +
@@ -45,12 +58,14 @@ registry.registerPath({
     },
     400: { description: 'Invalid or missing file' },
     413: { description: 'File exceeds maximum size (50 MiB)' },
+    ...uploadAccessResponses,
   },
 });
 
 registry.registerPath({
   method: 'post',
   path: '/upload/file',
+  security: UPLOAD_SECURITY,
   summary: 'Stream a binary file to IPFS (ODL envelopes)',
   description:
     'Accepts raw bytes as `application/octet-stream`. ' +
@@ -82,5 +97,6 @@ registry.registerPath({
     413: {
       description: `File exceeds maximum size (${UPLOAD_FILE_MAX_BYTES / (1024 * 1024)} MiB)`,
     },
+    ...uploadAccessResponses,
   },
 });

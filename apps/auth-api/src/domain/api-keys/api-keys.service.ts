@@ -3,6 +3,8 @@ import type { Kysely } from 'kysely';
 import {
   apiKeyPreview,
   generateApiKey,
+  isApiKeySecretValid,
+  parseApiKey,
   RedisClientFactory,
 } from '@opden-data-layer/clients';
 import { sharedRedisKey } from '@opden-data-layer/core';
@@ -10,16 +12,25 @@ import { KYSELY_AUTH } from '../../database';
 import type { ApiKey, AuthDatabase } from '../../database';
 import { ApiKeysRepository } from '../../repositories/api-keys.repository';
 import { API_KEYS_MAX_ACTIVE_PER_ACCOUNT } from './api-keys.constants';
-import { ApiKeyNotFoundError, ApiKeysLimitReachedError } from './api-keys.errors';
+import {
+  ApiKeyInvalidError,
+  ApiKeyNotFoundError,
+  ApiKeysLimitReachedError,
+} from './api-keys.errors';
 import type {
   ApiKeyListResponse,
   ApiKeyView,
   CreatedApiKeyResponse,
+  VerifiedApiKey,
 } from './api-keys.types';
+
+/** Caches of key lookups kept by the services that verify keys; dropped on revocation. */
+const CACHED_LOOKUP_KEYS = [sharedRedisKey.queryApiApiKey, sharedRedisKey.ipfsGatewayApiKey];
 
 /**
  * Issues and revokes per-account API keys. `account` is always the JWT subject;
- * every repository call is scoped to it. query-api verifies the keys on requests.
+ * every repository call is scoped to it. query-api verifies the keys on requests itself;
+ * other services (ipfs-gateway) ask {@link ApiKeysService.verify} through the internal route.
  * @see docs/apps/auth-api/spec/api-keys.md
  */
 @Injectable()
@@ -68,20 +79,34 @@ export class ApiKeysService {
     if (!revoked) {
       throw new ApiKeyNotFoundError(keyId);
     }
-    await this.dropQueryApiCache(keyId);
+    await Promise.all(CACHED_LOOKUP_KEYS.map((keyOf) => this.dropCachedLookup(keyOf(keyId))));
   }
 
   /**
-   * query-api caches key lookups briefly; dropping the entry makes revocation apply
-   * to the next request. On failure the cached entry still expires on its own TTL.
+   * The owner of a presented key. Throws {@link ApiKeyInvalidError} for a malformed,
+   * unknown, revoked or wrong key; a database error is re-thrown as is.
    */
-  private async dropQueryApiCache(keyId: string): Promise<void> {
+  async verify(key: string): Promise<VerifiedApiKey> {
+    const parsed = parseApiKey(key);
+    if (!parsed) {
+      throw new ApiKeyInvalidError();
+    }
+    const row = await this.keys.findActiveByKeyId(parsed.keyId);
+    if (!row || !isApiKeySecretValid(parsed.secret, row.secret_hash)) {
+      throw new ApiKeyInvalidError();
+    }
+    return { valid: true, account: row.account, keyId: row.key_id };
+  }
+
+  /**
+   * query-api and ipfs-gateway cache key lookups briefly; dropping the entries makes
+   * revocation apply to the next request. On failure an entry still expires on its own TTL.
+   */
+  private async dropCachedLookup(redisKey: string): Promise<void> {
     try {
-      await this.redis.getClient().del(sharedRedisKey.queryApiApiKey(keyId));
+      await this.redis.getClient().del(redisKey);
     } catch (e) {
-      this.logger.warn(
-        `API key ${keyId} revoked, cache not dropped: ${(e as Error).message}`,
-      );
+      this.logger.warn(`API key revoked, cache ${redisKey} not dropped: ${(e as Error).message}`);
     }
   }
 }

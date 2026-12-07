@@ -1134,6 +1134,8 @@
   "object_create_image_remove": "Alih keluar",
   "object_create_image_service_unavailable": "Perkhidmatan imej tidak tersedia. Pastikan get laluan IPFS sedang berjalan dan IPFS_GATEWAY_SERVER_URL ditetapkan dalam .env.",
   "object_create_image_upload_error": "Muat naik gagal, cuba lagi",
+  "ipfs_upload_rate_limited": "Terlalu banyak muat naik. Tunggu seminit dan cuba lagi.",
+  "ipfs_upload_quota_exceeded": "Anda telah mencapai had muat naik hari ini. Cuba lagi esok.",
   "object_create_image_uploading": "Memuat naik…",
   "object_create_image_url_copied": "URL disalin",
   "object_create_image_zone_title": "Imej",

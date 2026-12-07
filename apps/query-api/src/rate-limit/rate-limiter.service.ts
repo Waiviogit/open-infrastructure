@@ -1,21 +1,19 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { RedisClientFactory } from '@opden-data-layer/clients';
-
-import {
-  RATE_LIMIT_COUNTER_TTL_SLACK_SEC,
-  RATE_LIMIT_DAY_SEC,
-  RATE_LIMIT_MINUTE_SEC,
-  type LimitedTier,
-  type TierLimits,
-} from '../constants/rate-limit.constants';
-import { redisKey } from '../constants/redis-keys';
-import type { RateLimitSubject } from './caller-identity';
 import {
   decideRateLimit,
   fixedWindow,
+  RATE_LIMIT_COUNTER_TTL_SLACK_SEC,
+  RATE_LIMIT_DAY_SEC,
+  RATE_LIMIT_MINUTE_SEC,
+  RedisClientFactory,
   type RateLimitDecision,
-} from './rate-limit-decision';
+  type TierLimits,
+} from '@opden-data-layer/clients';
+
+import type { LimitedTier } from '../constants/rate-limit.constants';
+import { redisKey } from '../constants/redis-keys';
+import type { RateLimitSubject } from './caller-identity';
 
 export interface RateLimitUsage {
   minute: number;

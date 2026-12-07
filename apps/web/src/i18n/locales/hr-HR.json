@@ -1146,6 +1146,8 @@
   "object_create_image_remove": "Ukloni",
   "object_create_image_service_unavailable": "Usluga za slike nije dostupna. Provjerite radi li IPFS gateway i je li IPFS_GATEWAY_SERVER_URL postavljen u .env.",
   "object_create_image_upload_error": "Prijenos nije uspio, pokušajte ponovno",
+  "ipfs_upload_rate_limited": "Previše prijenosa. Pričekajte minutu i pokušajte ponovno.",
+  "ipfs_upload_quota_exceeded": "Dosegnuli ste današnje ograničenje prijenosa. Pokušajte ponovno sutra.",
   "object_create_image_uploading": "Prijenos…",
   "object_create_image_url_copied": "URL kopiran",
   "object_create_image_zone_title": "Slika",

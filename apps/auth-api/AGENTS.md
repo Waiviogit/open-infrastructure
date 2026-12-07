@@ -42,7 +42,7 @@ src/
 | `session/` | Issue tokens, refresh sessions, logout / revoke |
 | `callback/` | HiveSigner OAuth code exchange |
 | `token/` | JWT signing + verification (`TokenModule` + `TokenService`) |
-| `api-keys/` | Issue, list, revoke the account's API keys (`ApiKeysService`) — [spec](../../docs/apps/auth-api/spec/api-keys.md) |
+| `api-keys/` | Issue, list, revoke and verify the account's API keys (`ApiKeysService`) — [spec](../../docs/apps/auth-api/spec/api-keys.md) |
 | `providers/` | Hive chain client (e.g. posting public key lookup) |
 
 ## Request flow
@@ -69,11 +69,12 @@ Add new behavior with **new classes** or small modules — do not grow orchestra
 ## Database
 
 - Inject **`KYSELY_AUTH`** (not `KYSELY` used in other apps). Tables: `auth_challenges`, `auth_identities`, `refresh_sessions`, `api_keys` (see `database/types.ts`; `api_keys` is typed in `@opden-data-layer/odl-db-types` because query-api reads it too).
-- Auth state is persisted in Postgres only. **Redis** is used for one thing: dropping query-api's cached API key lookup on revocation (`sharedRedisKey.queryApiApiKey`).
+- Auth state is persisted in Postgres only. **Redis** is used for one thing: dropping the cached API key lookups of query-api and ipfs-gateway on revocation (`sharedRedisKey.queryApiApiKey`, `sharedRedisKey.ipfsGatewayApiKey`).
 - Repositories that take part in a transaction follow the root `executor(trx?)` pattern (`api-keys.repository.ts`).
 
 ## HTTP surface
 
 - Login routes (`AuthController`) have **no Nest guards** — security is enforced inside services (challenge validation, JWT verification on refresh/logout, etc.).
-- `ApiKeysController` (`/auth/v1/api-keys`) is the one guarded controller: `JwtAccessGuard` from `@opden-data-layer/clients`, with `JwtService` from `TokenModule` (same secret, no second JWT registration).
+- `ApiKeysController` (`/auth/v1/api-keys`) is guarded by `JwtAccessGuard` from `@opden-data-layer/clients`, with `JwtService` from `TokenModule` (same secret, no second JWT registration).
+- `InternalApiKeysController` (`/auth/v1/internal/api-keys/verify`) is guarded by `InternalServiceKeyGuard` (`X-API-Key` = `INTERNAL_API_KEY`) for server-to-server key checks (ipfs-gateway). nginx blocks `/auth/v1/internal/`; put new internal routes under that path.
 - If you add a guard or public route, document it explicitly and keep auth checks in one place.

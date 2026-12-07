@@ -14,11 +14,16 @@ import {
   uploadImageToIpfs,
 } from '@/modules/object-create/infrastructure/actions/upload-image.action';
 import { uploadImageFromUrl } from '@/modules/object-create/infrastructure/actions/upload-image-from-url.action';
+import { ipfsUploadLimitMessageKey } from '@/shared/domain';
 
 function messageForImageUploadError(
   code: UploadImageToIpfsErrorCode | string | undefined,
   t: Translate,
 ): string {
+  const limitKey = ipfsUploadLimitMessageKey(code);
+  if (limitKey) {
+    return t(limitKey);
+  }
   if (code === 'service_unavailable') {
     const specific = t('object_create_image_service_unavailable');
     if (specific !== 'object_create_image_service_unavailable') {

@@ -16,3 +16,13 @@ export interface ApiKeyListResponse {
 export interface CreatedApiKeyResponse extends ApiKeyView {
   key: string;
 }
+
+/** A key that passed verification: its owner account and public id. */
+export interface VerifiedApiKey {
+  valid: true;
+  account: string;
+  keyId: string;
+}
+
+/** Answer of the internal verify endpoint: the key's owner, or `valid: false`. */
+export type VerifiedApiKeyResponse = VerifiedApiKey | { valid: false };

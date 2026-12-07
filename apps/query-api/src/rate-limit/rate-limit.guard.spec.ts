@@ -6,9 +6,8 @@ import {
 } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
-import type { RedisClientFactory } from '@opden-data-layer/clients';
+import type { RateLimitMode, RedisClientFactory, TierLimits } from '@opden-data-layer/clients';
 
-import type { RateLimitMode, TierLimits } from '../constants/rate-limit.constants';
 import { AccountTierResolver } from './account-tier-resolver.service';
 import { ApiKeyInvalidError, type CallerIdentity } from './caller-identity';
 import type { CallerIdentityService } from './caller-identity.service';
