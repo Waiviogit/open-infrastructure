@@ -26,6 +26,7 @@ export class UserObjectPowersRepository {
     }
   }
 
+  /** Inserts the row; keeps an existing row for the account untouched. */
   async create(account: string, waiv_power: number): Promise<void> {
     await this.db
       .insertInto('user_object_powers')
@@ -35,6 +36,7 @@ export class UserObjectPowersRepository {
         raw_waiv_power: waiv_power,
         waiv_power_dirty: false,
       })
+      .onConflict((oc) => oc.column('account').doNothing())
       .execute();
   }
 

@@ -54,7 +54,9 @@ Emitted (in-process event) when the posting account acts in:
 - `update_vote`
 - `rank_vote`
 
-**Handler:** if `account` already exists → no-op. Else call Hive Engine `contracts` `findOne` on `tokens` / `balances` with `{ symbol: 'WAIV', account }`, set `raw_waiv_power = waiv_power = stake + delegationsIn`, **insert** row.
+**Handler:** if `account` already exists → no-op. Else call Hive Engine `contracts` `findOne` on `tokens` / `balances` with `{ symbol: 'WAIV', account }`, set `raw_waiv_power = waiv_power = stake + delegationsIn`, **insert** row (`ON CONFLICT (account) DO NOTHING`).
+
+One transaction or batch file usually holds several events of one author, so the event arrives several times at once. Concurrent calls for the same account share one lookup (one Hive Engine request, one insert); the conflict clause covers a row written in between.
 
 ## Indexer: `user_object_powers.update`
 
