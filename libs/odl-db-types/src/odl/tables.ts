@@ -67,6 +67,7 @@ export interface OdlDatabase {
   thread_active_votes: ThreadActiveVotesTable;
   post_sync_queue: PostSyncQueueTable;
   account_sync_queue: AccountSyncQueueTable;
+  batch_import_queue: BatchImportQueueTable;
   scheduler_job_runs: SchedulerJobRunsTable;
   scheduler_job_queue: SchedulerJobQueueTable;
   site_registry: SiteRegistryTable;
@@ -875,6 +876,38 @@ export interface AccountSyncQueueTable {
 export type AccountSyncQueueRow = Selectable<AccountSyncQueueTable>;
 export type NewAccountSyncQueueRow = Insertable<AccountSyncQueueTable>;
 export type AccountSyncQueueRowUpdate = Updateable<AccountSyncQueueTable>;
+
+// ---------------------------------------------------------------------------
+// batch_import_queue (chain-indexer durable IPFS batch import)
+// ---------------------------------------------------------------------------
+
+export type BatchImportQueueStatus = 'pending' | 'done' | 'rejected' | 'failed';
+
+/** BIGINT columns come back from pg as strings (no INT8 type parser). */
+type PgBigint = ColumnType<string, number | string | bigint, number | string | bigint>;
+
+export interface BatchImportQueueTable {
+  id: Generated<string>;
+  trx_id: string;
+  trx_index: number;
+  op_index: number;
+  event_index: number;
+  block_num: PgBigint;
+  block_timestamp: string;
+  event_seq: PgBigint;
+  creator: string;
+  ref: string;
+  status: ColumnType<BatchImportQueueStatus, BatchImportQueueStatus | undefined, BatchImportQueueStatus>;
+  attempts: Generated<number>;
+  next_attempt_at: PgBigint;
+  next_event_index: Generated<number>;
+  last_error: string | null;
+  enqueued_at: PgBigint;
+  finished_at: ColumnType<string | null, number | null | undefined, number | null>;
+}
+
+export type BatchImportQueueRow = Selectable<BatchImportQueueTable>;
+export type NewBatchImportQueueRow = Insertable<BatchImportQueueTable>;
 
 // ---------------------------------------------------------------------------
 // scheduler_job_runs (apps/scheduler run metadata)

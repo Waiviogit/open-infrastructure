@@ -83,6 +83,7 @@ flowchart LR
 | [Wallet notifications](wallet-notifications.md) | Notify-only Hive L1 wallet ops → notification stream (no wallet history in PG) |
 | [Hive delegations](hive-delegations.md) | HP `delegate_vesting_shares` and RC `custom_json` id `rc` → `user_delegations` / `user_rc_delegations` |
 | [ODL pipeline](odl-pipeline.md) | Envelope, actions, repositories, write guards, batch import |
+| [Batch import queue](batch-import-queue.md) | `batch_import_queue`: IPFS batch files replayed in chain order, resume after restart, retries, `failed` alert |
 | [OBL parser](obl-parser.md) | Open Business Layer `custom_json` actions, mutual ledger, payments, disputes |
 | [Vote ingestion](vote-ingestion.md) | Hive `vote` → `post_active_votes` + `post_sync_queue`; worker fills `rshares` and ghost posts |
 | [Account sync](account-sync.md) | `account_sync_queue`: `get_accounts` + followers/following/muted backfill when account is missing or on create |

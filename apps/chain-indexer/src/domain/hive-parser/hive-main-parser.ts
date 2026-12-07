@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { SignedBlock } from '@hiveio/dhive/lib/chain/block';
 import { HiveTransaction } from '@opden-data-layer/clients';
 import { AccountLastActivityService } from '../hive-social/account-last-activity.service';
+import { BlockRetryRequiredError } from './block-retry-required.error';
 import type { HiveOperationHandlerContext } from './hive-handler-context';
 import {
   HIVE_OPERATION_HANDLERS,
@@ -48,6 +49,9 @@ export class HiveMainParser {
         try {
           await handler.handle(payload, context);
         } catch (error: unknown) {
+          if (error instanceof BlockRetryRequiredError) {
+            throw error;
+          }
           const base =
             error instanceof Error ? error.message : String(error);
           const pgDetail =

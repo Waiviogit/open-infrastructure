@@ -145,12 +145,16 @@ export class IpfsClient {
 
   /**
    * Read object from IPFS as a Node readable stream.
+   * `timeoutMs` bounds the whole read (headers and body): Kubo keeps searching for a CID it
+   * does not have, so a caller that must not hang passes one; the stream then errors.
    */
-  async cat(cid: string): Promise<Readable> {
+  async cat(cid: string, options?: { timeoutMs?: number }): Promise<Readable> {
     const url = new URL(`${this.apiUrl}/api/v0/cat`);
     url.searchParams.set('arg', cid);
 
-    const res = await fetch(url, { method: 'POST' });
+    const signal =
+      options?.timeoutMs !== undefined ? AbortSignal.timeout(options.timeoutMs) : undefined;
+    const res = await fetch(url, { method: 'POST', signal });
     if (!res.ok || !res.body) {
       const text = await res.text().catch(() => '');
       this.logger.error(`IPFS cat failed: ${res.status} ${text}`);

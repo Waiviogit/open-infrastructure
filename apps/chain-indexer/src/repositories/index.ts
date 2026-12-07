@@ -13,6 +13,7 @@ export { ThreadsRepository } from './threads.repository';
 export { PostSyncQueueRepository } from './post-sync-queue.repository';
 export { PostReblogPendingRepository } from './post-reblog-pending.repository';
 export { AccountSyncQueueRepository } from './account-sync-queue.repository';
+export { BatchImportQueueRepository } from './batch-import-queue.repository';
 export { CanonicalRecomputeRepository } from './canonical-recompute.repository';
 export { SiteRegistryRepository } from './site-registry.repository';
 export { UserObjectPowersRepository } from './user-object-powers.repository';

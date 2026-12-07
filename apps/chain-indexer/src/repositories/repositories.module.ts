@@ -15,6 +15,7 @@ import { ThreadsRepository } from './threads.repository';
 import { PostSyncQueueRepository } from './post-sync-queue.repository';
 import { PostReblogPendingRepository } from './post-reblog-pending.repository';
 import { AccountSyncQueueRepository } from './account-sync-queue.repository';
+import { BatchImportQueueRepository } from './batch-import-queue.repository';
 import { CanonicalRecomputeRepository } from './canonical-recompute.repository';
 import { SiteRegistryRepository } from './site-registry.repository';
 import { ObjectCategoriesRepository } from './object-categories.repository';
@@ -62,6 +63,7 @@ import { MessagesRepository } from './messages.repository';
     PostSyncQueueRepository,
     PostReblogPendingRepository,
     AccountSyncQueueRepository,
+    BatchImportQueueRepository,
     CanonicalRecomputeRepository,
     SiteRegistryRepository,
     ObjectCategoriesRepository,
@@ -103,6 +105,7 @@ import { MessagesRepository } from './messages.repository';
     PostSyncQueueRepository,
     PostReblogPendingRepository,
     AccountSyncQueueRepository,
+    BatchImportQueueRepository,
     CanonicalRecomputeRepository,
     SiteRegistryRepository,
     ObjectCategoriesRepository,

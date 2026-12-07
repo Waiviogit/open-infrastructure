@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BlockRetryRequiredError } from '../hive-parser/block-retry-required.error';
 import { dispatchEnvelope, type OdlActionHandler } from './envelope-dispatcher';
 
 const envelopeSchema = z.object({
@@ -74,5 +75,56 @@ describe('dispatchEnvelope', () => {
     );
 
     expect(handler.handle).not.toHaveBeenCalled();
+  });
+  describe('handler failures', () => {
+    function optionsWith(
+      handler: OdlActionHandler,
+      logger = { warn: jest.fn(), log: jest.fn(), error: jest.fn() },
+    ) {
+      return {
+        schema: envelopeSchema,
+        handlerMap: { test_action: handler },
+        governanceCache: { resolvePlatform: async () => ({ banned: [] }) },
+        logger,
+        encodeEventSeq: () => BigInt(42),
+        hiveCtx: {
+          blockNum: 1,
+          transactionIndex: 2,
+          operationIndex: 3,
+          transaction: { transaction_id: 'tx-1' },
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+        account: 'alice',
+      };
+    }
+    const json = JSON.stringify({
+      events: [{ action: 'test_action', v: 1, payload: {} }],
+    });
+
+    it('logs an ordinary handler error and goes on', async () => {
+      const logger = { warn: jest.fn(), log: jest.fn(), error: jest.fn() };
+      const handler: OdlActionHandler = {
+        action: 'test_action',
+        handle: jest.fn().mockRejectedValue(new Error('boom')),
+      };
+
+      await expect(
+        dispatchEnvelope(json, optionsWith(handler, logger)),
+      ).resolves.toBeUndefined();
+      expect(logger.error).toHaveBeenCalled();
+    });
+
+    it('rethrows BlockRetryRequiredError so the block is parsed again', async () => {
+      const handler: OdlActionHandler = {
+        action: 'test_action',
+        handle: jest
+          .fn()
+          .mockRejectedValue(new BlockRetryRequiredError('queue down')),
+      };
+
+      await expect(
+        dispatchEnvelope(json, optionsWith(handler)),
+      ).rejects.toThrow(BlockRetryRequiredError);
+    });
   });
 });

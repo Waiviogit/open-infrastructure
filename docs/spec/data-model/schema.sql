@@ -679,6 +679,39 @@ CREATE TABLE account_sync_queue (
 CREATE INDEX idx_account_sync_queue_pending ON account_sync_queue (last_attempt_at NULLS FIRST);
 
 -- ---------------------------------------------------------------------------
+-- batch_import_queue (chain-indexer: IPFS batch files replayed from batch_import events)
+-- See docs/apps/chain-indexer/spec/batch-import-queue.md
+-- ---------------------------------------------------------------------------
+CREATE TABLE batch_import_queue (
+  id               BIGSERIAL PRIMARY KEY,
+  trx_id           TEXT NOT NULL,
+  trx_index        INTEGER NOT NULL,
+  op_index         INTEGER NOT NULL,
+  event_index      INTEGER NOT NULL,
+  block_num        BIGINT NOT NULL,
+  block_timestamp  TEXT NOT NULL,
+  event_seq        BIGINT NOT NULL,
+  creator          TEXT NOT NULL,
+  ref              TEXT NOT NULL,
+  status           TEXT NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'done', 'rejected', 'failed')),
+  attempts         INTEGER NOT NULL DEFAULT 0,
+  next_attempt_at  BIGINT NOT NULL,
+  next_event_index INTEGER NOT NULL DEFAULT 0,
+  last_error       TEXT,
+  enqueued_at      BIGINT NOT NULL,
+  finished_at      BIGINT,
+  UNIQUE (trx_id, op_index, event_index)
+);
+
+CREATE INDEX idx_batch_import_queue_pending
+  ON batch_import_queue (next_attempt_at, block_num, trx_index, op_index, event_index)
+  WHERE status = 'pending';
+CREATE INDEX idx_batch_import_queue_finished
+  ON batch_import_queue (finished_at)
+  WHERE status IN ('done', 'rejected');
+
+-- ---------------------------------------------------------------------------
 -- user_post_drafts (editor drafts; optional link to Hive post via permlink)
 -- ---------------------------------------------------------------------------
 CREATE TABLE user_post_drafts (

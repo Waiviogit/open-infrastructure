@@ -85,14 +85,11 @@ ODL handlers emit `objectName: null` on `object_update`, `object_status_change`,
 
 ## 8) Batch import (`batch_import`)
 
-1. **`BatchImportHandler`** validates payload (`batchImportPayloadSchema`), then emits **`batch_import.process`** via `EventEmitter2`.
-2. **`BatchImportWorker`** listens asynchronously (`@OnEvent`, async handler).
-3. Supported payload type: **`ipfs`** with a **`ref`** (CID). Other types log and skip.
-4. **Retries:** `BATCH_IMPORT_MAX_RETRIES` (default 3), exponential backoff base `BATCH_IMPORT_RETRY_DELAY_MS` (default 1000 ms): delay = `base * 2^attempt`.
-5. On success, **`IpfsClient.cat(ref)`** streams JSON; the worker parses a top-level **`events`** array (streaming JSON) and dispatches each event through the same action handlers as inline ODL (reusing `OdlEventContext` from the parent operation).
-6. **Author check:** the file is `{ "author", "events" }` and is applied only when `author` (written before `events`) is the `batch_import` signer; otherwise nothing is applied. Files without `author` are accepted only below `BATCH_IMPORT_AUTHOR_REQUIRED_FROM_BLOCK`. See [authorship of IPFS batch files](../../../spec/ipfs-batch-authorship.md).
+1. **`BatchImportHandler`** validates the payload (`batchImportPayloadSchema`: type **`ipfs`**, bare CID in **`ref`**) and writes a row to **`batch_import_queue`** while the block is parsed.
+2. **`BatchImportWorker`** replays queued files in chain order: **`IpfsClient.cat(ref)`** streams JSON, the top-level **`events`** array is dispatched through the same action handlers as inline ODL (child context derived from the `batch_import` event). Failed fetches are retried with backoff, a restart resumes at the next event, a file that stays unreadable for about a day is marked `failed` and reported. Details: [batch import queue](batch-import-queue.md).
+3. **Author check:** the file is `{ "author", "events" }` and is applied only when `author` (written before `events`) is the `batch_import` signer; otherwise nothing is applied. Files without `author` are accepted only below `BATCH_IMPORT_AUTHOR_REQUIRED_FROM_BLOCK`. See [authorship of IPFS batch files](../../../spec/ipfs-batch-authorship.md).
 
-IPFS must be reachable at `IPFS_API_URL` when exercising this path. **The gateway that accepted the upload and chain-indexer must share the same Kubo** — gateway pins via `POST /upload/file`, indexer reads via `cat(ref)`. Different nodes (or split `IPFS_API_URL` values) cause silent batch loss after retries. See skill `ipfs-file-upload` (shared Kubo node).
+IPFS must be reachable at `IPFS_API_URL` when exercising this path. **The gateway that accepted the upload and chain-indexer must share the same Kubo** — gateway pins via `POST /upload/file`, indexer reads via `cat(ref)`. Different nodes (or split `IPFS_API_URL` values) make every fetch time out; the row ends `failed` and an alert is sent. See skill `ipfs-file-upload` (shared Kubo node).
 
 ## 9) Verification
 

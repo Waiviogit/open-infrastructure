@@ -113,8 +113,7 @@ See [waiv-power.md](../../spec/waiv-power.md).
 |----------|----------|---------|-------------|
 | `IPFS_API_URL` | No | `http://localhost:5001` | Kubo (or compatible) HTTP API for `cat` |
 | `IPFS_GATEWAY_URL` | No | — | Optional gateway URL for clients (indexer uses API URL for `cat`) |
-| `BATCH_IMPORT_MAX_RETRIES` | No | `3` | Retries for `ipfs` `cat` in batch import |
-| `BATCH_IMPORT_RETRY_DELAY_MS` | No | `1000` | Base delay for exponential backoff (ms) |
+| `BATCH_IMPORT_INTERVAL_MS` | No | `2000` | Tick of the batch import queue worker (ms); retries, timeouts and limits are constants, see [batch import queue](spec/batch-import-queue.md) |
 
 ### Other (read in config, not all in Zod schema)
 

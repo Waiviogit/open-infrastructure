@@ -1,3 +1,5 @@
+import { BlockRetryRequiredError } from '../hive-parser/block-retry-required.error';
+
 /** Context passed to every custom_json envelope action handler. */
 export interface OdlEventContext {
   action: string;
@@ -140,6 +142,9 @@ export async function dispatchEnvelope(
     try {
       await handler.handle(event.payload, ctx);
     } catch (err: unknown) {
+      if (err instanceof BlockRetryRequiredError) {
+        throw err;
+      }
       logger.error(
         `handler '${event.action}' failed at block ${hiveCtx.blockNum}: ${err instanceof Error ? err.message : String(err)}`,
       );

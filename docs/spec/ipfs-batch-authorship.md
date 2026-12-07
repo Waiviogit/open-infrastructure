@@ -31,7 +31,7 @@ The CID is the hash of the file, so nobody can change the content behind a publi
 | Field | Rule |
 |-------|------|
 | `author` | Hive account name of the account that signs the `batch_import` (`required_posting_auths[0]`, else `required_auths[0]`). One string, exact match. |
-| `events` | Same events as an on-chain ODL envelope (plus OSL replay actions); at most `BATCH_IMPORT_MAX_EVENTS`, file at most `BATCH_IMPORT_MAX_BYTES`. |
+| `events` | Same events as an on-chain ODL envelope (plus OSL replay actions); at most `BATCH_IMPORT_MAX_EVENTS`, file at most `BATCH_IMPORT_MAX_BYTES`. Producers keep a file at **250 events or fewer** so event ids do not overlap the next operation ([batch import queue § limits](../apps/chain-indexer/spec/batch-import-queue.md#limits-for-producers)). |
 
 `author` must come **before** `events`: the indexer streams the file and decides before it applies the first event. Builders write it first: `buildOdlBatchFileJson` and `buildOdlBatchFileFromOp` in `@opden-data-layer/hive-broadcast` (used by `apps/web` and `apps/agent-wallet`). A hand-built file must do the same. `creator` fields inside events are ignored; the signer is the creator of every event.
 

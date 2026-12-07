@@ -51,8 +51,7 @@ export default () => {
       gatewayUrl: env.IPFS_GATEWAY_URL,
     },
     batchImport: {
-      maxRetries: env.BATCH_IMPORT_MAX_RETRIES,
-      retryDelayMs: env.BATCH_IMPORT_RETRY_DELAY_MS,
+      intervalMs: env.BATCH_IMPORT_INTERVAL_MS,
     },
     postSync: {
       intervalMs: env.POST_SYNC_INTERVAL_MS,
