@@ -21,8 +21,3 @@ ignoreUntil = 2027-02-28
 id = "GHSA-w5hq-g745-h8pq"
 reason = "Dev-only via webpack-dev-server -> sockjs; not shipped in production Docker bundles. Fix requires uuid v11+ incompatible with sockjs ^8.3.2."
 ignoreUntil = 2027-02-28
-
-[[IgnoredVulns]]
-id = "GHSA-fc5q-39xc-vjpf"
-reason = "picomatch ReDoS via crafted extglob patterns. No patched npm release (latest 4.0.7 is last_affected; fix PRs #268-#273 open upstream). Only build/watch tooling uses it (prod path: next -> sass -> @parcel/watcher); no app code passes user input as a glob. On release, bump the picomatch@2 / picomatch@>=4 overrides."
-ignoreUntil = 2027-01-31

@@ -58,9 +58,10 @@ describe('buildSystemAlert', () => {
 
 describe('normalizeError', () => {
   it('keeps name, message and stack with causes', () => {
-    const error = Object.assign(new Error('outer'), {
-      cause: new TypeError('inner'),
-    });
+    const cause = new TypeError('inner');
+    cause.stack = 'TypeError: inner\n    at inner (inner.ts:1:1)';
+    const error = Object.assign(new Error('outer'), { cause });
+    error.stack = 'Error: outer\n    at outer (outer.ts:1:1)';
     const normalized = normalizeError(error);
     expect(normalized.name).toBe('Error');
     expect(normalized.message).toBe('outer');
