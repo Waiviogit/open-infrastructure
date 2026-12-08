@@ -1,3 +1,4 @@
+import type { BuildDepositInstructionBroadcastInput } from './build-deposit-instruction-osl-payload';
 import type { HivePendingRewardsView } from './types/hive-wallet-view';
 
 export const HIVE_L1_TRANSFER_ASSETS = ['HIVE', 'HBD'] as const;
@@ -31,6 +32,11 @@ export type WalletTransferModalState = {
   lockAsset?: boolean;
   /** Lock recipient field when deposit routing is fixed. */
   lockRecipient?: boolean;
+  /**
+   * Engine deposit instructions the user saw; recorded on-chain only after the
+   * L1 transfer succeeds (one record per completed deposit).
+   */
+  depositInstruction?: BuildDepositInstructionBroadcastInput;
 };
 
 export type WalletPowerModalState = {

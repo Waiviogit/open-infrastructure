@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import type { HiveEngineCustomJsonPayload } from '@opden-data-layer/hive-broadcast';
 
 import { useI18n } from '@/i18n/providers/i18n-provider';
+import type { MessageKey } from '@/i18n/types';
 import { AppModal, AppModalCloseButton, AppLoader } from '@/shared/presentation';
 
 import type { EngineWithdrawListApiResponse } from '../../../application/dto/engine-swap-api.schema';
@@ -36,7 +37,9 @@ import { useEngineTokenBroadcast } from '../../hooks/use-engine-token-broadcast'
 import { engineTokenBroadcastErrorMessageKey } from '../../utils/engine-token-broadcast-error-message';
 import {
   formatWithdrawMinimumHint,
+  hasWithdrawQuoteError,
   withdrawQuoteErrorMessage,
+  type WithdrawQuoteErrorSource,
 } from '../../utils/withdraw-quote-error-message';
 import { WalletModalBalanceLine } from '../shared/wallet-modal-balance-line';
 import { WalletModalFieldLabel } from '../shared/wallet-modal-field-label';
@@ -78,7 +81,7 @@ export function WalletWithdrawModal({
   const { waivSummary, engineSummary } = useWalletBalances();
 
   const [withdrawList, setWithdrawList] = useState<WithdrawToken[]>([]);
-  const [listError, setListError] = useState<string | null>(null);
+  const [listError, setListError] = useState<MessageKey | null>(null);
   const [listLoading, setListLoading] = useState(false);
   const [inputSymbol, setInputSymbol] = useState('');
   const [outputSymbol, setOutputSymbol] = useState('');
@@ -86,7 +89,9 @@ export function WalletWithdrawModal({
   const [address, setAddress] = useState('');
   const [predictiveAmount, setPredictiveAmount] = useState<number | null>(null);
   const [customJson, setCustomJson] = useState<HiveEngineCustomJsonPayload[]>([]);
-  const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [quoteErrorSource, setQuoteErrorSource] = useState<
+    WithdrawQuoteErrorSource | 'failed' | null
+  >(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [qrSolving, setQrSolving] = useState(false);
@@ -116,7 +121,7 @@ export function WalletWithdrawModal({
       })
       .catch(() => {
         if (!cancelled) {
-          setListError(t('wallet_withdraw_quote_failed'));
+          setListError('wallet_withdraw_quote_failed');
           setWithdrawList([]);
           setInputSymbol('');
           setOutputSymbol('');
@@ -130,7 +135,7 @@ export function WalletWithdrawModal({
     return () => {
       cancelled = true;
     };
-  }, [open, account, state.inputSymbol, state.outputSymbol, t]);
+  }, [open, account, state.inputSymbol, state.outputSymbol]);
 
   const selectedPair = useMemo(
     () => findWithdrawPair(withdrawList, inputSymbol, outputSymbol),
@@ -155,7 +160,7 @@ export function WalletWithdrawModal({
     setAddress('');
     setPredictiveAmount(null);
     setCustomJson([]);
-    setQuoteError(null);
+    setQuoteErrorSource(null);
     setValidationError(null);
     broadcast.setError(null);
   }, [open, inputSymbol, outputSymbol, account]);
@@ -175,7 +180,7 @@ export function WalletWithdrawModal({
     if (!open || !selectedPair || !quantity) {
       setPredictiveAmount(null);
       setCustomJson([]);
-      setQuoteError(null);
+      setQuoteErrorSource(null);
       setQuoteLoading(false);
       return;
     }
@@ -184,7 +189,7 @@ export function WalletWithdrawModal({
     if (amountError) {
       setPredictiveAmount(null);
       setCustomJson([]);
-      setQuoteError(null);
+      setQuoteErrorSource(null);
       return;
     }
 
@@ -204,11 +209,11 @@ export function WalletWithdrawModal({
           }
           setPredictiveAmount(result.predictiveAmount);
           setCustomJson(result.customJsonPayload as HiveEngineCustomJsonPayload[]);
-          setQuoteError(withdrawQuoteErrorMessage(t, result));
+          setQuoteErrorSource(hasWithdrawQuoteError(result) ? result : null);
         })
         .catch(() => {
           if (!cancelled) {
-            setQuoteError(t('wallet_withdraw_quote_failed'));
+            setQuoteErrorSource('failed');
             setPredictiveAmount(null);
             setCustomJson([]);
           }
@@ -231,8 +236,14 @@ export function WalletWithdrawModal({
     quantity,
     quoteAddress,
     previewOnly,
-    t,
   ]);
+
+  const quoteError =
+    quoteErrorSource === null
+      ? null
+      : quoteErrorSource === 'failed'
+        ? t('wallet_withdraw_quote_failed')
+        : withdrawQuoteErrorMessage(t, quoteErrorSource);
 
   const insufficientFunds = selectedPair
     ? isEngineTokenAmountOverMax(quantity, selectedPair.balance)
@@ -419,7 +430,7 @@ export function WalletWithdrawModal({
               <AppLoader layout="center" label={t('activity_loading')} />
             ) : null}
             {listError ? (
-              <p className="text-body-sm text-error">{listError}</p>
+              <p className="text-body-sm text-error">{t(listError)}</p>
             ) : null}
             {!listLoading && !listError && withdrawList.length === 0 ? (
               <p className="text-body-sm text-muted">{t('wallet_withdraw_no_pairs')}</p>

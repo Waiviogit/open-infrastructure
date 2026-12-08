@@ -8,6 +8,7 @@ import { I18nProvider } from '@/i18n/providers/i18n-provider';
 import { WalletTransferModal } from './wallet-transfer-modal';
 
 const mockHiveBroadcast = jest.fn();
+const mockDepositInstructionBroadcast = jest.fn();
 
 jest.mock('@/shared/presentation', () => {
   const modal = jest.requireActual<typeof import('@/shared/presentation/components/app-modal')>(
@@ -42,6 +43,15 @@ jest.mock('../../hooks/use-hive-broadcast', () => ({
   }),
 }));
 
+jest.mock('../../hooks/use-deposit-instruction-broadcast', () => ({
+  useDepositInstructionBroadcast: () => ({
+    broadcast: (...args: unknown[]) => mockDepositInstructionBroadcast(...args),
+    pending: false,
+    error: null,
+    clearError: jest.fn(),
+  }),
+}));
+
 jest.mock('./wallet-balances-context', () => ({
   useWalletBalances: () => ({
     waivSummary: null,
@@ -61,6 +71,8 @@ const messages = {
   wallet_transfer_value_usd: 'Value: {amount} USD',
   available: 'Available',
   memo_optional: 'Memo (optional)',
+  memo: 'Memo',
+  required_field: 'required field',
   wallet_transfer_memo_placeholder: 'Memo',
   wallet_broadcast_approval_note: 'You will be asked to approve this transaction.',
   transfer: 'Transfer',
@@ -116,4 +128,99 @@ describe('WalletTransferModal deposit to savings', () => {
       });
     },
   );
+});
+
+const HBD_DEPOSIT_INSTRUCTION = {
+  destination: 'alice',
+  symbolIn: 'HBD',
+  symbolOut: 'SWAP.HBD',
+  pair: 'HBD -> SWAP.HBD (1.0000 SWAP.HBD per HBD)',
+  exRate: 1,
+  memo: 'SWAP.HBD alice',
+  depositAccount: 'graphene-swap',
+  address: null,
+};
+
+function renderEngineDeposit(onClose: () => void) {
+  return render(
+    <I18nProvider locale="en-US" messages={messages}>
+      <WalletTransferModal
+        open
+        onClose={onClose}
+        account="alice"
+        state={{
+          kind: 'transfer',
+          asset: 'HBD',
+          presetTo: 'graphene-swap',
+          presetMemo: 'SWAP.HBD alice',
+          lockAsset: true,
+          lockRecipient: true,
+          depositInstruction: HBD_DEPOSIT_INSTRUCTION,
+        }}
+      />
+    </I18nProvider>,
+  );
+}
+
+function sendOneHbd() {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Amount' }), {
+    target: { value: '1' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Transfer' }));
+}
+
+describe('WalletTransferModal Engine deposit', () => {
+  beforeEach(() => {
+    mockHiveBroadcast.mockReset();
+    mockDepositInstructionBroadcast.mockReset();
+    mockDepositInstructionBroadcast.mockResolvedValue(true);
+  });
+
+  it('records the deposit instructions once, after the transfer succeeds', async () => {
+    mockHiveBroadcast.mockResolvedValue(true);
+    const onClose = jest.fn();
+    renderEngineDeposit(onClose);
+
+    sendOneHbd();
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(mockHiveBroadcast).toHaveBeenCalledWith([
+      {
+        type: 'transfer',
+        from: 'alice',
+        to: 'graphene-swap',
+        amount: '1.000 HBD',
+        memo: 'SWAP.HBD alice',
+      },
+    ]);
+    expect(mockDepositInstructionBroadcast).toHaveBeenCalledTimes(1);
+    expect(mockDepositInstructionBroadcast).toHaveBeenCalledWith(HBD_DEPOSIT_INSTRUCTION);
+    expect(mockHiveBroadcast.mock.invocationCallOrder[0]).toBeLessThan(
+      mockDepositInstructionBroadcast.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('records nothing when the transfer is not sent', async () => {
+    mockHiveBroadcast.mockResolvedValue(false);
+    const onClose = jest.fn();
+    renderEngineDeposit(onClose);
+
+    sendOneHbd();
+
+    await waitFor(() => expect(mockHiveBroadcast).toHaveBeenCalledTimes(1));
+    expect(mockDepositInstructionBroadcast).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('closes after a sent transfer even if the record is declined', async () => {
+    mockHiveBroadcast.mockResolvedValue(true);
+    mockDepositInstructionBroadcast.mockResolvedValue(false);
+    const onClose = jest.fn();
+    renderEngineDeposit(onClose);
+
+    sendOneHbd();
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(mockHiveBroadcast).toHaveBeenCalledTimes(1);
+  });
 });

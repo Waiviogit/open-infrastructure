@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { useI18n } from '@/i18n/providers/i18n-provider';
+import type { MessageKey } from '@/i18n/types';
 
 import { sumBeneficiaryAmounts } from '../../../domain/invoice-issue';
 import type {
@@ -55,7 +56,7 @@ export function BusinessResolveDisputeModal({
   const [finalAmount, setFinalAmount] = useState('');
   const [lines, setLines] = useState<OblObligationLineApiRow[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailError, setDetailError] = useState<MessageKey | null>(null);
   /** "Reject all" zeroes every line: it needs an explicit second confirmation. */
   const [rejectArmed, setRejectArmed] = useState(false);
 
@@ -89,12 +90,12 @@ export function BusinessResolveDisputeModal({
         }
       })
       .catch(() => {
-        setDetailError(t('business_invoice_detail_load_failed'));
+        setDetailError('business_invoice_detail_load_failed');
       })
       .finally(() => {
         setDetailLoading(false);
       });
-  }, [open, dispute, t]);
+  }, [open, dispute]);
 
   const canSubmitSingle =
     dispute !== null &&
@@ -191,7 +192,7 @@ export function BusinessResolveDisputeModal({
       ) : null}
       {detailError ? (
         <p className="text-caption text-error" role="alert">
-          {detailError}
+          {t(detailError)}
         </p>
       ) : null}
       {linesLoadedMulti ? (

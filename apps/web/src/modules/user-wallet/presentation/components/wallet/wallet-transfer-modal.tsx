@@ -38,6 +38,7 @@ import {
 } from '../../../domain/wallet-modal-balances';
 import type { WalletTransferAsset } from '../../../domain/wallet-modal-types';
 import { isEngineTokenAsset, isHiveL1TransferAsset } from '../../../domain/wallet-modal-types';
+import { useDepositInstructionBroadcast } from '../../hooks/use-deposit-instruction-broadcast';
 import { useEngineTokenBroadcast } from '../../hooks/use-engine-token-broadcast';
 import { useHiveBroadcast } from '../../hooks/use-hive-broadcast';
 import { engineTokenBroadcastErrorMessageKey } from '../../utils/engine-token-broadcast-error-message';
@@ -66,6 +67,7 @@ export function WalletTransferModal({
   const { waivSummary, hiveSummary, engineSummary } = useWalletBalances();
   const engineBroadcast = useEngineTokenBroadcast(account);
   const hiveBroadcast = useHiveBroadcast(account);
+  const depositInstruction = useDepositInstructionBroadcast(account);
 
   const savingsMode = state.fromSavings ? 'from' : state.toSavings ? 'to' : 'none';
   const depositToOwnSavings = Boolean(state.toSavings);
@@ -158,7 +160,8 @@ export function WalletTransferModal({
     return recipientOk && amountOk;
   }, [amount, asset, balanceConfig, depositToOwnSavings, to]);
 
-  const pending = engineBroadcast.pending || hiveBroadcast.pending;
+  const pending =
+    engineBroadcast.pending || hiveBroadcast.pending || depositInstruction.pending;
   const error = engineBroadcast.error ?? hiveBroadcast.error;
 
   const onSubmit = async () => {
@@ -262,9 +265,15 @@ export function WalletTransferModal({
       });
     }
     const ok = await hiveBroadcast.broadcast([op]);
-    if (ok) {
-      onClose();
+    if (!ok) {
+      return;
     }
+    if (state.depositInstruction) {
+      // The transfer is final; close even if the record is declined, so the
+      // user is never invited to send the same deposit twice.
+      await depositInstruction.broadcast(state.depositInstruction);
+    }
+    onClose();
   };
 
   return (

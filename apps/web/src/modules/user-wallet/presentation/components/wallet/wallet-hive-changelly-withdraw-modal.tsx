@@ -64,7 +64,7 @@ export function WalletHiveChangellyWithdrawModal({
   const [address, setAddress] = useState('');
   const [minAmount, setMinAmount] = useState(0);
   const [maxAmount, setMaxAmount] = useState(0);
-  const [rangeError, setRangeError] = useState<string | null>(null);
+  const [rangeError, setRangeError] = useState<MessageKey | null>(null);
   const [rangeLoading, setRangeLoading] = useState(false);
   const [estimateLoading, setEstimateLoading] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -105,7 +105,7 @@ export function WalletHiveChangellyWithdrawModal({
       })
       .catch(() => {
         if (!cancelled) {
-          setRangeError(t('wallet_changelly_unavailable'));
+          setRangeError('wallet_changelly_unavailable');
         }
       })
       .finally(() => {
@@ -116,7 +116,7 @@ export function WalletHiveChangellyWithdrawModal({
     return () => {
       cancelled = true;
     };
-  }, [open, account, outputCoinType, t]);
+  }, [open, account, outputCoinType]);
 
   useEffect(() => {
     if (!open) {
@@ -393,7 +393,7 @@ export function WalletHiveChangellyWithdrawModal({
           ) : null}
           {rangeError ? (
             <p className="mt-3 text-body-sm text-error" role="alert">
-              {rangeError}
+              {t(rangeError)}
             </p>
           ) : null}
           {needsTrackingReserve ? (

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useI18n } from '@/i18n/providers/i18n-provider';
+import type { MessageKey } from '@/i18n/types';
 import { ModalShell, ModalShellCloseButton, UserAvatar } from '@/shared/presentation';
 
 import type { UpdateVoterRowView } from '../../application/dto/update-voters.dto';
@@ -302,7 +303,7 @@ export function UpdateVoteReportModal({
 }: UpdateVoteReportModalProps) {
   const { t } = useI18n();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
   const [forVoters, setForVoters] = useState<UpdateVoterRowView[]>([]);
   const [againstVoters, setAgainstVoters] = useState<UpdateVoterRowView[]>([]);
   const [forCount, setForCount] = useState(initialForCount);
@@ -319,7 +320,7 @@ export function UpdateVoteReportModal({
     void loadUpdateVotersAction(objectId, updateId)
       .then((page) => {
         if (!page) {
-          setError(t('object_updates_vote_report_error'));
+          setError('object_updates_vote_report_error');
           setForVoters([]);
           setAgainstVoters([]);
           return;
@@ -330,12 +331,12 @@ export function UpdateVoteReportModal({
         setAgainstVoters(page.against_voters);
       })
       .catch(() => {
-        setError(t('object_updates_vote_report_error'));
+        setError('object_updates_vote_report_error');
       })
       .finally(() => {
         setLoading(false);
       });
-  }, [initialAgainstCount, initialForCount, objectId, open, t, updateId]);
+  }, [initialAgainstCount, initialForCount, objectId, open, updateId]);
 
   if (!open) {
     return null;
@@ -375,7 +376,7 @@ export function UpdateVoteReportModal({
           <p className="text-body-sm text-muted">{t('drafts_loading')}</p>
         ) : error ? (
           <p className="text-body-sm text-accent" role="alert">
-            {error}
+            {t(error)}
           </p>
         ) : (
           <div className="flex flex-col gap-6 sm:flex-row sm:gap-8">

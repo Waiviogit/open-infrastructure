@@ -3,9 +3,11 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 
 import { useI18n } from '@/i18n/providers/i18n-provider';
+import type { MessageKey } from '@/i18n/types';
 import { AppModal, AppModalCloseButton, AppLoader } from '@/shared/presentation';
 
 import type { EngineDepositListApiResponse } from '../../../application/dto/engine-swap-api.schema';
+import type { BuildDepositInstructionBroadcastInput } from '../../../domain/build-deposit-instruction-osl-payload';
 import {
   fetchEngineDepositAddress,
   fetchEngineDepositList,
@@ -89,7 +91,7 @@ export function WalletDepositModal({
   const [depositList, setDepositList] = useState<EngineDepositListApiResponse | null>(
     null,
   );
-  const [listError, setListError] = useState<string | null>(null);
+  const [listError, setListError] = useState<MessageKey | null>(null);
   const [listLoading, setListLoading] = useState(false);
   const [symbol, setSymbol] = useState<string>(initialSymbol);
   const [accountTarget, setAccountTarget] = useState<string | null>(null);
@@ -98,7 +100,7 @@ export function WalletDepositModal({
   const [pair, setPair] = useState<string | null>(null);
   const [exRate, setExRate] = useState<number>(1);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -125,7 +127,7 @@ export function WalletDepositModal({
       })
       .catch(() => {
         if (!cancelled) {
-          setListError(t('wallet_deposit_unavailable'));
+          setListError('wallet_deposit_unavailable');
         }
       })
       .finally(() => {
@@ -136,7 +138,7 @@ export function WalletDepositModal({
     return () => {
       cancelled = true;
     };
-  }, [open, account, initialSymbol, t]);
+  }, [open, account, initialSymbol]);
 
   const selectedToken = useMemo(
     () => depositList?.tokens.find((token) => token.symbol === symbol) ?? null,
@@ -169,7 +171,7 @@ export function WalletDepositModal({
       })
       .catch(() => {
         if (!cancelled) {
-          setError(t('wallet_deposit_unavailable'));
+          setError('wallet_deposit_unavailable');
         }
       })
       .finally(() => {
@@ -180,7 +182,7 @@ export function WalletDepositModal({
     return () => {
       cancelled = true;
     };
-  }, [open, account, symbol, listError, t]);
+  }, [open, account, symbol, listError]);
 
   const copy = async (value: string | null) => {
     if (!value) {
@@ -200,47 +202,48 @@ export function WalletDepositModal({
     Boolean(accountTarget && memo && isHiveL1TransferAsset(symbol));
   const canDone = hasInstructions && !canContinue;
 
-  const postDepositInstruction = async (): Promise<boolean> => {
-    if (!hasInstructions || !pair) {
-      return false;
-    }
-    return broadcastDepositInstruction({
-      destination: account,
-      symbolIn: symbol,
-      symbolOut: swapSymbol,
-      pair,
-      exRate,
-      memo,
-      depositAccount: accountTarget,
-      address,
-    });
-  };
+  /** The instructions shown right now, as recorded on-chain (`hive_engine_deposit`). */
+  const shownInstruction: BuildDepositInstructionBroadcastInput | null =
+    hasInstructions && pair
+      ? {
+          destination: account,
+          symbolIn: symbol,
+          symbolOut: swapSymbol,
+          pair,
+          exRate,
+          memo,
+          depositAccount: accountTarget,
+          address,
+        }
+      : null;
 
+  /**
+   * In-app L1 deposit: no signature here. The transfer modal records the
+   * instructions only after the transfer itself succeeded, so an abandoned or
+   * retried deposit leaves no extra instruction on-chain.
+   */
   const onContinue = () => {
     if (!canContinue || !accountTarget || !memo || depositBroadcastPending) {
       return;
     }
-    void postDepositInstruction().then((ok) => {
-      if (!ok) {
-        return;
-      }
-      onClose();
-      openModal({
-        kind: 'transfer',
-        asset: symbol,
-        presetTo: accountTarget,
-        presetMemo: memo,
-        lockAsset: true,
-        lockRecipient: true,
-      });
+    onClose();
+    openModal({
+      kind: 'transfer',
+      asset: symbol,
+      presetTo: accountTarget,
+      presetMemo: memo,
+      lockAsset: true,
+      lockRecipient: true,
+      depositInstruction: shownInstruction ?? undefined,
     });
   };
 
+  /** External-chain deposit: the user sends outside the app, so record on Done. */
   const onDone = () => {
-    if (!canDone || depositBroadcastPending) {
+    if (!canDone || !shownInstruction || depositBroadcastPending) {
       return;
     }
-    void postDepositInstruction().then((ok) => {
+    void broadcastDepositInstruction(shownInstruction).then((ok) => {
       if (ok) {
         onClose();
       }
@@ -283,7 +286,7 @@ export function WalletDepositModal({
               <select
                 className="w-full appearance-none rounded-btn border border-border bg-bg py-2 pl-3 pr-9 text-body"
                 value={symbol}
-                disabled={listLoading || !depositList?.tokens.length}
+                disabled={listLoading || depositBroadcastPending || !depositList?.tokens.length}
                 onChange={(e) => setSymbol(e.target.value)}
               >
                 {(depositList?.tokens ?? []).map((item) => (
@@ -301,7 +304,7 @@ export function WalletDepositModal({
               2. {t('wallet_deposit_step_instructions')}
             </p>
             {listError ? (
-              <p className="mt-2 text-body-sm text-error">{listError}</p>
+              <p className="mt-2 text-body-sm text-error">{t(listError)}</p>
             ) : null}
             {!listError && listLoading ? (
               <AppLoader
@@ -400,7 +403,7 @@ export function WalletDepositModal({
               </div>
             ) : null}
 
-            {error ? <p className="mt-2 text-body-sm text-error">{error}</p> : null}
+            {error ? <p className="mt-2 text-body-sm text-error">{t(error)}</p> : null}
             {depositBroadcastError ? (
               <p className="mt-2 text-body-sm text-error" role="alert">
                 {t('wallet_deposit_unavailable')}

@@ -6,7 +6,7 @@ type: spec
 status: active
 scope: shared
 tags: [hive-engine, wallet, osl, deposit]
-updated_at: 2026-07-28
+updated_at: 2026-12-08
 related:
   - docs/spec/data-model/schema.sql
   - docs/apps/chain-indexer/spec/osl-hive-engine-deposit.md
@@ -18,7 +18,7 @@ related:
 
 ## Purpose
 
-When a user opens Hive Engine deposit instructions in the app, Waivio records the **exact instructions shown** on-chain for dispute evidence.
+When a user completes a Hive Engine deposit in the app, Waivio records the **exact instructions shown** on-chain for dispute evidence: for an L1 deposit (HIVE, HBD) after the user's transfer succeeds, for an external-chain deposit when the user confirms the address (**Done**). Opening the instructions alone records nothing. Web flow: [transfers.md](../../apps/web/spec/pages/user-profile/routes/transfers.md).
 
 - **New writes:** OSL `custom_json` (`osl-mainnet` / `osl-testnet`) envelope action `hive_engine_deposit` — indexed by chain-indexer.
 - **Historical:** Legacy `waivio_hive_engine` / `createDepositRecord` rows imported from Mongo `EngineAccountHistory`.

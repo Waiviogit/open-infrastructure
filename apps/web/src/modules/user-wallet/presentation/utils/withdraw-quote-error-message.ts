@@ -1,14 +1,21 @@
 import type { EngineWithdrawQuoteApiResponse } from '../../application/dto/engine-swap-api.schema';
 import type { Translate } from '@/i18n/types';
 
+/** Error fields of a withdraw quote; translated at render so a translator change never refetches. */
+export type WithdrawQuoteErrorSource = Pick<
+  EngineWithdrawQuoteApiResponse,
+  'error' | 'errorCode' | 'errorParams'
+>;
+
+export function hasWithdrawQuoteError(quote: WithdrawQuoteErrorSource): boolean {
+  return Boolean(quote.error || quote.errorCode);
+}
+
 export function withdrawQuoteErrorMessage(
   t: Translate,
-  quote: Pick<
-    EngineWithdrawQuoteApiResponse,
-    'error' | 'errorCode' | 'errorParams'
-  >,
+  quote: WithdrawQuoteErrorSource,
 ): string | null {
-  if (!quote.error && !quote.errorCode) {
+  if (!hasWithdrawQuoteError(quote)) {
     return null;
   }
 

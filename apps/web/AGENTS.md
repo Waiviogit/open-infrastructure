@@ -442,6 +442,7 @@ Use **`router.refresh()`** from `next/navigation` when server-rendered data shou
 2. **Paginated lists** from RSC (`initialPage`, `initialItems`): use **`useSyncedPaginatedList`** from `@/shared/presentation` — see `user-social-account-list.tsx`, `object-updates-feed.tsx`, `blog-feed-posts-list.tsx`. Do not rely on Next.js cache invalidation alone; the bug is client `useState`, not stale RSC cache.
 3. **Avoid** bumping `key` on every refresh just to reset lists — it drops scroll position and load-more state. Prefer explicit sync.
 4. **Symptom to watch for:** server counts or tab badges change, but list rows or card fields stay old — missing sync after refresh.
+5. **Never list `t` in the dependencies of an effect that loads data or resets a form.** `t` is a new function after every refresh (the layout sends a new `messages` object), so such an effect re-runs and silently throws away what the user picked (e.g. the deposit asset snapped back to HIVE). Store error **message keys** in state and translate at render: `setError('wallet_deposit_unavailable')` … `{t(error)}`.
 
 Primary pattern elsewhere in the app: **`awaitTrxConfirmation(trxId)` → `refreshAfterBroadcast(router, revalidate*)`**. Always refresh even on trx timeout so the UI eventually matches chain/indexer state.
 

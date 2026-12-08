@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import type { HiveEngineCustomJsonPayload } from '@opden-data-layer/hive-broadcast';
 
 import { useI18n } from '@/i18n/providers/i18n-provider';
+import type { MessageKey } from '@/i18n/types';
 import { AppModal, AppModalCloseButton, AppLoader } from '@/shared/presentation';
 
 import { fetchEngineSwapList, fetchEngineSwapQuote } from '../../../infrastructure/clients/engine-swap.client';
@@ -51,7 +52,7 @@ export function WalletSwapModal({ open, onClose, account, state }: WalletSwapMod
   const [maxImpact, setMaxImpact] = useState<number>(SWAP_IMPACT_PERCENT_OPTIONS[0]);
   const [customJson, setCustomJson] = useState<HiveEngineCustomJsonPayload[]>([]);
   const [quoteLoading, setQuoteLoading] = useState(false);
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<MessageKey | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -90,7 +91,7 @@ export function WalletSwapModal({ open, onClose, account, state }: WalletSwapMod
           setTokens([]);
           setFromSymbol('');
           setToSymbol('');
-          setValidationError(t('wallet_engine_unavailable'));
+          setValidationError('wallet_engine_unavailable');
         }
       })
       .finally(() => {
@@ -102,7 +103,7 @@ export function WalletSwapModal({ open, onClose, account, state }: WalletSwapMod
     return () => {
       cancelled = true;
     };
-  }, [open, account, state.fromSymbol, state.toSymbol, t]);
+  }, [open, account, state.fromSymbol, state.toSymbol]);
 
   const fromToken = useMemo(
     () => tokens.find((token) => token.symbol === fromSymbol) ?? null,
@@ -188,7 +189,7 @@ export function WalletSwapModal({ open, onClose, account, state }: WalletSwapMod
           }
           setToAmount('');
           setCustomJson([]);
-          setValidationError(t('wallet_swap_quote_failed'));
+          setValidationError('wallet_swap_quote_failed');
         })
         .finally(() => {
           if (!cancelled) {
@@ -200,7 +201,7 @@ export function WalletSwapModal({ open, onClose, account, state }: WalletSwapMod
       cancelled = true;
       window.clearTimeout(handle);
     };
-  }, [fromAmount, fromSymbol, toSymbol, open, account, t]);
+  }, [fromAmount, fromSymbol, toSymbol, open, account]);
 
   const waivUsd = waivSummary?.rates.waivUsd ?? 0;
   const estimatedUsd = useMemo(() => {
@@ -235,11 +236,11 @@ export function WalletSwapModal({ open, onClose, account, state }: WalletSwapMod
     }
     const amountError = validateEngineTokenAmount(fromAmount, fromToken.balance);
     if (amountError) {
-      setValidationError(t('amount_error_format'));
+      setValidationError('amount_error_format');
       return;
     }
     if (impactNumeric > maxImpact) {
-      setValidationError(t('wallet_swap_impact_too_high'));
+      setValidationError('wallet_swap_impact_too_high');
       return;
     }
     const ok = await broadcast.broadcastCustomJson(customJson);
@@ -379,7 +380,7 @@ export function WalletSwapModal({ open, onClose, account, state }: WalletSwapMod
 
           {validationError ? (
             <p className="text-body-sm text-error" role="alert">
-              {validationError}
+              {t(validationError)}
             </p>
           ) : null}
           {insufficientFunds ? (

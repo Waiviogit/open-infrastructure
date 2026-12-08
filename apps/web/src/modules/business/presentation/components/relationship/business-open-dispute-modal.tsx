@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { useI18n } from '@/i18n/providers/i18n-provider';
+import type { MessageKey } from '@/i18n/types';
 
 import { sumBeneficiaryAmounts } from '../../../domain/invoice-issue';
 import type { LedgerInvoiceRow } from '../../../domain/ledger.types';
@@ -44,7 +45,7 @@ export function BusinessOpenDisputeModal({
   const [proposedAmount, setProposedAmount] = useState('');
   const [lines, setLines] = useState<OblObligationLineApiRow[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailError, setDetailError] = useState<MessageKey | null>(null);
 
   const isMultiKnown = invoice?.kind === 'multi';
   const linesLoadedMulti = lines.length > 1;
@@ -77,12 +78,12 @@ export function BusinessOpenDisputeModal({
         }
       })
       .catch(() => {
-        setDetailError(t('business_invoice_detail_load_failed'));
+        setDetailError('business_invoice_detail_load_failed');
       })
       .finally(() => {
         setDetailLoading(false);
       });
-  }, [invoice, open, t]);
+  }, [invoice, open]);
 
   const canSubmit =
     invoice !== null &&
@@ -121,7 +122,7 @@ export function BusinessOpenDisputeModal({
       ) : null}
       {detailError ? (
         <p className="text-caption text-error" role="alert">
-          {detailError}
+          {t(detailError)}
         </p>
       ) : null}
       {linesLoadedMulti ? (
