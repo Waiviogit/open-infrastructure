@@ -89,6 +89,8 @@ The image bundles a staged knowledge workspace (`docs/`, `tasks/lessons.md`, `AG
 
 Env (see table below): `KNOWLEDGE_STARTUP_REINDEX=true`, `REDIS_URI`, `KNOWLEDGE_WORKSPACE_ROOT=/app` (set in Dockerfile).
 
+The snapshot is fetched at build time by `pnpm sync:odl-skills`. It reads `KNOWLEDGE_GITHUB_TOKEN` from the optional BuildKit secret `github_token` (`docker build --secret id=github_token,env=GITHUB_TOKEN …`); CI passes the workflow `GITHUB_TOKEN`. Without it the build calls the GitHub API anonymously (60 requests/hour per IP) and fails with `rate_limit` on shared runners. The CI steps that run the sync outside Docker set the same env var.
+
 Health: `GET /knowledge/health` → `{ status, index: { fileCount, ready } }`.
 
 ### Local dev

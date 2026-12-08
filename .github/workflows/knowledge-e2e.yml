@@ -62,6 +62,8 @@ jobs:
 
       - name: Sync ODL skills catalog
         run: pnpm sync:odl-skills
+        env:
+          KNOWLEDGE_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Migrate, reindex, and E2E
         run: pnpm e2e:knowledge-api

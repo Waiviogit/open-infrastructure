@@ -24,7 +24,11 @@ COPY scripts/sync-odl-skills.ts ./scripts/sync-odl-skills.ts
 
 RUN pnpm install --frozen-lockfile
 RUN pnpm exec nx run knowledge-api:build
-RUN pnpm sync:odl-skills
+# Optional BuildKit secret `github_token`: authenticated GitHub API calls avoid the
+# 60 req/h per-IP anonymous limit on shared CI runners. Never a build-arg (lands in image history).
+RUN --mount=type=secret,id=github_token \
+    KNOWLEDGE_GITHUB_TOKEN="$(cat /run/secrets/github_token 2>/dev/null || true)" \
+    pnpm sync:odl-skills
 RUN pnpm exec tsx --tsconfig tsconfig.base.json scripts/stage-knowledge-workspace.ts
 
 RUN apk add --no-cache python3 make g++ \

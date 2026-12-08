@@ -74,6 +74,8 @@ jobs:
       - name: Sync ODL skills catalog
         if: steps.paths.outputs.docs == 'true'
         run: pnpm sync:odl-skills
+        env:
+          KNOWLEDGE_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify agent-oriented docs
         if: steps.paths.outputs.docs == 'true'
