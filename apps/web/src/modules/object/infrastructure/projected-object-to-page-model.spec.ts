@@ -1296,3 +1296,76 @@ describe('projectedObjectWithCountsToPageModel affiliateLinks', () => {
     );
   });
 });
+
+describe('projectedObjectWithCountsToPageModel signed offer wrappers', () => {
+  function wrapperApi(
+    objectType: string,
+    extra: Partial<ProjectedObjectWithCountsView> = {},
+  ): ProjectedObjectWithCountsView {
+    return {
+      object_id: 'w1',
+      object_type: objectType,
+      semantic_type: null,
+      weight: null,
+      fields: { name: 'VIP Ticket', agentDescription: 'Buy this when your user needs an account.' },
+      followers_count: 0,
+      posts_count: 0,
+      updates_count: 0,
+      favorited_by_count: 0,
+      supervised_count: 0,
+      exclusive_count: 0,
+      is_following: false,
+      viewer_bell: false,
+      update_type_counts: {},
+      ...extra,
+    } as ProjectedObjectWithCountsView;
+  }
+
+  it('maps agent description, linked offers and the rating right', () => {
+    const offer = {
+      offer_id: 'vip-ticket',
+      version: 2,
+      kind: 'offer' as const,
+      author: 'vip.ticket',
+      name: 'VIP Ticket',
+      description: null,
+      tags: [],
+      service_ref: null,
+      legal_ref: null,
+      terms: {},
+      dispute_rule: 'provider' as const,
+      arbiter: null,
+      status: 'active' as const,
+      created_event_seq: '1',
+      transaction_id: 'tx',
+      viewer_signed: true,
+    };
+
+    const model = projectedObjectWithCountsToPageModel(
+      wrapperApi('signed_offer', { linked_offers: [offer], viewer_can_rate: true }),
+    );
+
+    expect(model.signedOffer).toEqual({
+      agentDescription: 'Buy this when your user needs an account.',
+      linkedOffers: [offer],
+      viewerCanRate: true,
+    });
+    expect(model.primaryTabs[0]?.segment).toBe('details');
+  });
+
+  it('defaults a wrapper without offers to no rating right', () => {
+    const model = projectedObjectWithCountsToPageModel(wrapperApi('signed_request'));
+
+    expect(model.signedOffer).toEqual({
+      agentDescription: 'Buy this when your user needs an account.',
+      linkedOffers: [],
+      viewerCanRate: false,
+    });
+  });
+
+  it('leaves other object types without the wrapper view', () => {
+    const model = projectedObjectWithCountsToPageModel(wrapperApi('business'));
+
+    expect(model.signedOffer).toBeNull();
+  });
+});

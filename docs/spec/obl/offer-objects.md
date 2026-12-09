@@ -62,6 +62,10 @@ Lookup: `OblOfferLinksRepository` (chain-indexer), partial index `idx_object_upd
 
 `obl_offer_update` and `obl_offer_retire` carry `objectId` = the linked wrapper, so the wrapper's bell followers are notified when terms change or the offer is retired.
 
+## Web page
+
+Wrapper page: [signed offer page](../../apps/web/spec/pages/object/routes/signed-offer-page.md). The version page `/offers/:id/versions/:v` links to the wrapper when `object_id` is set.
+
 ## Publishing
 
 Offer and wrapper can be published in one Hive transaction: the `offer_publish` op **first**, then the ODL ops that create the wrapper and its `oblOffer` row. The indexer processes the ops of a transaction in order (`hive-main-parser.ts`), so the link sees the offer.

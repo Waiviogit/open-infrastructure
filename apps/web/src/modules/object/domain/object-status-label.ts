@@ -17,6 +17,8 @@ export const OBJECT_STATUS_DISCONTINUED_TYPES = [
   'dish',
   'service_offer',
   'service_request',
+  'signed_offer',
+  'signed_request',
 ] as const;
 
 const DEFAULT_STATUS_LABEL_KEYS: Readonly<Record<string, MessageKey>> = {

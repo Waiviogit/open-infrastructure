@@ -60,6 +60,8 @@ export const OBJECT_TYPE_GROUP_I18N_KEY: Record<
 export const OBJECT_TYPE_CARD_DESCRIPTION: Record<string, string> = {
   page: 'Markup document',
   skill: 'Agent skill instructions',
+  signed_offer: 'Page of your signed offer',
+  signed_request: 'Page of your signed request',
   list: 'Curated collection of objects',
   link: 'Website reference or review',
   recipe: 'Cooking instructions',

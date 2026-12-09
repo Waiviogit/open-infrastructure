@@ -110,6 +110,8 @@ function createEmptyBlock(kind: ObjectLeftRailBlockKind): ObjectLeftRailBlock {
       return { kind: 'output', headingLabel, text: '' };
     case 'limitations':
       return { kind: 'limitations', headingLabel, text: '' };
+    case 'agentDescription':
+      return { kind: 'agentDescription', headingLabel, text: '' };
     case 'featureList':
       return { kind: 'featureList', headingLabel, items: [] };
     case 'license':

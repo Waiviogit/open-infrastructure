@@ -34,6 +34,7 @@ import type { PaginatedObjectExpertListView } from '@/modules/object/domain/type
 import { ObjectExpertsAccountList } from '@/modules/object/presentation/components/object-experts-account-list';
 import { UserSocialAccountList } from '@/modules/user-social/presentation/components/user-social-account-list';
 import { useLoginModal } from '@/modules/auth';
+import { SignedOfferCommitments } from '@/modules/business';
 
 import { loadMoreObjectOwnershipAction } from './ownership/object-ownership.actions';
 import { loadMoreObjectFavoritedByAction } from './followers/object-favorited-by.actions';
@@ -424,6 +425,23 @@ export function ObjectPageTabPane({
     [model.galleryAlbums, model.previewGallery],
   );
 
+  const signedOfferView = model.signedOffer ?? null;
+  const signedOffer = useMemo(
+    () =>
+      signedOfferView
+        ? {
+            agentDescription: signedOfferView.agentDescription,
+            commitments: (
+              <SignedOfferCommitments
+                commitments={signedOfferView.linkedOffers}
+                viewer={viewerUsername}
+              />
+            ),
+          }
+        : null,
+    [signedOfferView, viewerUsername],
+  );
+
   return (
     <ObjectPrimaryContent
       objectId={model.objectId}
@@ -471,6 +489,7 @@ export function ObjectPageTabPane({
       relatedAlbumInitialPage={relatedAlbumInitialPage}
       featuredPost={featuredPost}
       isEditMode={isEditMode}
+      signedOffer={signedOffer}
     />
   );
 }

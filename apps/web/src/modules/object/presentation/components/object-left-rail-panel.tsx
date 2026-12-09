@@ -142,6 +142,11 @@ export type ObjectLeftRailPanelProps = {
   tagApprovalStats?: TagApprovalStatsIndex;
   /** Updates tab URL filtered to status rows (venue closed notice link). */
   statusUpdatesHref?: string | null;
+  /**
+   * Signed offer / request page the viewer may not rate (only contract parties of a linked
+   * offer can): stars are read-only with a hint.
+   */
+  ratingRequiresContract?: boolean;
 };
 
 /** Max characters for description preview card (matches legacy sidebar truncation). */
@@ -429,6 +434,7 @@ export function ObjectLeftRailPanel({
   onRequireLogin,
   tagApprovalStats,
   statusUpdatesHref = null,
+  ratingRequiresContract = false,
 }: ObjectLeftRailPanelProps) {
   const { t, locale } = useI18n();
   const [addModal, setAddModal] = useState<AddUpdateModalState | null>(null);
@@ -617,12 +623,18 @@ export function ObjectLeftRailPanel({
                           objectId={objectId}
                           viewerUsername={viewerUsername}
                           onRequireLogin={onRequireLogin}
+                          readOnly={ratingRequiresContract}
                           size="md"
                         />
                       </div>
                     </li>
                   ))}
                 </ul>
+                {ratingRequiresContract ? (
+                  <p className="mt-2 text-caption text-fg-secondary">
+                    {t('object_signed_offer_rating_contract_only')}
+                  </p>
+                ) : null}
               </div>
             );
           }
@@ -1001,6 +1013,7 @@ export function ObjectLeftRailPanel({
           case 'input':
           case 'output':
           case 'limitations':
+          case 'agentDescription':
             return (
               <div key={`${block.kind}-${index}`} className={LEFT_RAIL_SECTION_CLASS}>
                 <LeftRailScalarFieldSection

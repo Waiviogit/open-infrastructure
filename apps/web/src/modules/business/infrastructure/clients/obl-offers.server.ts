@@ -24,6 +24,8 @@ export type OblOfferApiRow = {
   status: 'active' | 'retired';
   created_event_seq: string;
   transaction_id: string;
+  /** Signed offer / request wrapper page (`GET /obl/offers/:id`, search); absent on version lists. */
+  object_id?: string | null;
 };
 
 function discoverCacheTag(params: {

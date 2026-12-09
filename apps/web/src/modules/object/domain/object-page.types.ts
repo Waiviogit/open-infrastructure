@@ -1,6 +1,7 @@
 import type { ProjectedMenuItem } from './projected-menu-item.types';
 import type { ProjectedListItem, ProjectedSortCustom } from './projected-list-item.types';
 import type { ObjectDefaultLanding } from './resolve-object-default-landing';
+import type { SignedOfferPageView } from './signed-offer.types';
 
 /** Logical switcher kinds aligned with legacy `wobj-switcher-by-type.md`. */
 export type ObjectSwitcherKind =
@@ -311,6 +312,7 @@ export type ObjectLeftRailBlock =
   | { kind: 'input'; headingLabel: string; text: string }
   | { kind: 'output'; headingLabel: string; text: string }
   | { kind: 'limitations'; headingLabel: string; text: string }
+  | { kind: 'agentDescription'; headingLabel: string; text: string }
   | {
       kind: 'featureList';
       headingLabel: string;
@@ -483,4 +485,6 @@ export type ObjectPageViewModel = {
   supervisedOwnershipCount: number;
   exclusiveOwnershipCount: number;
   seo: ObjectPageSeoView | null;
+  /** Signed offer / request wrapper: agent description and linked OBL offers; else absent. */
+  signedOffer?: SignedOfferPageView | null;
 };

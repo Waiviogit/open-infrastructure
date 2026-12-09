@@ -49,6 +49,7 @@ Every App Router `page.tsx` under `apps/web/src/app/` maps to a **route area** f
 | `/object/:id/updates/:updateId` | [object-update-detail.md](../object-update-detail.md) | single update card (notification deep link) |
 | `/object/:id/gallery` | [routes/gallery.md](object/routes/gallery.md) | gallery tab |
 | `/object/:id` HTML / Page / Document tab (`html`, `page`, `legal_document`) | [routes/host-body-tabs.md](object/routes/host-body-tabs.md) | body view + editor with preview |
+| `/object/:id` signed offer / request (`signed_offer`, `signed_request`) | [routes/signed-offer-page.md](object/routes/signed-offer-page.md) | Details: descriptions, Commitments with sign panel; rating only for contract parties |
 | Right rail previews | [routes/right-rail.md](object/routes/right-rail.md) | ref list previews |
 | Center ref-list tabs (related, similar, add-on) | [routes/ref-feeds.md](object/routes/ref-feeds.md) | `ObjectRefListFeed` |
 | `/object/:id/followers` | [routes/followers.md](object/routes/followers.md) | social list |

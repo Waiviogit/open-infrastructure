@@ -261,6 +261,7 @@ export type EditModeLeftRailBlockId =
   | NavigateSectionBlockId
   | SkillAboutSectionBlockId
   | ServiceCatalogFieldBlockId
+  | 'agentDescription'
   | 'parent'
   | 'publisher';
 

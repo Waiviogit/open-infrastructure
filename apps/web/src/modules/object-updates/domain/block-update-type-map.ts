@@ -24,6 +24,7 @@ export const BLOCK_KIND_TO_UPDATE_TYPES: Record<ObjectLeftRailBlockKind, readonl
   input: [UPDATE_TYPES.INPUT],
   output: [UPDATE_TYPES.OUTPUT],
   limitations: [UPDATE_TYPES.LIMITATIONS],
+  agentDescription: [UPDATE_TYPES.AGENT_DESCRIPTION],
   featureList: [UPDATE_TYPES.FEATURE_LIST],
   category: [UPDATE_TYPES.CATEGORY],
   calories: [UPDATE_TYPES.CALORIES],

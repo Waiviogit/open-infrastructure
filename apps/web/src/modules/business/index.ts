@@ -14,6 +14,10 @@ export { BusinessPayOnBehalfClient } from './presentation/components/business-pa
 export { BusinessOfferDetailClient } from './presentation/components/business-offer-detail-client';
 export { PublicOffersListClient } from './presentation/components/public-offers-list-client';
 export { PublicOfferPageClient } from './presentation/components/public-offer-page-client';
+export {
+  SignedOfferCommitments,
+  type SignedOfferCommitment,
+} from './presentation/components/signed-offer-commitments';
 export { OfferFullPreview } from './presentation/components/offer-full-preview';
 export {
   BusinessPageShell,

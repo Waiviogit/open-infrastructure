@@ -731,6 +731,11 @@ export function projectedWidgetConfig(o: ProjectedObjectView): ProjectedWidgetCo
   return parseWidgetConfigRecord(raw);
 }
 
+/** `agentDescription` update of signed offer / request wrappers. */
+export function projectedAgentDescription(o: ProjectedObjectView): string | null {
+  return readString(o.fields.agentDescription) ?? null;
+}
+
 export function projectedDescriptionContent(o: ProjectedObjectView): string | null {
   const raw = o.fields.description;
   if (typeof raw === 'string' && raw.trim().length > 0) {

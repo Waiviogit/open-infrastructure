@@ -42,6 +42,7 @@ import {
   objectTypeHasDetailsTab,
 } from '../domain/object-page-url.constants';
 import { WIDGET_PRIMARY_TAB_SEGMENT } from '../domain/widget.constants';
+import { isSignedOfferWrapperObjectType } from '../domain/signed-offer.types';
 import { hostBodyTabForObjectType } from '../domain/host-body-tab';
 
 import type { ProjectedObjectWithCountsView } from './object-resolve.types';
@@ -62,6 +63,7 @@ import {
   projectedListItems,
   projectedMenuItems,
   projectedObjectLinkRows,
+  projectedAgentDescription,
   projectedDescriptionContent,
   projectedObjectRefItems,
   projectedPageContent,
@@ -1165,5 +1167,12 @@ export function projectedObjectWithCountsToPageModel(
     rightSimilarHasMore: false,
     rightAddOnHasMore: false,
     seo: parseSeo(api),
+    signedOffer: isSignedOfferWrapperObjectType(objectTypeRaw)
+      ? {
+          agentDescription: projectedAgentDescription(viewLike),
+          linkedOffers: api.linked_offers ?? [],
+          viewerCanRate: api.viewer_can_rate ?? false,
+        }
+      : null,
   };
 }

@@ -65,6 +65,7 @@ function appendLeftRailBlock(
     case 'input':
     case 'output':
     case 'limitations':
+    case 'agentDescription':
       if (block.text.trim()) {
         pushEntry(fields, counters, block.kind, block.text);
       }

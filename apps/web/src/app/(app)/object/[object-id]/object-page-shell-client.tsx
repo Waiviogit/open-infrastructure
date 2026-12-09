@@ -540,6 +540,7 @@ export function ObjectPageShellClient({
         onRequireLogin={openLogin}
         tagApprovalStats={tagApprovalStats}
         statusUpdatesHref={statusUpdatesHref}
+        ratingRequiresContract={model.signedOffer != null && !model.signedOffer.viewerCanRate}
       />
     </LeftObjectProfileSidebar>
   );

@@ -45,6 +45,7 @@ import { ObjectRelatedAlbumSection } from './object-related-album-section';
 import { RELATED_ALBUM_NAME } from '@opden-data-layer/core/post-related-images';
 import type { RelatedAlbumListView, RelatedAlbumPreviewView } from '../../domain/related-album.types';
 import { ObjectListContent } from './object-list-content';
+import { ObjectSignedOfferDetails } from './object-signed-offer-details';
 import { ObjectDescriptionBody } from './object-description-body';
 import { ObjectPageContentBody } from './object-page-content-body';
 import { ObjectWritePostPrompt } from './object-write-post-prompt';
@@ -206,6 +207,11 @@ export type ObjectPrimaryContentProps = {
   /** Recipe Details: the featured post (top pin, else newest post), shown in full instead of the description. */
   featuredPost?: BlogPostPayload | null;
   isEditMode?: boolean;
+  /**
+   * Signed offer / request wrapper Details: agent description and the Commitments section
+   * (rendered by the business module). Null for other object types.
+   */
+  signedOffer?: { agentDescription: string | null; commitments: ReactNode } | null;
 };
 
 export function ObjectPrimaryContent({
@@ -254,6 +260,7 @@ export function ObjectPrimaryContent({
   relatedAlbumInitialPage = null,
   featuredPost = null,
   isEditMode = false,
+  signedOffer = null,
 }: ObjectPrimaryContentProps) {
   const { navigateInstant } = useInstantNavigation();
   const searchParams = useSearchParams();
@@ -829,6 +836,21 @@ export function ObjectPrimaryContent({
       Boolean(hostPageContent?.trim()) ||
       (currentView.objectType === 'list' && currentView.listItems.length > 0) ||
       Boolean(currentView.pageContentHtml?.trim());
+
+    if (!hasNestedOrHost && signedOffer) {
+      return (
+        <FeedColumn>
+          <ObjectSignedOfferDetails
+            descriptionContent={descriptionContent}
+            previewGallery={previewGallery}
+            galleryPhotosAlbum={galleryPhotosAlbum}
+            onOpenGalleryPhoto={onOpenGalleryPhoto}
+            agentDescription={signedOffer.agentDescription}
+            commitments={signedOffer.commitments}
+          />
+        </FeedColumn>
+      );
+    }
 
     if (!hasNestedOrHost && featuredPost) {
       return (

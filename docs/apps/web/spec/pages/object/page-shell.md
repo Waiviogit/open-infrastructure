@@ -91,6 +91,7 @@ Gated by hero Edit toggle + `viewerUsername` from server.
 | Recipe left rail | [routes/recipe-left-rail.md](routes/recipe-left-rail.md) |
 | Featured post on Details (recipe) | [routes/featured-post.md](routes/featured-post.md) |
 | HTML / Page / Document tab (`html`, `page`, `legal_document`) | [routes/host-body-tabs.md](routes/host-body-tabs.md) |
+| Signed offer / request Details: descriptions, Commitments, rating gate (`signed_offer`, `signed_request`) | [routes/signed-offer-page.md](routes/signed-offer-page.md) |
 | Social links (left rail) | [routes/social-links.md](routes/social-links.md) |
 | Governance left rail | [routes/governance-left-rail.md](routes/governance-left-rail.md) |
 | Edit mode | [routes/edit-mode.md](routes/edit-mode.md) |

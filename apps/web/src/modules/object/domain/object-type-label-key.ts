@@ -38,6 +38,8 @@ const OBJECT_TYPE_LABEL_KEYS: Readonly<Record<ObjectTypeLabelKey, true>> = {
   object_type_service_offer: true,
   object_type_service_request: true,
   object_type_shop: true,
+  object_type_signed_offer: true,
+  object_type_signed_request: true,
   object_type_stocks: true,
   object_type_test: true,
   object_type_webpage: true,

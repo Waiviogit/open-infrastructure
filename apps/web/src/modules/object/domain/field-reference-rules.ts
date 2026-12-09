@@ -15,6 +15,8 @@ export const FIELD_REFERENCE_TARGET_TYPES: Record<FieldReferenceSourceType, read
     OBJECT_TYPES.BOOK,
     OBJECT_TYPES.SERVICE_OFFER,
     OBJECT_TYPES.SERVICE_REQUEST,
+    OBJECT_TYPES.SIGNED_OFFER,
+    OBJECT_TYPES.SIGNED_REQUEST,
   ],
 };
 
@@ -24,6 +26,8 @@ export const FIELD_REFERENCE_PATH_SEGMENT_BY_TYPE: Record<string, string> = {
   [OBJECT_TYPES.PRODUCT]: 'products',
   [OBJECT_TYPES.SERVICE_OFFER]: 'service-offers',
   [OBJECT_TYPES.SERVICE_REQUEST]: 'service-requests',
+  [OBJECT_TYPES.SIGNED_OFFER]: 'signed-offers',
+  [OBJECT_TYPES.SIGNED_REQUEST]: 'signed-requests',
 };
 
 /** Legacy plural public URL segment → singular query-api object type. */
@@ -32,6 +36,8 @@ export const FIELD_REFERENCE_TYPE_BY_PATH_SEGMENT: Record<string, string> = {
   products: OBJECT_TYPES.PRODUCT,
   'service-offers': OBJECT_TYPES.SERVICE_OFFER,
   'service-requests': OBJECT_TYPES.SERVICE_REQUEST,
+  'signed-offers': OBJECT_TYPES.SIGNED_OFFER,
+  'signed-requests': OBJECT_TYPES.SIGNED_REQUEST,
 };
 
 export const FIELD_REFERENCE_PATH_SEGMENTS = Object.keys(
