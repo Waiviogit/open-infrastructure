@@ -53,6 +53,20 @@ export function registerOblTools(server: McpServer, deps: McpToolDeps): void {
   );
 
   server.registerTool(
+    'list_obl_offer_versions',
+    {
+      description: catalogDescription('list_obl_offer_versions'),
+      inputSchema: z.object({
+        offer_id: z.string().min(1),
+      }),
+    },
+    async (args) => {
+      const versions = await deps.oblOffers.listVersions(args.offer_id);
+      return jsonToolResult({ items: versions });
+    },
+  );
+
+  server.registerTool(
     'get_obl_ledger',
     {
       description: catalogDescription('get_obl_ledger'),

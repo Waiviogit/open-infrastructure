@@ -24,6 +24,8 @@ export const FIELD_REFERENCE_RULES: Record<FieldReferenceSourceType, FieldRefere
       OBJECT_TYPES.BOOK,
       OBJECT_TYPES.SERVICE_OFFER,
       OBJECT_TYPES.SERVICE_REQUEST,
+      OBJECT_TYPES.SIGNED_OFFER,
+      OBJECT_TYPES.SIGNED_REQUEST,
     ],
     updateTypes: [
       UPDATE_TYPES.MERCHANT,

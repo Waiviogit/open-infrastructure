@@ -10,6 +10,9 @@ import {
   DISCOVER_USERS_MAX_LIMIT,
 } from '../../constants/discover.constants';
 
+/** Hive account names are at most 16 characters. */
+const HIVE_ACCOUNT_NAME_MAX_LENGTH = 16;
+
 export const discoverSortSchema = z.enum(['newest', 'oldest', 'rank']);
 export type DiscoverSort = z.infer<typeof discoverSortSchema>;
 
@@ -103,6 +106,14 @@ export const discoverObjectsQuerySchema = z.object({
     .optional()
     .describe('Registry object type filter (e.g. book, product)'),
   q: z.string().max(100).optional().describe('Optional text search within discover scope'),
+  creator: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1)
+    .max(HIVE_ACCOUNT_NAME_MAX_LENGTH)
+    .optional()
+    .describe('Only objects created by this Hive account (e.g. vip.ticket)'),
   tags: z
     .union([z.string(), z.array(z.string())])
     .optional()

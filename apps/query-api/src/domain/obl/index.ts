@@ -15,4 +15,10 @@ export {
   type DisputeResolutionRow,
 } from './obl-dispute-resolution.service';
 export { OblConversionService } from './obl-conversion.service';
+export {
+  OblOfferObjectsService,
+  type LinkedOblOffer,
+  type OblOfferWithObject,
+  type WrapperOffersView,
+} from './obl-offer-objects.service';
 export { OblModule } from './obl.module';

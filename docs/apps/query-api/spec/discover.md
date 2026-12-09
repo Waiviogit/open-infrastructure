@@ -36,6 +36,7 @@ Response: `{ location: { latitude, longitude, accuracyRadiusKm, countryCode } | 
 |------|------|----------|-------------|
 | `object_type` | string | no | Registry object type filter |
 | `q` | string | no | Optional text filter (max 100 chars): same tokenization as `/search`, matched against `object_search_docs`; a text without a prefix term returns nothing |
+| `creator` | string | no | Hive account that created the object (`objects_core.creator`), trimmed and lowercased; the Market author filter for `signed_offer` / `signed_request` |
 | `tags` | string[] | no | Tag filters (`category:value`), AND semantics |
 | `sort` | `rank` \| `newest` \| `oldest` | no | Default `rank` |
 | `box` | string | no | Map bounding box: `swLng,swLat,neLng,neLat` (WGS84). The object's point in `object_search_docs` (the resolver's `geo` winner) must lie in `ST_MakeEnvelope(..., 4326)` (GiST `idx_object_search_docs_geo`). |
@@ -64,6 +65,7 @@ All filters narrow a set driven from `objects_core` with `status = 'active'` (`r
 | Filter | Source |
 |---|---|
 | `q`, `box` | `object_search_docs` (`buildObjectSearchDocsFilter` in `repositories/object-search-filters.sql.ts`): `object_id IN (SELECT … WHERE [object_type = …] [AND search_vector @@ …] [AND geo && envelope])`; the type condition is omitted for untyped Discover |
+| `creator` | `objects_core.creator` (`idx_objects_core_creator`) |
 | `tags` | `object_tag_category_items` |
 | `category_path`, Other | `object_categories` ([Discover categories](discover-categories.md)) |
 

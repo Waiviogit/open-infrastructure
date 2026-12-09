@@ -44,4 +44,15 @@ When the `aggregateRating` update type is included in the resolve request, `fiel
 
 This shape is a **breaking change** for clients that expected the previous object with `dimensions` and a top-level `averageRating`.
 
+## Signed offer / request wrappers
+
+For `signed_offer` and `signed_request` objects the response also carries:
+
+| Field | Meaning |
+|-------|---------|
+| `linked_offers` | OBL offers the wrapper creator linked with `oblOffer` updates, in link order: the latest version of each (any `status`) plus `viewer_signed` (the `X-Viewer` account is a client or provider of a contract on that offer). |
+| `viewer_can_rate` | The viewer may rank `aggregateRating`: a contract party of a linked offer and not the creator. Same rule as the indexer guard. |
+
+Other object types do not have these fields. Link and rating rules: [offer objects](../../../spec/obl/offer-objects.md).
+
 See also: OpenAPI path description in `apps/query-api/src/openapi/objects.openapi.ts`.

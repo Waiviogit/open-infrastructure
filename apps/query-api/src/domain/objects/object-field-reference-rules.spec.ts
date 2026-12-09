@@ -24,12 +24,16 @@ describe('object-field-reference-rules', () => {
       'book',
       'service_offer',
       'service_request',
+      'signed_offer',
+      'signed_request',
     ]);
     expect(getFieldReferenceRule('business')?.updateTypes).toContain('provider');
     expect(isAllowedFieldReferenceObjectType('business', 'product')).toBe(true);
     expect(isAllowedFieldReferenceObjectType('business', 'book')).toBe(true);
     expect(isAllowedFieldReferenceObjectType('business', 'service_offer')).toBe(true);
     expect(isAllowedFieldReferenceObjectType('business', 'service_request')).toBe(true);
+    expect(isAllowedFieldReferenceObjectType('business', 'signed_offer')).toBe(true);
+    expect(isAllowedFieldReferenceObjectType('business', 'signed_request')).toBe(true);
     expect(isAllowedFieldReferenceObjectType('business', 'person')).toBe(false);
   });
 

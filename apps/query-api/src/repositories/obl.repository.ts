@@ -942,6 +942,31 @@ export class OblRepository {
       .execute();
   }
 
+  /** Every version of an offer, newest first. */
+  async listOfferVersions(offerId: string): Promise<OblOffer[]> {
+    return this.db
+      .selectFrom('obl_offers')
+      .selectAll()
+      .where('offer_id', '=', offerId)
+      .orderBy('version', 'desc')
+      .execute();
+  }
+
+  /** Latest version of each offer in `offerIds` (any status). */
+  async findLatestOffers(offerIds: readonly string[]): Promise<OblOffer[]> {
+    if (offerIds.length === 0) {
+      return [];
+    }
+    return this.db
+      .selectFrom('obl_offers')
+      .distinctOn('offer_id')
+      .selectAll()
+      .where('offer_id', 'in', [...offerIds])
+      .orderBy('offer_id')
+      .orderBy('version', 'desc')
+      .execute();
+  }
+
   async findOffer(offerId: string, version?: number): Promise<OblOffer | null> {
     let qb = this.db.selectFrom('obl_offers').selectAll().where('offer_id', '=', offerId);
     if (version !== undefined) {

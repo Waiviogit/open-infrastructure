@@ -26,6 +26,7 @@ OpenAPI schemas: `apps/query-api/src/openapi/obl.openapi.ts`
 - **`obl_invoices`** — header only: `issuer`, `debtor`, `kind` (`single` | `multi`), optional `contract_id`, optional `service_order_id` / `report_id`, `details`.
 - **`obl_service_orders`** — contract-linked work records. Serialized rows include `status` (`active` | `cancelled`), `cancelled_by`, `cancelled_at`. See [service-orders.md](../../../spec/obl/service-orders.md).
 - **`obl_contracts`** — signed offer instances; serialized contract objects include optional `service_order_schema` (JSON Schema snapshot from offer `terms.serviceOrderSchema` at sign). Ledger contract lists also expose `offer_status` (`active` | `retired`) from the joined offer version. Present on relationship ledger contract lists, contract detail, and arbitration/dispute joins.
+- **Offer wrappers** — `object_id` on offers comes from `oblOffer` updates on `signed_offer` / `signed_request` objects (`OblOfferLinksRepository`, oldest valid link by the wrapper creator); `OblOfferObjectsService` attaches it. See [offer objects](../../../spec/obl/offer-objects.md).
 - **`obl_obligation_lines`** — netting source: one row per beneficiary line (`debtor`, `beneficiary`, `amount_usd`, `state`, `role?`, `dispute_group`).
 - List endpoints return **one row per obligation line** (joined with header). Field `creditor` is a backward-compatible alias for `beneficiary`.
 - `GET /obl/invoices/:invoiceId` returns header fields plus full `lines[]` array.
@@ -46,8 +47,9 @@ Multi-line invoices in **list** views may aggregate amounts in arbitration/legac
 
 | Method | Path |
 |--------|------|
-| GET | `/query/v1/obl/offers/search` | `limit`/`offset` → `{ items, hasMore }`; `status` optional: `active` (default), `retired`, `all` |
-| GET | `/query/v1/obl/offers/:offerId` |
+| GET | `/query/v1/obl/offers/search` | `limit`/`offset` → `{ items, hasMore }`; `status` optional: `active` (default), `retired`, `all`; each item has `object_id` |
+| GET | `/query/v1/obl/offers/:offerId` | `version?`; adds `object_id`: the [wrapper object](../../../spec/obl/offer-objects.md) or `null` |
+| GET | `/query/v1/obl/offers/:offerId/versions` | `{ items }`, every version newest first; 404 when the offer does not exist |
 | GET | `/query/v1/obl/relationships?account=` | `limit`/`offset` → `{ items, hasMore }`; batch balance (no N× full ledger) |
 | GET | `/query/v1/obl/arbitration?account=` | `status` `open` \| `resolved` (default `open`); cursor page of dispute + invoice + contract + offer name |
 | GET | `/query/v1/obl/ledger?accountA=&accountB=` | Full ledger (legacy); contracts respect `started_event_seq` cutoff |
@@ -62,7 +64,7 @@ Multi-line invoices in **list** views may aggregate amounts in arbitration/legac
 
 ## MCP tools
 
-`search_obl_offers`, `get_obl_offer`, `get_obl_ledger`, `get_obl_balance`, `get_obl_relationships`, `get_obl_arbitration`, `get_obl_contract`, `get_obl_service_order`, `get_obl_report`, `convert_usd_to_waiv`
+`search_obl_offers`, `get_obl_offer`, `list_obl_offer_versions`, `get_obl_ledger`, `get_obl_balance`, `get_obl_relationships`, `get_obl_arbitration`, `get_obl_contract`, `get_obl_service_order`, `get_obl_report`, `convert_usd_to_waiv`
 
 ## Verification
 

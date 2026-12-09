@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { registry } from './registry';
 import { queryApiOpenApiTags } from './tags';
 
-const oblOfferSchema = registry.register(
+export const oblOfferSchema = registry.register(
   'OblOffer',
   z.object({
     offer_id: z.string(),
@@ -20,6 +20,16 @@ const oblOfferSchema = registry.register(
     status: z.enum(['active', 'retired']),
     created_event_seq: z.string(),
     transaction_id: z.string(),
+  }),
+);
+
+const oblOfferWithObjectSchema = registry.register(
+  'OblOfferWithObject',
+  oblOfferSchema.extend({
+    object_id: z.string().nullable().openapi({
+      description:
+        'Signed offer / request wrapper object (`signed_offer` / `signed_request`) linked to this offer by its author, or null. See docs/spec/obl/offer-objects.md.',
+    }),
   }),
 );
 
@@ -327,7 +337,7 @@ registry.registerPath({
     200: {
       description: 'Paginated latest version per offer_id (default status=active)',
       content: {
-        'application/json': { schema: oblOffsetPageSchema(oblOfferSchema) },
+        'application/json': { schema: oblOffsetPageSchema(oblOfferWithObjectSchema) },
       },
     },
   },
@@ -344,11 +354,33 @@ registry.registerPath({
   },
   responses: {
     200: {
-      description: 'Offer row',
-      content: { 'application/json': { schema: oblOfferSchema } },
+      description: 'Offer row with its wrapper object_id',
+      content: { 'application/json': { schema: oblOfferWithObjectSchema } },
     },
     404: {
       description: 'Not found',
+      content: { 'application/json': { schema: notFoundSchema } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/query/v1/obl/offers/{offerId}/versions',
+  tags: [queryApiOpenApiTags.obl],
+  summary: 'List every published version of one OBL offer',
+  request: {
+    params: z.object({ offerId: z.string() }),
+  },
+  responses: {
+    200: {
+      description: 'Versions, newest first (signed commitments; contracts reference a version)',
+      content: {
+        'application/json': { schema: z.object({ items: z.array(oblOfferSchema) }) },
+      },
+    },
+    404: {
+      description: 'Offer not found',
       content: { 'application/json': { schema: notFoundSchema } },
     },
   },

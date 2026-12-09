@@ -7,6 +7,7 @@ import {
   paginatedUserFollowListOpenApiSchema,
   subscriptionSortEnum,
 } from './users-social.openapi';
+import { oblOfferSchema } from './obl.openapi';
 import { registry } from './registry';
 import { queryApiOpenApiTags } from './tags';
 
@@ -24,6 +25,23 @@ const projectedObjectWithCountsSchema = registry.register(
     viewer_bell: z.boolean(),
     update_type_counts: z.record(z.string(), z.number().int()),
     update_locales: z.array(z.string()),
+    linked_offers: z
+      .array(
+        oblOfferSchema.extend({
+          viewer_signed: z.boolean().openapi({
+            description: 'The `X-Viewer` account is a client or provider of a contract on this offer.',
+          }),
+        }),
+      )
+      .optional()
+      .openapi({
+        description:
+          'Only for `signed_offer` / `signed_request`: OBL offers linked by the wrapper creator (`oblOffer` updates), latest version each, in link order.',
+      }),
+    viewer_can_rate: z.boolean().optional().openapi({
+      description:
+        'Only for `signed_offer` / `signed_request`: the viewer may rank `aggregateRating` (a contract party of a linked offer, not the creator).',
+    }),
   }),
 );
 

@@ -62,6 +62,7 @@ export class GetDiscoverObjectsEndpoint {
 
     const { rows, hasMore } = await this.discoverRepo.listObjects({
       objectType: input.query.object_type,
+      creator: input.query.creator,
       q: q && q.length > 0 ? q : undefined,
       tags,
       sort: input.query.sort,

@@ -9,6 +9,7 @@ import type { PostsRepository } from '../../repositories/posts.repository';
 import { GovernanceResolverService } from '../governance';
 import { ObjectProjectionService } from '../object-projection/object-projection.service';
 import { emptyRankVoteProjection, type ProjectedObject } from '../object-projection/projected-object.types';
+import type { OblOfferObjectsService } from '../obl';
 import { GetObjectByIdEndpoint } from './get-object-by-id.endpoint';
 
 function createEndpointDeps(overrides?: {
@@ -76,6 +77,7 @@ function makeEndpoint(
     favoriteRepo: ObjectFavoriteRepository;
     ownershipRepo: ObjectOwnershipRepository;
     postsRepo?: PostsRepository;
+    oblOfferObjects?: OblOfferObjectsService;
   },
 ) {
   return new GetObjectByIdEndpoint(
@@ -89,6 +91,7 @@ function makeEndpoint(
     deps.ownershipRepo,
     deps.postsRepo ?? createPostsRepo(),
     { enrich: jest.fn() } as never,
+    deps.oblOfferObjects ?? ({ forWrapper: jest.fn() } as never),
   );
 }
 
@@ -217,6 +220,69 @@ describe('GetObjectByIdEndpoint', () => {
     expect(ownershipRepo.countByObjectIdAndType).toHaveBeenCalledWith('o1', 'supervised');
     expect(ownershipRepo.countByObjectIdAndType).toHaveBeenCalledWith('o1', 'exclusive');
     expect(postsRepo.countPostObjectsByObjectId).toHaveBeenCalledWith('o1');
+  });
+
+  it('adds linked offers and viewer_can_rate for a signed offer wrapper only', async () => {
+    const mockView: ResolvedObjectView = {
+      object_id: 'w1',
+      object_type: 'signed_offer',
+      creator: 'vip.ticket',
+      weight: null,
+      meta_group_id: null,
+      status: 'active',
+      canonical: null,
+      fields: {},
+    };
+    const repo = {
+      loadByObjectIds: jest.fn().mockResolvedValue({
+        objects: [
+          {
+            core: { object_id: 'w1', object_type: 'signed_offer', creator: 'vip.ticket' },
+            updates: [],
+            validity_votes: [],
+            favorites: [],
+            ownerships: [],
+          },
+        ],
+        voterWaivPowers: new Map(),
+        rankVoteProjection: emptyRankVoteProjection(),
+      }),
+    } as unknown as AggregatedObjectRepository;
+    const view = { linked_offers: [{ offer_id: 'o1', viewer_signed: true }], viewer_can_rate: true };
+    const oblOfferObjects = {
+      forWrapper: jest.fn().mockResolvedValue(view),
+    } as unknown as OblOfferObjectsService;
+    const followsRepo = {
+      countByObjectId: jest.fn().mockResolvedValue(0),
+      findByAccountAndObject: jest.fn().mockResolvedValue(null),
+    } as unknown as UserObjectFollowsRepository;
+
+    const endpoint = makeEndpoint({
+      repo,
+      viewService: { resolve: jest.fn().mockReturnValue([mockView]) } as unknown as ObjectViewService,
+      governanceResolver: createEndpointDeps().governanceResolver,
+      projectionService: {
+        project: jest.fn().mockResolvedValue(projectedFixture('w1')),
+      } as unknown as ObjectProjectionService,
+      followsRepo,
+      favoriteRepo: createFavoriteRepo(),
+      ownershipRepo: createOwnershipRepo(),
+      oblOfferObjects,
+    });
+
+    const result = await endpoint.execute({
+      objectId: 'w1',
+      updateTypes: ['name'],
+      locale: 'en-US',
+      viewerAccount: 'bob',
+    });
+
+    expect(oblOfferObjects.forWrapper).toHaveBeenCalledWith({
+      objectId: 'w1',
+      creator: 'vip.ticket',
+      viewerAccount: 'bob',
+    });
+    expect(result).toMatchObject(view);
   });
 
   it('when updateTypes is empty, resolves all distinct update types from aggregated updates', async () => {

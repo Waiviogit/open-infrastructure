@@ -1,5 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { OBJECT_PAGE_VISIBLE_STATUSES, UPDATE_TYPES } from '@opden-data-layer/core';
+import {
+  isSignedOfferWrapperType,
+  OBJECT_PAGE_VISIBLE_STATUSES,
+  UPDATE_TYPES,
+} from '@opden-data-layer/core';
 import { ObjectViewService } from '@opden-data-layer/objects-domain';
 import { OBJECT_RESOLVE_SLOW_WARN_MS } from '../../constants/object-page.constants';
 import {
@@ -12,6 +16,7 @@ import {
 } from '../../repositories';
 import { AffiliateLinksEnricher, flattenAffiliateTargets } from '../affiliate';
 import { GovernanceResolverService } from '../governance';
+import { OblOfferObjectsService, type WrapperOffersView } from '../obl';
 import { ObjectProjectionService } from '../object-projection/object-projection.service';
 import { summarizeObjectUpdates } from './object-update-summary';
 import type { ProjectedObjectWithCounts } from './projected-object-with-counts.types';
@@ -43,6 +48,7 @@ export class GetObjectByIdEndpoint {
     private readonly objectOwnershipRepo: ObjectOwnershipRepository,
     private readonly postsRepo: PostsRepository,
     private readonly affiliateLinks: AffiliateLinksEnricher,
+    private readonly oblOfferObjects: OblOfferObjectsService,
   ) {}
 
   async execute(input: GetObjectByIdInput): Promise<ProjectedObjectWithCounts | null> {
@@ -96,6 +102,7 @@ export class GetObjectByIdEndpoint {
       supervised_count,
       exclusive_count,
       viewerFollow,
+      wrapperOffers,
     ] = await Promise.all([
       this.objectProjectionService.project(view, {
         locale: input.locale,
@@ -114,6 +121,13 @@ export class GetObjectByIdEndpoint {
       input.viewerAccount
         ? this.userObjectFollowsRepo.findByAccountAndObject(input.viewerAccount, objectId)
         : Promise.resolve(null),
+      isSignedOfferWrapperType(agg.core.object_type)
+        ? this.oblOfferObjects.forWrapper({
+            objectId,
+            creator: agg.core.creator,
+            viewerAccount: input.viewerAccount,
+          })
+        : Promise.resolve<WrapperOffersView | null>(null),
     ]);
 
     const countedAt = Date.now();
@@ -147,6 +161,7 @@ export class GetObjectByIdEndpoint {
       viewer_bell: viewerFollow?.bell ?? false,
       update_type_counts,
       update_locales,
+      ...(wrapperOffers ?? {}),
     };
   }
 }

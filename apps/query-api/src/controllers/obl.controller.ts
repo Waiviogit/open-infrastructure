@@ -41,6 +41,15 @@ export class OblController {
     return this.offers.search(query);
   }
 
+  @Get('offers/:offerId/versions')
+  async listOfferVersions(@Param('offerId') offerId: string) {
+    const versions = await this.offers.listVersions(offerId);
+    if (versions.length === 0) {
+      throw new NotFoundException('OBL offer not found');
+    }
+    return { items: versions };
+  }
+
   @Get('offers/:offerId')
   async getOffer(
     @Param('offerId') offerId: string,

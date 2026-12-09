@@ -6,6 +6,7 @@ import { OblConversionService } from './obl-conversion.service';
 import { OblRelationshipsService } from './obl-relationships.service';
 import { OblArbitrationService } from './obl-arbitration.service';
 import { OblDisputeResolutionService } from './obl-dispute-resolution.service';
+import { OblOfferObjectsService } from './obl-offer-objects.service';
 
 @Module({
   imports: [RepositoriesModule],
@@ -17,6 +18,7 @@ import { OblDisputeResolutionService } from './obl-dispute-resolution.service';
     OblRelationshipsService,
     OblArbitrationService,
     OblDisputeResolutionService,
+    OblOfferObjectsService,
   ],
   exports: [
     OblOfferDraftsService,
@@ -26,6 +28,7 @@ import { OblDisputeResolutionService } from './obl-dispute-resolution.service';
     OblRelationshipsService,
     OblArbitrationService,
     OblDisputeResolutionService,
+    OblOfferObjectsService,
   ],
 })
 export class OblModule {}

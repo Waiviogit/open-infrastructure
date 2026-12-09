@@ -1,3 +1,4 @@
+import type { LinkedOblOffer } from '../obl';
 import type { ProjectedObject } from '../object-projection/projected-object.types';
 
 export type ProjectedObjectWithCounts = ProjectedObject & {
@@ -14,4 +15,8 @@ export type ProjectedObjectWithCounts = ProjectedObject & {
   update_type_counts: Record<string, number>;
   /** Distinct non-null locales from object_updates rows for this object. */
   update_locales: string[];
+  /** `signed_offer` / `signed_request` only: linked OBL offers, latest version each. */
+  linked_offers?: LinkedOblOffer[];
+  /** `signed_offer` / `signed_request` only: the viewer signed a linked offer and may rate. */
+  viewer_can_rate?: boolean;
 };

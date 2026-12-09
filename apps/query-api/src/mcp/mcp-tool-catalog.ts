@@ -48,7 +48,7 @@ export const QUERY_MCP_TOOL_CATALOG: readonly QueryMcpToolCatalogEntry[] = [
   {
     name: 'discover_objects',
     description:
-      'Browse objects by type, tags (AND), sort, optional text query, optional map bounding box (swLng,swLat,neLng,neLat) and category_path; other=true lists the Other category of category_path (objects in none of its shown child categories). Use for catalog/discover pages, not quick search.',
+      'Browse objects by type, tags (AND), sort, optional text query, optional map bounding box (swLng,swLat,neLng,neLat), category_path and creator (Hive account that created the object, e.g. signed offers of one author); other=true lists the Other category of category_path (objects in none of its shown child categories). Use for catalog/discover pages, not quick search.',
     httpEquivalent: 'GET /query/v1/discover/objects',
     specPath: 'docs/apps/query-api/spec/discover.md',
   },
@@ -77,7 +77,7 @@ export const QUERY_MCP_TOOL_CATALOG: readonly QueryMcpToolCatalogEntry[] = [
   {
     name: 'resolve_object',
     description:
-      'Resolve one object with governance masking and optional update_types filter (empty = all present updates).',
+      'Resolve one object with governance masking and optional update_types filter (empty = all present updates). For signed_offer / signed_request wrappers also returns linked_offers (latest version of each linked OBL offer, viewer_signed) and viewer_can_rate.',
     httpEquivalent: 'POST /query/v1/objects/resolve',
     specPath: 'docs/apps/query-api/spec/objects-resolve.md',
   },
@@ -661,15 +661,23 @@ export const QUERY_MCP_TOOL_CATALOG: readonly QueryMcpToolCatalogEntry[] = [
   },
   {
     name: 'search_obl_offers',
-    description: 'Search published OBL offers/requests by name, description, and tags.',
+    description:
+      'Search published OBL offers/requests by name, description, and tags. Each item has object_id: its signed_offer / signed_request page, or null.',
     httpEquivalent: 'GET /query/v1/obl/offers/search',
     specPath: 'docs/spec/open-business-layer.md',
   },
   {
     name: 'get_obl_offer',
-    description: 'Get one published OBL offer by offer_id (optional version).',
+    description:
+      'Get one published OBL offer by offer_id (optional version), with object_id of its signed_offer / signed_request page (resolve_object it for the descriptions for people and agents).',
     httpEquivalent: 'GET /query/v1/obl/offers/:offerId',
     specPath: 'docs/spec/open-business-layer.md',
+  },
+  {
+    name: 'list_obl_offer_versions',
+    description: 'List every published version of one OBL offer, newest first (terms history).',
+    httpEquivalent: 'GET /query/v1/obl/offers/:offerId/versions',
+    specPath: 'docs/spec/obl/offer-objects.md',
   },
   {
     name: 'get_obl_ledger',

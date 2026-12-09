@@ -37,6 +37,7 @@ import { HiveEngineWaivAirdropsRepository } from './hive-engine-waiv-airdrops.re
 import { HiveEngineDepositRecordsRepository } from './hive-engine-deposit-records.repository';
 import { WaivGeneratedReportsRepository } from './waiv-generated-reports.repository';
 import { OblRepository, OblOfferDraftsRepository } from './obl.repository';
+import { OblOfferLinksRepository } from './obl-offer-links.repository';
 import { MessagingRepository } from './messaging.repository';
 import { ProfileFeedReadCursorRepository } from './profile-feed-read-cursor.repository';
 import { PostRepliesRepository } from './post-replies.repository';
@@ -90,6 +91,7 @@ import { HubFeedPresenceRepository } from './hub-feed-presence.repository';
     HiveEngineDepositRecordsRepository,
     WaivGeneratedReportsRepository,
     OblRepository,
+    OblOfferLinksRepository,
     OblOfferDraftsRepository,
     MessagingRepository,
     ProfileFeedReadCursorRepository,
@@ -143,6 +145,7 @@ import { HubFeedPresenceRepository } from './hub-feed-presence.repository';
     HiveEngineDepositRecordsRepository,
     WaivGeneratedReportsRepository,
     OblRepository,
+    OblOfferLinksRepository,
     OblOfferDraftsRepository,
     MessagingRepository,
     ProfileFeedReadCursorRepository,

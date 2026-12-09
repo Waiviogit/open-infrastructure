@@ -9,6 +9,7 @@ import { filterByLedgerCutoff, normalizePair } from './obl-pair-utils';
 import { toBalanceInvoiceRow, type OblInvoiceLineView } from './obl-invoice-line';
 import { serializeOblServiceOrder } from './obl-row-serialize';
 import type { OblLedgerListQuery, SearchOblOffersQuery } from './obl.schemas';
+import { OblOfferObjectsService, type OblOfferWithObject } from './obl-offer-objects.service';
 
 function toBalanceInvoices(invoices: readonly OblInvoiceLineView[]) {
   return invoices.map((inv) => toBalanceInvoiceRow(inv));
@@ -25,7 +26,10 @@ function toBalancePayments(payments: readonly OblPayment[]) {
 
 @Injectable()
 export class OblOffersService {
-  constructor(private readonly obl: OblRepository) {}
+  constructor(
+    private readonly obl: OblRepository,
+    private readonly offerObjects: OblOfferObjectsService,
+  ) {}
 
   async search(query: SearchOblOffersQuery) {
     const rows = await this.obl.searchOffers({
@@ -37,11 +41,25 @@ export class OblOffersService {
       limit: query.limit + 1,
       offset: query.offset,
     });
-    return buildOffsetPage(rows, query.limit);
+    const page = buildOffsetPage(rows, query.limit);
+    return { ...page, items: await this.offerObjects.withObjectIds(page.items) };
   }
 
-  async getOffer(offerId: string, version?: number): Promise<OblOffer | null> {
-    return this.obl.findOffer(offerId, version);
+  async getOffer(
+    offerId: string,
+    version?: number,
+  ): Promise<OblOfferWithObject | null> {
+    const offer = await this.obl.findOffer(offerId, version);
+    if (!offer) {
+      return null;
+    }
+    const [withObject] = await this.offerObjects.withObjectIds([offer]);
+    return withObject ?? null;
+  }
+
+  /** Every published version of an offer, newest first; empty when the offer does not exist. */
+  async listVersions(offerId: string): Promise<OblOffer[]> {
+    return this.obl.listOfferVersions(offerId);
   }
 }
 

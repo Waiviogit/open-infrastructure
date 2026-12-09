@@ -50,6 +50,8 @@ export interface DiscoverUserRow {
 
 export interface ListDiscoverObjectsParams {
   objectType?: string;
+  /** Only objects whose `objects_core.creator` is this account (normalized). */
+  creator?: string;
   q?: string;
   tags: DiscoverTagFilter[];
   sort: DiscoverSort;
@@ -141,6 +143,7 @@ export class DiscoverRepository {
       const objectTypeFilter = params.objectType
         ? sql`AND oc.object_type = ${params.objectType}`
         : sql``;
+      const creatorFilter = params.creator ? sql`AND oc.creator = ${params.creator}` : sql``;
 
       const result = await sql<DiscoverObjectCandidateRow>`
         WITH picked AS (
@@ -151,6 +154,7 @@ export class DiscoverRepository {
           FROM objects_core oc
           WHERE oc.status = 'active'
             ${objectTypeFilter}
+            ${creatorFilter}
             ${filters}
           ORDER BY COALESCE(oc.meta_group_id, oc.object_id), ${innerSort}
         )
