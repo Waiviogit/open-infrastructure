@@ -23,6 +23,8 @@ function shouldSendObjectTypeToApi(objectType: string | undefined): boolean {
 export type FetchDiscoverObjectsParams = {
   objectType?: string;
   q?: string;
+  /** Hive account that created the objects (query-api `creator`). */
+  creator?: string;
   tags?: string[];
   sort?: 'newest' | 'oldest' | 'rank';
   box?: DiscoverBox;
@@ -66,6 +68,9 @@ export async function fetchDiscoverObjects(
   }
   if (params.q?.trim()) {
     sp.set('q', params.q.trim());
+  }
+  if (params.creator?.trim()) {
+    sp.set('creator', params.creator.trim());
   }
   for (const tag of params.tags ?? []) {
     const t = tag.trim();

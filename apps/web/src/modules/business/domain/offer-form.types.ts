@@ -1,3 +1,5 @@
+import type { OfferPageDraft } from './offer-page-draft';
+
 export type OblOfferKind = 'offer' | 'request';
 
 export type OblDisputeRule = 'client' | 'provider' | 'arbiter';
@@ -40,6 +42,8 @@ export type OfferDraftFields = {
   terminationNotes?: string;
   /** Set when cloning from a published offer for a new version flow. */
   publishedOfferId?: string;
+  /** Offer page chosen on the `page` step; absent = a new page prefilled from the basics. */
+  page?: OfferPageDraft;
 };
 
 export const OFFER_EDITOR_STEPS = [
@@ -51,6 +55,7 @@ export const OFFER_EDITOR_STEPS = [
   'termination',
   'disputes',
   'legal',
+  'page',
   'review',
 ] as const;
 

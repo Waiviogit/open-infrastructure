@@ -3,7 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { useOblCustomJsonId } from '@/config/odl-network-provider';
+import { useOblCustomJsonId, useOdlCustomJsonId } from '@/config/odl-network-provider';
+import { useI18n } from '@/i18n/providers/i18n-provider';
+import type { MessageKey } from '@/i18n/types';
+import { generatePrefix } from '@/modules/object-create/domain/generate-object-id';
 import type { HiveOperation } from '@opden-data-layer/hive-broadcast';
 
 import {
@@ -21,7 +24,13 @@ import {
   type OfferEditorStep,
 } from '../domain/offer-form.types';
 import { businessRoutes } from '../domain/routes';
+import { resolveOfferPageDraft } from '../domain/offer-page-draft';
 import { buildPublishOfferOp, buildUpdateOfferOp } from './build-obl-ops';
+import {
+  buildOfferPageOps,
+  OFFER_PUBLISH_MAX_OPS_PER_TRX,
+  type OfferPageOps,
+} from './build-offer-page-ops';
 import type { OblOfferDraftView } from '../infrastructure/clients/obl-drafts.server';
 import { patchOblDraftAction } from '../infrastructure/actions/obl-drafts.actions';
 
@@ -51,6 +60,11 @@ export function useOfferEditor({
   const [legalText, setLegalText] = useState(draft.legalText ?? '');
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [publishError, setPublishError] = useState<MessageKey | null>(null);
+  const odlCustomJsonId = useOdlCustomJsonId();
+  const { locale } = useI18n();
+  // One prefix per editor session: a retried publish reuses the same wrapper object id.
+  const [objectIdPrefix] = useState(generatePrefix);
 
   const state: OfferDraftState = useMemo(
     () => ({ kind, fields, legalText }),
@@ -108,30 +122,65 @@ export function useOfferEditor({
     const offerId = resolvePublishOfferId(publishFields, draft.draftId);
     publishFields.offerId = offerId;
 
-    const op = isPublishedOfferUpdate(publishFields)
-      ? buildUpdateOfferOp({
+    setPublishError(null);
+    if (isPublishedOfferUpdate(publishFields)) {
+      const txId = await broadcast([
+        buildUpdateOfferOp({
           oblCustomJsonId,
           author: username,
           offerId,
           fields: publishFields,
-        })
-      : buildPublishOfferOp({
-          oblCustomJsonId,
-          author: username,
-          kind: normalized.kind,
-          fields: publishFields,
-        });
+        }),
+      ]);
+      if (txId) {
+        router.push(businessRoutes.manageTab(kind, 'published'));
+      }
+      return;
+    }
 
-    const txId = await broadcast([op]);
+    const publishOp = buildPublishOfferOp({
+      oblCustomJsonId,
+      author: username,
+      kind: normalized.kind,
+      fields: publishFields,
+    });
+    let page: OfferPageOps;
+    try {
+      page = buildOfferPageOps({
+        page: resolveOfferPageDraft(publishFields),
+        kind: normalized.kind,
+        offerId,
+        author: username,
+        odlCustomJsonId,
+        language: locale,
+        objectIdPrefix,
+      });
+    } catch {
+      setPublishError('business_offer_page_error_build');
+      return;
+    }
+    if (page.ops.length + 1 > OFFER_PUBLISH_MAX_OPS_PER_TRX) {
+      setPublishError('business_offer_page_error_too_large');
+      return;
+    }
+
+    // offer_publish first: the indexer checks the oblOffer link against the indexed offer.
+    const txId = await broadcast([publishOp, ...page.ops]);
     if (txId) {
-      router.push(businessRoutes.manageTab(kind, 'published'));
+      router.push(
+        page.objectId
+          ? `/object/${encodeURIComponent(page.objectId)}`
+          : businessRoutes.manageTab(kind, 'published'),
+      );
     }
   }, [
     state,
     persist,
-    fields,
     draft.draftId,
     oblCustomJsonId,
+    odlCustomJsonId,
+    locale,
+    objectIdPrefix,
     username,
     kind,
     broadcast,
@@ -156,6 +205,7 @@ export function useOfferEditor({
     goBack,
     goNext,
     publish,
+    publishError,
     previewHref: businessRoutes.offerDraftPreview(kind, draft.draftId),
     draftId: draft.draftId,
   };

@@ -27,6 +27,7 @@ import { OfferEditorBillingStep } from './offer-editor/offer-editor-billing-step
 import { OfferEditorCommercialStep } from './offer-editor/offer-editor-commercial-step';
 import { OfferEditorDisputesStep } from './offer-editor/offer-editor-disputes-step';
 import { OfferEditorLegalStep } from './offer-editor/offer-editor-legal-step';
+import { OfferEditorPageStep } from './offer-editor/offer-editor-page-step';
 import { OfferEditorReviewStep } from './offer-editor/offer-editor-review-step';
 import { OfferEditorSchemaStep } from './offer-editor/offer-editor-schema-step';
 import { OfferEditorServiceStep } from './offer-editor/offer-editor-service-step';
@@ -195,12 +196,20 @@ export function BusinessOfferEditorClient({
               onLegalTextChange={editor.setLegalText}
             />
           ) : null}
+          {editor.step === 'page' ? (
+            <OfferEditorPageStep
+              username={username}
+              kind={editor.kind}
+              fields={editor.fields}
+              onFieldsChange={editor.setFields}
+            />
+          ) : null}
           {editor.step === 'review' ? (
             <OfferEditorReviewStep
               state={editor.state}
               phase={phase}
               isBusy={isBusy}
-              error={error}
+              error={error ?? (editor.publishError ? t(editor.publishError) : null)}
               onPublish={() => void editor.publish()}
               onGoToStep={editor.setStep}
             />

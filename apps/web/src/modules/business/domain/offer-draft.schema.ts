@@ -17,6 +17,13 @@ import {
   getOfferTermination,
 } from './offer-form.types';
 
+import {
+  OFFER_PAGE_ERROR_MESSAGE_KEYS,
+  resolveOfferPageDraft,
+  validateOfferPageDraft,
+  type OfferPageErrorCode,
+} from './offer-page-draft';
+
 export type StepCompleteness = 'empty' | 'incomplete' | 'complete';
 
 const offerSignParamSchema = z.object({
@@ -133,7 +140,8 @@ export type PublishErrorCode =
   | 'name_required'
   | 'arbiter_required'
   | 'termination_notice_days_required'
-  | 'field_invalid';
+  | 'field_invalid'
+  | OfferPageErrorCode;
 
 function hasText(value: string | undefined | null): boolean {
   return (value?.trim() ?? '').length > 0;
@@ -288,6 +296,10 @@ export function publishErrorMessageKey(code: string): MessageKey {
       return 'business_publish_error_arbiter_required';
     case 'termination_notice_days_required':
       return 'business_publish_error_termination_notice_days_required';
+    case 'page_name_required':
+    case 'page_object_required':
+    case 'page_too_long':
+      return OFFER_PAGE_ERROR_MESSAGE_KEYS[code as OfferPageErrorCode];
     default:
       return 'business_publish_error_field_invalid';
   }
@@ -368,6 +380,14 @@ export function computeStepCompleteness(
       const hasLegal = hasText(fields.legalRef) || hasText(legalText);
       return hasLegal ? 'complete' : 'empty';
     }
+    case 'page': {
+      if (isPublishedOfferUpdate(fields)) {
+        return 'complete';
+      }
+      return validateOfferPageDraft(resolveOfferPageDraft(fields)).length === 0
+        ? 'complete'
+        : 'incomplete';
+    }
     case 'review':
       return validateOfferDraftForPublish(state).ok ? 'complete' : 'incomplete';
     default:
@@ -417,6 +437,12 @@ export function validateOfferDraftForPublish(state: OfferDraftState): PublishVal
     const days = termination.noticeDays;
     if (days === undefined || days <= 0) {
       pushError('termination', 'termination_notice_days_required');
+    }
+  }
+
+  if (!isPublishedOfferUpdate(normalized.fields)) {
+    for (const code of validateOfferPageDraft(resolveOfferPageDraft(normalized.fields))) {
+      pushError('page', code);
     }
   }
 

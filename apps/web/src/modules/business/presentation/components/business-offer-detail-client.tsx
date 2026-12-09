@@ -13,6 +13,7 @@ import { businessRoutes } from '../../domain/routes';
 import type { OblOfferApiRow } from '../../infrastructure/clients/obl-offers.server';
 import { createOblDraftAction } from '../../infrastructure/actions/obl-drafts.actions';
 import { BusinessDisclosure } from './business-disclosure';
+import { CreateOfferPageDialog } from './create-offer-page-dialog';
 import { OfferTermsSummary } from './offer-terms-summary';
 import { StateBadge } from './state-badge';
 import { useOblBroadcast } from '../hooks/use-obl-broadcast';
@@ -38,6 +39,7 @@ export function BusinessOfferDetailClient({
     useState<MessageKey | null>(null);
   const [creatingVersion, setCreatingVersion] = useState(false);
   const [retireOpen, setRetireOpen] = useState(false);
+  const [pageOpen, setPageOpen] = useState(false);
   const isOwner = username === offer.author;
   const publicHref =
     offer.kind === 'offer'
@@ -186,6 +188,19 @@ export function BusinessOfferDetailClient({
         ) : null}
 
         <div className="flex flex-wrap gap-3">
+          {offer.object_id ? (
+            <Link
+              href={`/object/${encodeURIComponent(offer.object_id)}`}
+              className="text-body-sm text-link"
+              suppressHydrationWarning
+            >
+              {t('business_offer_open_page')}
+            </Link>
+          ) : isOwner ? (
+            <BusinessButton size="sm" onClick={() => setPageOpen(true)}>
+              {t('business_offer_page_create')}
+            </BusinessButton>
+          ) : null}
           <Link href={publicHref} className="text-body-sm text-link">
             {t('business_public_link')}
           </Link>
@@ -216,6 +231,14 @@ export function BusinessOfferDetailClient({
         onConfirm={() => void onRetire()}
         onClose={() => setRetireOpen(false)}
       />
+      {isOwner && !offer.object_id ? (
+        <CreateOfferPageDialog
+          open={pageOpen}
+          username={username}
+          offer={offer}
+          onClose={() => setPageOpen(false)}
+        />
+      ) : null}
     </BusinessPageShell>
   );
 }

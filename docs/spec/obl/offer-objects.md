@@ -69,3 +69,5 @@ Wrapper page: [signed offer page](../../apps/web/spec/pages/object/routes/signed
 ## Publishing
 
 Offer and wrapper can be published in one Hive transaction: the `offer_publish` op **first**, then the ODL ops that create the wrapper and its `oblOffer` row. The indexer processes the ops of a transaction in order (`hive-main-parser.ts`), so the link sees the offer.
+
+Web: the offer editor's **page** step and **Create offer page** in Manage ([business offers](../../apps/web/spec/pages/business/offers.md)).
