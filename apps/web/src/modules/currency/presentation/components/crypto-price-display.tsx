@@ -1,5 +1,7 @@
 'use client';
 
+import { useI18n } from '@/i18n/providers/i18n-provider';
+
 type CryptoPriceDisplayProps = {
   usdPrice: number | null;
   usdChangePercent: number | null;
@@ -13,8 +15,8 @@ type CryptoPriceDisplayProps = {
   } | null;
 };
 
-function formatUsd(value: number, minimumFractionDigits: number): string {
-  return new Intl.NumberFormat(undefined, {
+function formatUsd(value: number, minimumFractionDigits: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency: 'USD',
     minimumFractionDigits,
@@ -22,15 +24,15 @@ function formatUsd(value: number, minimumFractionDigits: number): string {
   }).format(value);
 }
 
-function formatTokenAmount(value: number, minimumFractionDigits: number): string {
-  return new Intl.NumberFormat(undefined, {
+function formatTokenAmount(value: number, minimumFractionDigits: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
     minimumFractionDigits,
     maximumFractionDigits: minimumFractionDigits,
   }).format(value);
 }
 
-function formatPercent(value: number): string {
-  return new Intl.NumberFormat(undefined, {
+function formatPercent(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
     style: 'percent',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -53,6 +55,7 @@ export function CryptoPriceDisplay({
   align = 'end',
   secondary = null,
 }: CryptoPriceDisplayProps) {
+  const { locale } = useI18n();
   const usdTone = changeToneClass(usdChangePercent);
   const secondaryTone = secondary ? changeToneClass(secondary.changePercent) : 'text-muted';
   const alignClass = align === 'start' ? 'text-start' : 'text-end';
@@ -61,12 +64,12 @@ export function CryptoPriceDisplay({
     <div className={`min-w-0 space-y-0.5 overflow-hidden ${alignClass}`}>
       <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
         <span className="text-body font-weight-strong text-accent">
-          {usdPrice == null ? '—' : formatUsd(usdPrice, minimumFractionDigits)}
+          {usdPrice == null ? '—' : formatUsd(usdPrice, minimumFractionDigits, locale)}
         </span>
 
         {showUsdChangePercent && usdChangePercent != null ? (
           <span className={`text-caption font-weight-strong ${usdTone}`}>
-            ({formatPercent(usdChangePercent)})
+            ({formatPercent(usdChangePercent, locale)})
             <span aria-hidden className="ms-0.5">
               {usdChangePercent >= 0 ? '▲' : '▼'}
             </span>
@@ -77,11 +80,11 @@ export function CryptoPriceDisplay({
       {secondary ? (
         <div className={`text-caption font-weight-strong ${secondaryTone}`}>
           <span className="text-muted">
-            {formatTokenAmount(secondary.price, secondary.currency === 'BTC' ? 7 : 3)}{' '}
+            {formatTokenAmount(secondary.price, secondary.currency === 'BTC' ? 7 : 3, locale)}{' '}
             {secondary.currency}
           </span>
           {secondary.changePercent !== 0 ? (
-            <span className="ms-1">({formatPercent(secondary.changePercent)})</span>
+            <span className="ms-1">({formatPercent(secondary.changePercent, locale)})</span>
           ) : null}
         </div>
       ) : null}

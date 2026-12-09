@@ -30,8 +30,8 @@ type LineChartSvgProps = {
   formatValue?: (value: number) => string;
 };
 
-function defaultFormatValue(value: number): string {
-  return new Intl.NumberFormat(undefined, {
+function formatUsdValue(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency: 'USD',
     minimumFractionDigits: 2,
@@ -43,7 +43,7 @@ export function LineChartSvg({
   points,
   strokeClassName = 'text-accent',
   fillClassName = 'text-accent/20',
-  formatValue = defaultFormatValue,
+  formatValue,
 }: LineChartSvgProps) {
   const { locale } = useI18n();
   const gradientId = useId().replace(/:/g, '');
@@ -170,7 +170,7 @@ export function LineChartSvg({
                   activePoint.label}
               </div>
             ) : null}
-            <div className="font-weight-strong">{formatValue(activePoint.value)}</div>
+            <div className="font-weight-strong">{formatValue ? formatValue(activePoint.value) : formatUsdValue(activePoint.value, locale)}</div>
           </div>,
           document.body,
         )

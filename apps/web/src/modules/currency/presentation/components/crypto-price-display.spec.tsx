@@ -1,9 +1,22 @@
 /**
  * @jest-environment jsdom
  */
-import { render, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { render as rtlRender, screen } from '@testing-library/react';
+
+import enUS from '@/i18n/locales/en-US.json';
+import { I18nProvider } from '@/i18n/providers/i18n-provider';
+import type { LocaleId, Messages } from '@/i18n/types';
 
 import { CryptoPriceDisplay } from './crypto-price-display';
+
+function render(ui: ReactElement) {
+  return rtlRender(
+    <I18nProvider locale={'en-US' as LocaleId} messages={enUS as Messages}>
+      {ui}
+    </I18nProvider>,
+  );
+}
 
 describe('CryptoPriceDisplay', () => {
   it('renders em dash when USD price is null', () => {
