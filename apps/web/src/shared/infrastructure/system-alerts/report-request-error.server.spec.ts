@@ -49,6 +49,20 @@ describe('reportRequestError', () => {
     );
   });
 
+  it('does not relay a malformed router state header (client input)', async () => {
+    const fetchMock = jest.fn();
+    global.fetch = fetchMock;
+
+    await reportRequestError({
+      error: new Error('The router state header was sent but could not be parsed.'),
+      method: 'POST',
+      routePath: '/(public)/sign-in/page',
+      routeType: 'render',
+    });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('never throws when query-api is unreachable', async () => {
     global.fetch = jest.fn().mockRejectedValue(new TypeError('fetch failed'));
     jest.spyOn(console, 'error').mockImplementation(() => undefined);

@@ -6,7 +6,7 @@ type: spec
 status: active
 scope: cross-cutting
 tags: [monitoring, system-alerts, errors]
-updated_at: 2026-12-01
+updated_at: 2026-12-09
 related:
   - docs/spec/system-alerts.md
 ---
@@ -60,4 +60,4 @@ CI: `pnpm check:system-alerts-wiring` (steps 2–3). Exempt: `agent-wallet` (run
 | `apps/scheduler` worker | job failed permanently, worker round failed |
 | `apps/notifications` stream consumer | reads failing 2 min, batch dropped after retries |
 | `apps/stack-watchdog` | compose pull/up failed (`error`), image prune failed (`warn`) |
-| `apps/web` `src/instrumentation.ts` | server errors (`onRequestError`) relayed via [query-api ingest](../apps/query-api/spec/system-alerts-ingest.md) |
+| `apps/web` `src/instrumentation.ts` | server errors (`onRequestError`) relayed via [query-api ingest](../apps/query-api/spec/system-alerts-ingest.md); Next's malformed `Next-Router-State-Tree` header errors are client input and skipped |

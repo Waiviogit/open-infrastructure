@@ -17,6 +17,18 @@ const MAX_DIGEST_CHARS = 100;
 const INGEST_PATH = '/query/v1/internal/system-alerts';
 const TOKEN_HEADER = 'x-system-alerts-token';
 
+/**
+ * Next throws these while validating the `Next-Router-State-Tree` request header
+ * (`parseAndValidateFlightRouterState`). Our router always sends a valid tree, so they come
+ * from crafted requests (scanners replaying a header from another Next version): client
+ * input, not a server failure, so no alert.
+ */
+const CLIENT_INPUT_ERROR_MESSAGES: ReadonlySet<string> = new Set([
+  'The router state header was sent but could not be parsed.',
+  'The router state header was too large.',
+  'Multiple router state headers were sent. This is not allowed.',
+]);
+
 export type WebRouteType = 'render' | 'route' | 'action' | 'proxy';
 
 export interface WebRequestErrorInput {
@@ -71,6 +83,9 @@ export async function reportRequestError(input: WebRequestErrorInput): Promise<v
     return;
   }
   const error = describeError(input.error);
+  if (CLIENT_INPUT_ERROR_MESSAGES.has(error.message)) {
+    return;
+  }
   const routePath = clip(input.routePath, MAX_ROUTE_CHARS);
   if (!admit(`${routePath}|${error.name}`, Date.now())) {
     return;
