@@ -107,6 +107,15 @@ describe('resolveEditModeLeftRailBlockOrder', () => {
     expect(order.indexOf('url')).toBeLessThan(order.indexOf('websites'));
   });
 
+  it('drops description from the signed offer / request rail (the center renders it)', () => {
+    for (const type of ['signed_offer', 'signed_request']) {
+      const order = resolveAboutSectionBlockOrder(type);
+      expect(order).not.toContain('description');
+      expect(order).toContain('rating');
+      expect(order).toContain('price');
+    }
+  });
+
   it('includes governance fields in edit order for governance type', () => {
     const order = resolveEditModeLeftRailBlockOrder('governance');
     expect(order).toContain('objectControl');

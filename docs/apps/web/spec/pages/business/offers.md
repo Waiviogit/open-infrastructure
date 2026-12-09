@@ -55,7 +55,7 @@ Published / retired tabs call `searchOblOffers` with `author`, `kind` and `statu
 
 ## Offer detail (`/business/manage/offers/:offerId`)
 
-Breadcrumbs (My offers › Published / Retired › name), terms summary (`OfferTermsSummary`), **Retire** (`buildRetireOfferOp`) behind a destructive confirmation (`BusinessConfirmDialog`; the dialog stays open with the error if the broadcast fails), **New version** (clone fields into a new draft; button is busy while the draft is created). Links to the public page and to the version page. With `object_id` it links to the offer page; without one, the owner gets **Create offer page** (`CreateOfferPageDialog`: the same page fields without **No page**, ODL ops only, then opens the page).
+Breadcrumbs (My offers › Published / Retired › name), terms summary (`OfferTermsSummary`), **Retire** (`buildRetireOfferOp`) behind a destructive confirmation (`BusinessConfirmDialog`; the dialog stays open with the error if the broadcast fails), **New version** (clone fields into a new draft; button is busy while the draft is created). Links to the public page and to the version page. With `object_id` it links to the offer page; without one, the owner gets **Create offer page** (`CreateOfferPageDialog`: the same page fields without **No page**, ODL ops only, then opens the page). Single-offer reads (`fetchOblOffer`) carry the `oblOffer(offerId)` cache tag; Create offer page, Retire and New version pass `offerId` to `revalidateOblAfterBroadcast`, so the detail shows the new link or status right away instead of after the 60 s cache.
 
 ## Public sign
 

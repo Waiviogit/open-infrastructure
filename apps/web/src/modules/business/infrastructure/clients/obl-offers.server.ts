@@ -55,6 +55,7 @@ export async function fetchOblOffer(offerId: string, version?: number) {
     version !== undefined ? `?version=${encodeURIComponent(String(version))}` : '';
   return queryApiFetch<OblOfferApiRow>(
     `/query/v1/obl/offers/${encodeURIComponent(offerId)}${q}`,
+    { cacheTags: [queryApiCacheTags.oblOffer(offerId)] },
   );
 }
 

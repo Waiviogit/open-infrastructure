@@ -85,6 +85,25 @@ describe('revalidateUserWalletAfterBroadcast', () => {
   });
 });
 
+describe('revalidateOblAfterBroadcast', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('invalidates the single offer reads when offerId is given (offer page linked it)', async () => {
+    await revalidateOblAfterBroadcast('bob', undefined, { offerId: 'offer-1' });
+
+    expect(updateTag).toHaveBeenCalledWith(queryApiCacheTags.oblOffer('offer-1'));
+    expect(updateTag).toHaveBeenCalledWith(queryApiCacheTags.oblOffers('bob'));
+  });
+
+  it('leaves single offer reads cached without offerId', async () => {
+    await revalidateOblAfterBroadcast('bob');
+
+    expect(updateTag).not.toHaveBeenCalledWith(expect.stringContaining(':obl:offer:'));
+  });
+});
+
 describe('anonymous caller', () => {
   beforeEach(() => {
     jest.clearAllMocks();

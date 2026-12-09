@@ -97,20 +97,6 @@ export function OfferSignPanel({ offer, viewer, alreadySigned = false }: OfferSi
     await broadcast([op]);
   }
 
-  if (signed && viewer) {
-    return (
-      <div className={businessCardClass({ className: 'flex flex-col gap-3' })}>
-        <p className="text-body-sm text-fg">{t('business_contract_already_signed')}</p>
-        <Link
-          href={businessRoutes.relationship(counterparty)}
-          className={businessButtonClass({ variant: 'primary' })}
-          suppressHydrationWarning
-        >
-          {t('business_view_relationship')}
-        </Link>
-      </div>
-    );
-  }
   if (isAuthor) {
     return (
       <div className={businessCardClass({ className: 'flex flex-col gap-3' })}>
@@ -121,6 +107,20 @@ export function OfferSignPanel({ offer, viewer, alreadySigned = false }: OfferSi
           suppressHydrationWarning
         >
           {t('business_manage_offer')}
+        </Link>
+      </div>
+    );
+  }
+  if (signed && viewer) {
+    return (
+      <div className={businessCardClass({ className: 'flex flex-col gap-3' })}>
+        <p className="text-body-sm text-fg">{t('business_contract_already_signed')}</p>
+        <Link
+          href={businessRoutes.relationship(counterparty)}
+          className={businessButtonClass({ variant: 'primary' })}
+          suppressHydrationWarning
+        >
+          {t('business_view_relationship')}
         </Link>
       </div>
     );

@@ -73,6 +73,26 @@ describe('ObjectViewShell mobile stack', () => {
     expect(screen.queryByTestId('object-mobile-social')).not.toBeInTheDocument();
   });
 
+  it('detailsWithCenter shows Details then a visible center below lg', () => {
+    const { container } = render(
+      <ObjectViewShell
+        hero={<div>Hero</div>}
+        leftRail={leftRail}
+        center={center}
+        rightRail={rightRail}
+        mobileLayout="detailsWithCenter"
+        mobileSocialSlot={social}
+      />,
+    );
+
+    const main = container.querySelector('main')!;
+    const mainChildren = [...main.children];
+    expect(mainChildren[0]).toHaveAttribute('data-testid', 'object-mobile-left-rail');
+    expect(mainChildren[1]).toHaveAttribute('data-testid', 'object-center-column');
+    expect(mainChildren[1]).not.toHaveClass('hidden');
+    expect(screen.queryByTestId('object-mobile-social')).not.toBeInTheDocument();
+  });
+
   it('centerOnly does not inject mobile Details or social', () => {
     render(
       <ObjectViewShell

@@ -3,10 +3,13 @@ import {
   objectTypeHasDetailsTab,
 } from './object-page-url.constants';
 import { hostBodyTabForObjectType } from './host-body-tab';
+import { isSignedOfferWrapperObjectType } from './signed-offer.types';
 
 /** Mobile center-column stacking mode below `lg`. */
 export type ObjectMobileCenterLayout =
   | 'standardView'
+  /** Rail details, then the center (signed offer page: descriptions, commitments, sign panel). */
+  | 'detailsWithCenter'
   | 'standardEdit'
   | 'specialEdit'
   | 'centerOnly';
@@ -53,7 +56,10 @@ export function resolveObjectMobileCenterLayout(
       activePrimarySegment === DETAILS_PRIMARY_TAB_SEGMENT &&
       !hasPath
     ) {
-      return isEditMode ? 'standardEdit' : 'standardView';
+      if (isEditMode) {
+        return 'standardEdit';
+      }
+      return isSignedOfferWrapperObjectType(objectTypeKey) ? 'detailsWithCenter' : 'standardView';
     }
     return 'centerOnly';
   }

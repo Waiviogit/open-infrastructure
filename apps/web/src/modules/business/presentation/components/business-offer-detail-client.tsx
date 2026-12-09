@@ -33,8 +33,13 @@ export function BusinessOfferDetailClient({
   const { t } = useI18n();
   const router = useRouter();
   const oblCustomJsonId = useOblCustomJsonId();
-  const { broadcast, phase, isBusy, error, setError } =
-    useOblBroadcast(username);
+  const { broadcast, phase, isBusy, error, setError } = useOblBroadcast(
+    username,
+    undefined,
+    {
+      offerId: offer.offer_id,
+    },
+  );
   const [newVersionErrorKey, setNewVersionErrorKey] =
     useState<MessageKey | null>(null);
   const [creatingVersion, setCreatingVersion] = useState(false);

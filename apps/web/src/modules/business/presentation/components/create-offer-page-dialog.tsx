@@ -38,7 +38,9 @@ export function CreateOfferPageDialog({ open, username, offer, onClose }: Create
   const router = useRouter();
   const titleId = useId();
   const odlCustomJsonId = useOdlCustomJsonId();
-  const { broadcast, isBusy, error } = useOblBroadcast(username);
+  const { broadcast, isBusy, error } = useOblBroadcast(username, undefined, {
+    offerId: offer.offer_id,
+  });
   const [objectIdPrefix] = useState(generatePrefix);
   const basics = { name: offer.name, description: offer.description ?? '', tags: offer.tags };
   const [page, setPage] = useState<OfferPageDraft>(() => resolveOfferPageDraft(basics));

@@ -37,7 +37,11 @@ import { patchOblDraftAction } from '../infrastructure/actions/obl-drafts.action
 export type UseOfferEditorOptions = {
   username: string;
   draft: OblOfferDraftView;
-  broadcast: (operations: readonly HiveOperation[]) => Promise<string | null>;
+  /** `revalidate.offerId` refreshes cached reads of that offer after the broadcast. */
+  broadcast: (
+    operations: readonly HiveOperation[],
+    revalidate?: { offerId?: string },
+  ) => Promise<string | null>;
 };
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -124,14 +128,17 @@ export function useOfferEditor({
 
     setPublishError(null);
     if (isPublishedOfferUpdate(publishFields)) {
-      const txId = await broadcast([
-        buildUpdateOfferOp({
-          oblCustomJsonId,
-          author: username,
-          offerId,
-          fields: publishFields,
-        }),
-      ]);
+      const txId = await broadcast(
+        [
+          buildUpdateOfferOp({
+            oblCustomJsonId,
+            author: username,
+            offerId,
+            fields: publishFields,
+          }),
+        ],
+        { offerId },
+      );
       if (txId) {
         router.push(businessRoutes.manageTab(kind, 'published'));
       }

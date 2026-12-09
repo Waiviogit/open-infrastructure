@@ -12,6 +12,8 @@
 
 import { resolveEditModeBlockKinds } from '@/modules/object-updates/domain/edit-mode-block-order';
 
+import { isSignedOfferWrapperObjectType } from './signed-offer.types';
+
 /** Object types that use the legacy “navigate” cluster (gallery / price / options) before menu. */
 export const OPTIONS_OBJECT_TYPES = ['book', 'product', 'service'] as const;
 
@@ -295,6 +297,10 @@ export function bookTypeAboutRemainderOrder(): readonly AboutSectionBlockId[] {
   ];
 }
 
+/** Signed offer / request page: the center column renders the description, the rail does not repeat it. */
+const SIGNED_OFFER_ABOUT_SECTION_BLOCK_ORDER: readonly AboutSectionBlockId[] =
+  ABOUT_SECTION_BLOCK_ORDER.filter((id) => id !== 'description');
+
 /** Generic about stack with catalog fields inserted after description. */
 function serviceCatalogAboutOrder(): readonly AboutSectionBlockId[] {
   const descriptionIdx = ABOUT_SECTION_BLOCK_ORDER.indexOf('description');
@@ -316,6 +322,9 @@ export function resolveAboutSectionBlockOrder(
   }
   if (isServiceCatalogObjectType(objectType)) {
     return serviceCatalogAboutOrder();
+  }
+  if (isSignedOfferWrapperObjectType(objectType)) {
+    return SIGNED_OFFER_ABOUT_SECTION_BLOCK_ORDER;
   }
   return ABOUT_SECTION_BLOCK_ORDER;
 }

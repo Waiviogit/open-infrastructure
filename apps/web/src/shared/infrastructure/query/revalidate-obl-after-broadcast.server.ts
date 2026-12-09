@@ -13,6 +13,8 @@ export async function revalidateOblAfterBroadcast(
   account: string,
   counterparty?: string,
   options?: {
+    /** Offer whose own reads (detail, versions) change, e.g. an offer page now links it. */
+    offerId?: string;
     contractId?: string;
     invoiceId?: string;
     disputeId?: string;
@@ -39,6 +41,9 @@ export async function revalidateOblAfterBroadcast(
   }
   if (counterparty) {
     updateTag(queryApiCacheTags.oblLedger(account, counterparty));
+  }
+  if (options?.offerId) {
+    updateTag(queryApiCacheTags.oblOffer(options.offerId));
   }
   if (options?.contractId) {
     updateTag(queryApiCacheTags.oblContract(options.contractId));

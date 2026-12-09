@@ -26,6 +26,27 @@ describe('resolveObjectMobileCenterLayout', () => {
     ).toBe('standardEdit');
   });
 
+  it('keeps the center under the rail on signed offer Details view (commitments, sign panel)', () => {
+    for (const objectTypeKey of ['signed_offer', 'signed_request']) {
+      expect(
+        resolveObjectMobileCenterLayout({
+          objectTypeKey,
+          activePrimarySegment: 'details',
+          hasPath: false,
+          isEditMode: false,
+        }),
+      ).toBe('detailsWithCenter');
+      expect(
+        resolveObjectMobileCenterLayout({
+          objectTypeKey,
+          activePrimarySegment: 'details',
+          hasPath: false,
+          isEditMode: true,
+        }),
+      ).toBe('standardEdit');
+    }
+  });
+
   it('maps standard Social tab to centerOnly', () => {
     expect(
       resolveObjectMobileCenterLayout({

@@ -45,7 +45,9 @@ export function ObjectViewShell({
   const hideCenterOnMobile =
     mobileLayout === 'standardView' || mobileLayout === 'standardEdit';
   const showMobileDetailsBeforeCenter =
-    mobileLayout === 'standardView' || mobileLayout === 'standardEdit';
+    mobileLayout === 'standardView' ||
+    mobileLayout === 'standardEdit' ||
+    mobileLayout === 'detailsWithCenter';
   const showMobileSocial =
     mobileLayout === 'standardView' && mobileSocialSlot != null;
   const showMobileDetailsAfterCenter = mobileLayout === 'specialEdit';

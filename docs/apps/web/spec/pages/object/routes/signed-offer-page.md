@@ -14,7 +14,13 @@ The wrapper keeps the regular **Details** landing. Instead of the description al
 2. **For AI agents**: the `agentDescription` field;
 3. **Commitments**: `SignedOfferCommitments` (business module, passed in by `object-page-tab-pane.tsx`). One card per linked offer: kind, version link, status, price, earlier version links (`/offers|requests/:id/versions/:v`), `OfferTermsSummary`, then `OfferSignPanel` for the latest version.
 
-`OfferSignPanel` is the same panel as on the version page (`PublicOfferPageClient`). After a confirmed `contract_sign` it shows the signed state at once, because the cached resolve may still report `viewer_signed: false` for up to a minute.
+`OfferSignPanel` is the same panel as on the version page (`PublicOfferPageClient`). The author sees **You published this offer** with a Manage link: `viewer_signed` counts any contract party, so the provider of a signed offer is a party too. After a confirmed `contract_sign` the panel shows the signed state at once, because the cached resolve may still report `viewer_signed: false` for up to a minute.
+
+The left rail shows no description block for wrapper types (`resolveAboutSectionBlockOrder`): the center renders it as markdown.
+
+## Mobile
+
+Below `lg` the Details landing uses the `detailsWithCenter` stack: the left-rail blocks (rating, tags, price), then the center with the descriptions, Commitments and sign panel. Standard types hide the center on mobile Details; a wrapper cannot, because the terms and the sign panel live there ([page shell](../page-shell.md#mobile-stacking-below-lg)).
 
 ## Rating
 
