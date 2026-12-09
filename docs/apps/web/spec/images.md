@@ -6,7 +6,7 @@ type: spec
 status: active
 scope: web
 tags: [web, images]
-updated_at: 2026-06-10
+updated_at: 2026-12-09
 related:
   - docs/apps/web/spec/overview.md
 ---
@@ -34,9 +34,11 @@ Normative rules for raster images in `apps/web`: when to use Next.js [`Image`](h
 
 ## Configuration (`next.config.js`)
 
-- **`images.remotePatterns`** — allowlisted hosts for the default image optimizer. The app loads **UGC** from many domains (thumbnails, covers, custom avatars). The config includes known CDNs and broad **HTTPS** and **HTTP** patterns (`hostname: '**'`) so arbitrary public hosts work, including legacy **`http://`** URLs (e.g. older imgur links).
+- **`images.remotePatterns`** — one pattern, any **HTTPS** host (`hostname: '**'`): UGC (thumbnails, covers, custom avatars) comes from many domains. Plain **`http://`** sources are not fetched server-side; `shouldUnoptimizeRemoteImage` returns `true` for them, so the browser loads them directly (it upgrades or blocks mixed content, then the `onError` fallback runs).
+- **`images.maximumResponseBody`** — **10 MB** per source image (Next default 50 MB). A larger source fails in the optimizer and the component's `onError` fallback applies.
+- **`images.maximumDiskCacheSize`** — **1 GB** LRU for optimized images (Next default: 50% of free disk at startup), so unique URLs cannot fill the host disk.
 - **`images.minimumCacheTTL`** — set to **86400** (24h) to reduce repeated optimization work for stable UGC URLs.
-- **Adding hosts:** prefer documenting new first-party or CDN hosts in this file when they become common; the broad pattern is a pragmatic default, not a security boundary for private data.
+- Next defaults that stay: `qualities: [75]`, `dangerouslyAllowSVG: false`, `dangerouslyAllowLocalIP: false` (no private / loopback sources), `maximumRedirects: 3`.
 
 ## Hive `0x0` image proxy (UGC)
 

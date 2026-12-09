@@ -1,6 +1,11 @@
 'use server';
 
+/**
+ * Public Server Action endpoints: each one returns without a session, so an anonymous caller
+ * cannot reset query-api caches of any account or object at will.
+ */
 import { revalidatePath, updateTag } from 'next/cache';
+import { getRequestUser } from '@/shared/infrastructure/auth/get-request-user.server';
 
 import { queryApiCacheTags } from './query-api-cache-tags';
 
@@ -20,6 +25,9 @@ function userPublicTransfersPath(accountName: string): string {
 export async function revalidateUserWalletAfterBroadcast(
   accountName: string,
 ): Promise<void> {
+  if (!(await getRequestUser())) {
+    return;
+  }
   const name = accountName.trim().toLowerCase();
   if (name.length === 0) {
     return;
@@ -55,6 +63,9 @@ export async function revalidateObjectAfterBroadcast(
   objectId: string,
   options?: { updateId?: string; mentionedObjectIds?: readonly string[] },
 ): Promise<void> {
+  if (!(await getRequestUser())) {
+    return;
+  }
   const id = objectId.trim();
   if (id.length === 0) {
     return;
@@ -88,6 +99,9 @@ export async function revalidateObjectAfterBroadcast(
  * My feed + rail (follows, favorites and ownership decide both).
  */
 export async function revalidateUserSocialAfterBroadcast(accountName: string): Promise<void> {
+  if (!(await getRequestUser())) {
+    return;
+  }
   const name = accountName.trim().toLowerCase();
   if (name.length === 0) {
     return;
@@ -110,6 +124,9 @@ export async function revalidateUserSocialAfterBroadcast(accountName: string): P
 export async function revalidateUserPermissionsAfterBroadcast(
   accountName: string,
 ): Promise<void> {
+  if (!(await getRequestUser())) {
+    return;
+  }
   const name = accountName.trim().toLowerCase();
   if (name.length === 0) {
     return;
@@ -124,6 +141,9 @@ export async function revalidateUserPermissionsAfterBroadcast(
 export async function revalidateHomeFeedAfterBroadcast(
   viewerUsername?: string | null,
 ): Promise<void> {
+  if (!(await getRequestUser())) {
+    return;
+  }
   updateTag(queryApiCacheTags.homeFeed('guest'));
   const name = viewerUsername?.trim().toLowerCase();
   if (name && name.length > 0) {
@@ -142,6 +162,9 @@ export async function revalidateMessagingAfterBroadcast(
   accountName: string,
   channelId?: string,
 ): Promise<void> {
+  if (!(await getRequestUser())) {
+    return;
+  }
   const name = accountName.trim().toLowerCase();
   if (name.length === 0) {
     return;
@@ -164,6 +187,9 @@ export async function revalidateMessagingAfterBroadcast(
 export async function revalidateNotificationSettingsAfterBroadcast(
   accountName: string,
 ): Promise<void> {
+  if (!(await getRequestUser())) {
+    return;
+  }
   const name = accountName.trim().toLowerCase();
   if (name.length === 0) {
     return;

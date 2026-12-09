@@ -9,6 +9,10 @@ describe('shouldUnoptimizeRemoteImage', () => {
     ).toBe(true);
   });
 
+  it('loads plain-HTTP images in the browser (the optimizer accepts HTTPS only)', () => {
+    expect(shouldUnoptimizeRemoteImage('http://i.imgur.com/a.jpg')).toBe(true);
+  });
+
   it('still optimizes ordinary remote images', () => {
     expect(shouldUnoptimizeRemoteImage('https://example.com/a.png')).toBe(false);
   });

@@ -2,6 +2,11 @@
 
 const path = require('path');
 
+/** Largest source image the optimizer fetches; a larger one fails and the Image `onError` fallback runs. */
+const IMAGE_MAX_SOURCE_BYTES = 10_000_000;
+/** Optimized-image disk cache cap (Next's default is 50% of free disk at startup). */
+const IMAGE_DISK_CACHE_MAX_BYTES = 1_000_000_000;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Agent rules live in apps/web/AGENTS.md (repo-managed); stop `next dev` from appending its own block.
@@ -81,15 +86,12 @@ const nextConfig = {
   // On Windows, local `next build` may fail copying standalone symlinks (EPERM); use Docker/WSL or Developer Mode.
   output: 'standalone',
   images: {
-    // Known CDNs + broad HTTPS pattern for UGC (thumbnails, covers, custom avatars).
-    // Long-term: consider an image proxy and tighten patterns. See docs/apps/web/spec/images.md.
-    remotePatterns: [
-      { protocol: 'https', hostname: 'images.hive.blog' },
-      { protocol: 'https', hostname: 'cdn.steemitimages.com' },
-      { protocol: 'https', hostname: '**' },
-      // UGC may use legacy http:// URLs (e.g. imgur); https-only patterns reject those.
-      { protocol: 'http', hostname: '**' },
-    ],
+    // UGC comes from any host, so the optimizer accepts any HTTPS host, bounded in size and disk.
+    // http:// sources are never fetched server-side: `shouldUnoptimizeRemoteImage` loads them
+    // in the browser. See docs/apps/web/spec/images.md.
+    remotePatterns: [{ protocol: 'https', hostname: '**' }],
+    maximumResponseBody: IMAGE_MAX_SOURCE_BYTES,
+    maximumDiskCacheSize: IMAGE_DISK_CACHE_MAX_BYTES,
     minimumCacheTTL: 86400,
   },
   // Trace from monorepo root so file tracing includes shared workspace paths correctly.

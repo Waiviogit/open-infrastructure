@@ -25,8 +25,12 @@ export function shouldUnoptimizeRemoteImage(src: string): boolean {
     return true;
   }
   try {
-    const hostname = new URL(src).hostname.toLowerCase();
-    return HOSTS_SKIP_IMAGE_OPTIMIZATION.has(hostname);
+    const url = new URL(src);
+    // `images.remotePatterns` is HTTPS-only: the optimizer never fetches plain-HTTP sources.
+    if (url.protocol === 'http:') {
+      return true;
+    }
+    return HOSTS_SKIP_IMAGE_OPTIMIZATION.has(url.hostname.toLowerCase());
   } catch {
     return false;
   }

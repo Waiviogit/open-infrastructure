@@ -2,6 +2,10 @@ jest.mock('next/cache', () => ({
   revalidatePath: jest.fn(),
   updateTag: jest.fn(),
 }));
+const mockGetRequestUser = jest.fn();
+jest.mock('@/shared/infrastructure/auth/get-request-user.server', () => ({
+  getRequestUser: () => mockGetRequestUser(),
+}));
 
 import { revalidatePath, updateTag } from 'next/cache';
 
@@ -10,6 +14,11 @@ import {
   revalidateObjectAfterBroadcast,
   revalidateUserWalletAfterBroadcast,
 } from './revalidate-after-broadcast.server';
+import { revalidateOblAfterBroadcast } from './revalidate-obl-after-broadcast.server';
+
+beforeEach(() => {
+  mockGetRequestUser.mockResolvedValue({ username: 'carol' });
+});
 
 describe('revalidateObjectAfterBroadcast', () => {
   beforeEach(() => {
@@ -70,6 +79,22 @@ describe('revalidateUserWalletAfterBroadcast', () => {
 
   it('no-ops for empty account name', async () => {
     await revalidateUserWalletAfterBroadcast('   ');
+
+    expect(updateTag).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe('anonymous caller', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetRequestUser.mockResolvedValue(null);
+  });
+
+  it('revalidates nothing (public Server Action endpoints)', async () => {
+    await revalidateObjectAfterBroadcast('obj-1');
+    await revalidateUserWalletAfterBroadcast('alice');
+    await revalidateOblAfterBroadcast('alice', 'bob');
 
     expect(updateTag).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();

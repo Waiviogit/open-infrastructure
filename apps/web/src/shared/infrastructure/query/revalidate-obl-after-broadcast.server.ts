@@ -1,6 +1,11 @@
 'use server';
 
+/**
+ * Public Server Action endpoints: each one returns without a session, so an anonymous caller
+ * cannot reset query-api caches of any account or object at will.
+ */
 import { updateTag } from 'next/cache';
+import { getRequestUser } from '@/shared/infrastructure/auth/get-request-user.server';
 
 import { queryApiCacheTags } from './query-api-cache-tags';
 
@@ -20,6 +25,9 @@ export async function revalidateOblAfterBroadcast(
     ledgerPairs?: Array<{ accountA: string; accountB: string }>;
   },
 ): Promise<void> {
+  if (!(await getRequestUser())) {
+    return;
+  }
   updateTag(queryApiCacheTags.oblOffers(account));
   updateTag(queryApiCacheTags.oblRelationships(account));
   if (options?.drafts !== false) {
