@@ -3,7 +3,7 @@
  * A Playwright stub of `window.hive_keychain.requestBroadcast` writes Keychain wire ops
  * (`[['custom_json', {...}], …]`) to the JSON file named by `REPLAY_OPS_FILE`, then runs:
  *   node … indexer-harness.ts scenarios/replay-ops.scenario.ts replay
- * Only `custom_json` ops are supported.
+ * Only `custom_json` ops are supported. All ops go into one transaction, as Keychain broadcasts them.
  */
 import { readFileSync } from 'node:fs';
 
@@ -31,7 +31,7 @@ const scenario: Scenario = {
       throw new Error('replay-ops: set REPLAY_OPS_FILE');
     }
     const ops = (JSON.parse(readFileSync(file, 'utf8')) as WireOp[]).map(toCustomJson);
-    const block = await h.hiveBlock(ops);
+    const block = await h.hiveBlock(ops, { oneTx: true });
     console.log(`replayed ${ops.length} op(s) in block ${block}`);
   },
 };

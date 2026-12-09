@@ -116,8 +116,9 @@ export type Harness = {
   /**
    * Wraps custom_json ops into one synthetic Hive block (one tx per op) and parses it.
    * `blockNum` pins the block number (rules that depend on it, e.g. activation blocks).
+   * `oneTx` puts every op into one transaction, as a Keychain `requestBroadcast` does.
    */
-  hiveBlock(ops: CustomJsonOpLike[], opts?: { blockNum?: number }): Promise<number>;
+  hiveBlock(ops: CustomJsonOpLike[], opts?: { blockNum?: number; oneTx?: boolean }): Promise<number>;
   /** Any Hive wire ops (e.g. `['account_update2', {...}]` captured from the web), one tx per op. */
   hiveWireBlock(ops: Array<[string, Record<string, unknown>]>): Promise<number>;
   /** Parses one synthetic Hive Engine block referencing the given Hive block number. */
@@ -161,17 +162,14 @@ async function main(): Promise<void> {
     async hiveBlock(ops, opts) {
       blockNum += 1;
       const num = opts?.blockNum ?? blockNum;
-      await hive.parseBlock({
-        timestamp: new Date().toISOString().slice(0, 19),
-        transactions: ops.map((op, i) => ({
-          block_num: num,
-          transaction_id: `verify-trx-${num}-${i}`,
-          operations: [[
-            'custom_json',
-            { ...op, required_auths: [...op.required_auths], required_posting_auths: [...op.required_posting_auths] },
-          ]],
-        })),
-      });
+      const wire = (op: CustomJsonOpLike) => [
+        'custom_json',
+        { ...op, required_auths: [...op.required_auths], required_posting_auths: [...op.required_posting_auths] },
+      ];
+      const transactions = opts?.oneTx
+        ? [{ block_num: num, transaction_id: `verify-trx-${num}-0`, operations: ops.map(wire) }]
+        : ops.map((op, i) => ({ block_num: num, transaction_id: `verify-trx-${num}-${i}`, operations: [wire(op)] }));
+      await hive.parseBlock({ timestamp: new Date().toISOString().slice(0, 19), transactions });
       return num;
     },
     async hiveWireBlock(ops) {
@@ -230,7 +228,12 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+// Exit explicitly: background clients (Hive Engine URL rotation, name resolver) can keep the event
+// loop alive after app.close(), and a caller waiting for the step (Keychain stub replay) would hang.
+main().then(
+  () => process.exit(0),
+  (e) => {
+    console.error(e);
+    process.exit(1);
+  },
+);

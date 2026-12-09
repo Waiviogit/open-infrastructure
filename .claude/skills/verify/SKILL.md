@@ -106,5 +106,10 @@ pnpm test:db:down                                # stops Postgres and Redis
   and runs `scenarios/replay-ops.scenario.ts replay`, which indexes them through the real parsers.
   Example: `scenarios/dm-new-message.web.cjs`. The web signs with testnet ids in dev, so run the replay with
   `ODL_NETWORK=testnet`. Memo encryption (`requestEncodeMessage`) is not stubbed.
+- Windows may reserve 56379 (`netsh int ipv4 show excludedportrange protocol=tcp`): start Redis with
+  `REDIS_TEST_PORT=57379 docker compose -p odl-test -f docker-compose.test.yml up -d --wait` and use that port in `REDIS_URI`.
+- `h.hiveBlock(ops, { oneTx: true })` puts all ops into one transaction (Keychain broadcasts, OBL + ODL publish);
+  `replay-ops` always replays that way. Example: `scenarios/signed-offer-objects.scenario.ts` + `.web.cjs`.
+- The harness exits the process after a step: background clients can keep Node alive after `app.close()`.
 - The harness imports `SystemAlertsModule`: `DatabaseModule` injects `SystemErrorReporter`. Alerts go to the
   test Redis.
