@@ -326,8 +326,15 @@ export class ChannelMessagingRecipientStrategy implements RecipientStrategy {
   }
 }
 
+/**
+ * Parties of an OBL action. Offer updates and retirements also reach the bell followers of the
+ * offer's `signed_offer` / `signed_request` wrapper (`objectId`), who follow it to hear about
+ * changed terms. @see docs/spec/obl/offer-objects.md
+ */
 @Injectable()
 export class OblRecipientStrategy implements RecipientStrategy {
+  constructor(private readonly recipientsRepository: NotificationRecipientsRepository) {}
+
   private readonly types = new Set<AnyNotificationEvent['type']>([
     'obl_offer_publish',
     'obl_offer_update',
@@ -350,14 +357,24 @@ export class OblRecipientStrategy implements RecipientStrategy {
   async resolveRecipients(event: AnyNotificationEvent): Promise<string[]> {
     switch (event.type) {
       case 'obl_offer_publish':
-      case 'obl_offer_update':
         return uniqueAccounts(
           event.actor,
           event.payload.author,
           event.payload.arbiter,
         );
+      case 'obl_offer_update':
+        return uniqueAccounts(
+          event.actor,
+          event.payload.author,
+          event.payload.arbiter,
+          await this.offerFollowers(event.objectId),
+        );
       case 'obl_offer_retire':
-        return uniqueAccounts(event.actor, event.payload.author);
+        return uniqueAccounts(
+          event.actor,
+          event.payload.author,
+          await this.offerFollowers(event.objectId),
+        );
       case 'obl_contract_sign':
         return uniqueAccounts(
           event.actor,
@@ -404,6 +421,10 @@ export class OblRecipientStrategy implements RecipientStrategy {
       default:
         return [];
     }
+  }
+
+  private async offerFollowers(objectId: string | null): Promise<string[]> {
+    return objectId ? this.recipientsRepository.findBellFollowers(objectId) : [];
   }
 }
 

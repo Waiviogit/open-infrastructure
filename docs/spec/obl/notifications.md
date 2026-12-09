@@ -23,8 +23,9 @@ Hive Engine WAIV transfers and upvote rewards that attribute to a Mutual Ledger 
 
 | Type | Recipients |
 |------|------------|
-| `obl_offer_publish` / `obl_offer_update` | `author` + `arbiter?` |
-| `obl_offer_retire` | `author` |
+| `obl_offer_publish` | `author` + `arbiter?` |
+| `obl_offer_update` | `author` + `arbiter?` + bell followers of the offer's wrapper object |
+| `obl_offer_retire` | `author` + bell followers of the offer's wrapper object |
 | `obl_contract_sign` | `provider`, `client` |
 | `obl_service_order_create` | `provider`, `client` |
 | `obl_service_order_cancel` | `provider`, `client` |
@@ -34,7 +35,7 @@ Hive Engine WAIV transfers and upvote rewards that attribute to a Mutual Ledger 
 | `obl_dispute_open` | `disputant`, `debtor`, beneficiaries, `resolver` (from governing contract `dispute_rule` / `arbiter`) |
 | `obl_dispute_resolve` | `resolver`, `disputant`, `debtor`, beneficiaries |
 
-`objectId` is always `null`. `actor` is the Hive signer. Duplicate accounts (including `issuer === debtor`) collapse case-insensitively to one recipient.
+`objectId` is `null`, except `obl_offer_update` / `obl_offer_retire` of an offer linked to a `signed_offer` / `signed_request` wrapper: there it is the wrapper ([offer objects](offer-objects.md)). `actor` is the Hive signer. Duplicate accounts (including `issuer === debtor`) collapse case-insensitively to one recipient.
 
 Emit only after the write succeeds. Early-return paths (duplicate invoice, inactive offer, …) do not notify.
 

@@ -123,7 +123,49 @@ describe('DirectRecipientStrategy', () => {
 });
 
 describe('OblRecipientStrategy', () => {
-  const strategy = new OblRecipientStrategy();
+  const findBellFollowers = jest.fn().mockResolvedValue(['Fan', 'alice']);
+  const strategy = new OblRecipientStrategy({
+    findBellFollowers,
+  } as unknown as NotificationRecipientsRepository);
+
+  beforeEach(() => findBellFollowers.mockClear());
+
+  function offerEvent(
+    type: 'obl_offer_update' | 'obl_offer_retire',
+    objectId: string | null,
+  ): AnyNotificationEvent {
+    return {
+      type,
+      occurredAt: '2026-01-01T00:00:00.000Z',
+      blockNum: 1,
+      trxId: null,
+      objectId,
+      actor: 'alice',
+      payload: {
+        offerId: 'offer-1',
+        version: 2,
+        kind: 'offer',
+        name: 'API',
+        author: 'alice',
+        arbiter: null,
+      },
+    } as AnyNotificationEvent;
+  }
+
+  it.each(['obl_offer_update', 'obl_offer_retire'] as const)(
+    '%s reaches bell followers of the linked offer page',
+    async (type) => {
+      const recipients = await strategy.resolveRecipients(offerEvent(type, 'abc-x-sync'));
+      expect(findBellFollowers).toHaveBeenCalledWith('abc-x-sync');
+      expect(recipients).toEqual(['alice', 'Fan']);
+    },
+  );
+
+  it('does not look up followers when the offer has no page', async () => {
+    const recipients = await strategy.resolveRecipients(offerEvent('obl_offer_update', null));
+    expect(findBellFollowers).not.toHaveBeenCalled();
+    expect(recipients).toEqual(['alice']);
+  });
 
   it('notifies author and arbiter on offer publish', async () => {
     const recipients = await strategy.resolveRecipients({
