@@ -66,6 +66,7 @@ export const EDIT_GROUP_FIELD_ORDER: Readonly<Record<EditFieldGroupId, readonly 
     UPDATE_TYPES.MENU_ITEM,
     UPDATE_TYPES.BUTTON,
     UPDATE_TYPES.DESCRIPTION,
+    UPDATE_TYPES.AGENT_DESCRIPTION,
   ],
   community: [
     UPDATE_TYPES.AGGREGATE_RATING,
@@ -158,6 +159,7 @@ export const EDIT_GROUP_FIELD_ORDER: Readonly<Record<EditFieldGroupId, readonly 
     UPDATE_TYPES.AFFILIATE_GEO_AREA,
   ],
   service: [
+    UPDATE_TYPES.OBL_OFFER,
     UPDATE_TYPES.PROVIDER,
     UPDATE_TYPES.INPUT,
     UPDATE_TYPES.OUTPUT,

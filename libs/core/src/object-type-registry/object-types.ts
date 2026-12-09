@@ -26,6 +26,8 @@ export const OBJECT_TYPES = {
   SERVICE_REQUEST: 'service_request',
   LEGAL_DOCUMENT: 'legal_document',
   SKILL: 'skill',
+  SIGNED_OFFER: 'signed_offer',
+  SIGNED_REQUEST: 'signed_request',
 } as const;
 
 export type ObjectType = (typeof OBJECT_TYPES)[keyof typeof OBJECT_TYPES];

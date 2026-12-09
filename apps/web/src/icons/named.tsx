@@ -39,12 +39,14 @@ export const DollarIcon = createNamedIcon('dollar');
 export const EmojiIcon = createNamedIcon('emoji');
 export const ExternalLinkIcon = createNamedIcon('external-link');
 export const EyeOffIcon = createNamedIcon('eye-off');
+export const FilePenLineIcon = createNamedIcon('file-pen-line');
 export const FileTextIcon = createNamedIcon('file-text');
 export const FilterIcon = createNamedIcon('filter');
 export const FlagIcon = createNamedIcon('flag');
 export const GlobeIcon = createNamedIcon('globe');
 export const HandIcon = createNamedIcon('hand');
 export const HandHelpingIcon = createNamedIcon('hand-helping');
+export const HandshakeIcon = createNamedIcon('handshake');
 export const HashIcon = createNamedIcon('hash');
 export const HbdSavingsShieldIcon = createNamedIcon('hbd-savings-shield');
 export const HeartIcon = createNamedIcon('heart');
@@ -144,12 +146,14 @@ export const NAMED_ICON_BY_NAME = {
   emoji: EmojiIcon,
   'external-link': ExternalLinkIcon,
   'eye-off': EyeOffIcon,
+  'file-pen-line': FilePenLineIcon,
   'file-text': FileTextIcon,
   filter: FilterIcon,
   flag: FlagIcon,
   globe: GlobeIcon,
   hand: HandIcon,
   'hand-helping': HandHelpingIcon,
+  handshake: HandshakeIcon,
   hash: HashIcon,
   'hbd-savings-shield': HbdSavingsShieldIcon,
   heart: HeartIcon,

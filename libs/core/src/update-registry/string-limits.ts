@@ -22,6 +22,7 @@ export const UPDATE_STRING_MAX = {
   ENDPOINT_DESCRIPTION: 256,
   PRICE_MODEL_CURRENCY: 16,
   PRICE_MODEL_UNIT: 32,
+  OBL_OFFER_ID: 256,
 } as const;
 
 /** Array size caps for JSON-valued updates. */

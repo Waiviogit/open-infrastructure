@@ -15,6 +15,8 @@ describe('CATEGORY_OBJECT_TYPES', () => {
       'service',
       'service_offer',
       'service_request',
+      'signed_offer',
+      'signed_request',
     ]);
   });
 

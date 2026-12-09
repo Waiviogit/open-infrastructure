@@ -34,4 +34,12 @@ export { SERVICE_OFFER_OBJECT_TYPE } from './object-types/service-offer';
 export { SERVICE_REQUEST_OBJECT_TYPE } from './object-types/service-request';
 export { LEGAL_DOCUMENT_OBJECT_TYPE } from './object-types/legal-document';
 export { SKILL_OBJECT_TYPE } from './object-types/skill';
+export {
+  SIGNED_OFFER_OBJECT_TYPE,
+  SIGNED_REQUEST_OBJECT_TYPE,
+  SIGNED_OFFER_WRAPPER_TYPES,
+  isSignedOfferWrapperType,
+  signedOfferWrapperTypeForKind,
+  type SignedOfferWrapperType,
+} from './object-types/signed-offer';
 export { CATEGORY_OBJECT_TYPES, objectTypeSupportsCategories } from './category-object-types';

@@ -120,6 +120,9 @@ export const UPDATE_TYPES = {
   INPUT: 'input',
   OUTPUT: 'output',
   LIMITATIONS: 'limitations',
+  // Signed offer / request wrapper objects (single author, linked to OBL offers)
+  AGENT_DESCRIPTION: 'agentDescription',
+  OBL_OFFER: 'oblOffer',
 } as const;
 
 export type UpdateType = (typeof UPDATE_TYPES)[keyof typeof UPDATE_TYPES];

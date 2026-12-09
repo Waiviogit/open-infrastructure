@@ -31,6 +31,8 @@ export const DISCOVER_TYPE_ICONS: Record<ObjectType, IconName> = {
   [OBJECT_TYPES.SERVICE_OFFER]: 'hand-helping',
   [OBJECT_TYPES.SERVICE_REQUEST]: 'hand',
   [OBJECT_TYPES.SKILL]: 'sparkles',
+  [OBJECT_TYPES.SIGNED_OFFER]: 'handshake',
+  [OBJECT_TYPES.SIGNED_REQUEST]: 'file-pen-line',
 };
 
 export function iconForDiscoverObjectType(type: string): IconName {

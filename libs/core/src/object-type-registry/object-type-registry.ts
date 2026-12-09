@@ -27,6 +27,10 @@ import { SERVICE_OFFER_OBJECT_TYPE } from './object-types/service-offer';
 import { SERVICE_REQUEST_OBJECT_TYPE } from './object-types/service-request';
 import { LEGAL_DOCUMENT_OBJECT_TYPE } from './object-types/legal-document';
 import { SKILL_OBJECT_TYPE } from './object-types/skill';
+import {
+  SIGNED_OFFER_OBJECT_TYPE,
+  SIGNED_REQUEST_OBJECT_TYPE,
+} from './object-types/signed-offer';
 
 export const OBJECT_TYPE_REGISTRY: ObjectTypeRegistry = {
   [OBJECT_TYPES.HASHTAG]: HASHTAG_OBJECT_TYPE,
@@ -56,4 +60,6 @@ export const OBJECT_TYPE_REGISTRY: ObjectTypeRegistry = {
   [OBJECT_TYPES.SERVICE_REQUEST]: SERVICE_REQUEST_OBJECT_TYPE,
   [OBJECT_TYPES.LEGAL_DOCUMENT]: LEGAL_DOCUMENT_OBJECT_TYPE,
   [OBJECT_TYPES.SKILL]: SKILL_OBJECT_TYPE,
+  [OBJECT_TYPES.SIGNED_OFFER]: SIGNED_OFFER_OBJECT_TYPE,
+  [OBJECT_TYPES.SIGNED_REQUEST]: SIGNED_REQUEST_OBJECT_TYPE,
 };

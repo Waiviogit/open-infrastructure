@@ -37,6 +37,8 @@ export const FAVORITES_OBJECT_TYPES = [
   'group',
   'html',
   'skill',
+  'signed_offer',
+  'signed_request',
 ] as const;
 
 export type FavoritesObjectType = (typeof FAVORITES_OBJECT_TYPES)[number];

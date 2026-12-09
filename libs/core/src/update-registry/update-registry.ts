@@ -112,6 +112,8 @@ import { UPDATE_PROVIDER } from './updates/provider';
 import { UPDATE_INPUT } from './updates/input';
 import { UPDATE_OUTPUT } from './updates/output';
 import { UPDATE_LIMITATIONS } from './updates/limitations';
+import { UPDATE_AGENT_DESCRIPTION } from './updates/agent-description';
+import { UPDATE_OBL_OFFER } from './updates/obl-offer';
 
 export const UPDATE_REGISTRY: UpdateRegistry = {
   [UPDATE_TYPES.NAME]: UPDATE_NAME,
@@ -226,4 +228,6 @@ export const UPDATE_REGISTRY: UpdateRegistry = {
   [UPDATE_TYPES.INPUT]: UPDATE_INPUT,
   [UPDATE_TYPES.OUTPUT]: UPDATE_OUTPUT,
   [UPDATE_TYPES.LIMITATIONS]: UPDATE_LIMITATIONS,
+  [UPDATE_TYPES.AGENT_DESCRIPTION]: UPDATE_AGENT_DESCRIPTION,
+  [UPDATE_TYPES.OBL_OFFER]: UPDATE_OBL_OFFER,
 } satisfies UpdateRegistry;

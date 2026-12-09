@@ -151,6 +151,8 @@ export { UPDATE_PROVIDER } from './updates/provider';
 export { UPDATE_INPUT } from './updates/input';
 export { UPDATE_OUTPUT } from './updates/output';
 export { UPDATE_LIMITATIONS } from './updates/limitations';
+export { UPDATE_AGENT_DESCRIPTION } from './updates/agent-description';
+export { UPDATE_OBL_OFFER, oblOfferIdSchema } from './updates/obl-offer';
 
 export { UPDATE_ARRAY_MAX, UPDATE_STRING_MAX } from './string-limits';
 export { cidSchema } from './schemas/cid-schema';
