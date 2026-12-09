@@ -2064,7 +2064,7 @@
   "business_payments_empty": "Платежів поки немає.",
   "business_public_filter_apply": "Застосувати",
   "business_public_filter_author": "Автор",
-  "business_public_filter_author_placeholder": "наприклад, flowmaster",
+  "business_public_filter_author_placeholder": "наприклад, vip.ticket",
   "business_public_filter_clear": "Скинути фільтри",
   "business_public_filter_q": "Пошук",
   "business_public_offers_empty_filtered": "Немає пропозицій за заданими фільтрами.",

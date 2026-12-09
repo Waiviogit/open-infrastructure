@@ -2019,7 +2019,7 @@
   "business_payments_empty": "아직 결제가 없습니다.",
   "business_public_filter_apply": "적용",
   "business_public_filter_author": "작성자",
-  "business_public_filter_author_placeholder": "예: flowmaster",
+  "business_public_filter_author_placeholder": "예: vip.ticket",
   "business_public_filter_clear": "필터 초기화",
   "business_public_filter_q": "검색",
   "business_public_offers_empty_filtered": "필터와 일치하는 제안이 없습니다.",

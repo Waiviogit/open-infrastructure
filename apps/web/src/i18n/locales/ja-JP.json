@@ -2019,7 +2019,7 @@
   "business_payments_empty": "支払いはまだありません。",
   "business_public_filter_apply": "適用",
   "business_public_filter_author": "作成者",
-  "business_public_filter_author_placeholder": "例: flowmaster",
+  "business_public_filter_author_placeholder": "例: vip.ticket",
   "business_public_filter_clear": "フィルターをクリア",
   "business_public_filter_q": "検索",
   "business_public_offers_empty_filtered": "フィルターに一致するオファーはありません。",

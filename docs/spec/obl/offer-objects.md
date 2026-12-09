@@ -66,6 +66,10 @@ Lookup: `OblOfferLinksRepository` (chain-indexer), partial index `idx_object_upd
 
 Wrapper page: [signed offer page](../../apps/web/spec/pages/object/routes/signed-offer-page.md). The version page `/offers/:id/versions/:v` links to the wrapper when `object_id` is set.
 
+## Market
+
+The Market (`/business/offers`, `/business/requests`) lists wrappers, not OBL offers: Discover with the wrapper type, text and `creator` filters ([business offers](../../apps/web/spec/pages/business/offers.md#discover-catalog)). An offer without a wrapper stays reachable by its version URL.
+
 ## Publishing
 
 Offer and wrapper can be published in one Hive transaction: the `offer_publish` op **first**, then the ODL ops that create the wrapper and its `oblOffer` row. The indexer processes the ops of a transaction in order (`hive-main-parser.ts`), so the link sees the offer.

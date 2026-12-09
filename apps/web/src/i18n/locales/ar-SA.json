@@ -2094,7 +2094,7 @@
   "business_payments_empty": "لا توجد دفعات بعد.",
   "business_public_filter_apply": "تطبيق",
   "business_public_filter_author": "المؤلف",
-  "business_public_filter_author_placeholder": "مثال: flowmaster",
+  "business_public_filter_author_placeholder": "مثال: vip.ticket",
   "business_public_filter_clear": "مسح عوامل التصفية",
   "business_public_filter_q": "بحث",
   "business_public_offers_empty_filtered": "لا توجد عروض تطابق عوامل التصفية.",

@@ -6,6 +6,9 @@ import { useCallback, useTransition } from 'react';
 import { useI18n } from '@/i18n/providers/i18n-provider';
 import { BriefcaseIcon, HandHelpingIcon, StoreIcon } from '@/icons';
 import { useLoginModal } from '@/modules/auth';
+import type { DiscoverObjectsPage } from '@/modules/discover/domain/discover-response.schema';
+import type { ProjectedObjectView } from '@/modules/feed/application/dto/object-fields';
+import { ObjectCard } from '@/modules/feed/presentation';
 import {
   useInfiniteScroll,
   useSyncedPaginatedList,
@@ -16,17 +19,14 @@ import {
   hasPublicOffersFilters,
   type PublicOffersPageState,
 } from '../../domain/public-offers-url';
-import type { OblOffsetPage } from '../../domain/obl-pagination.types';
 import { businessRoutes } from '../../domain/routes';
-import { loadMorePublicOffersAction } from '../../infrastructure/actions/load-more-obl.server';
-import type { OblOfferApiRow } from '../../infrastructure/clients/obl-offers.server';
+import { loadMoreSignedOfferObjectsAction } from '../../infrastructure/actions/load-more-obl.server';
 import { BusinessPageShell } from '../layout/business-page-shell';
 import { BusinessButton } from '../ui/business-button';
 import { BusinessRailNav } from '../ui/business-context-rail';
 import { BusinessGuestCard } from '../ui/business-guest-card';
 import { BusinessEmptyState, BusinessErrorState } from '../ui/business-states';
 import { businessButtonClass } from '../ui/classes';
-import { OfferCard } from './offer-card';
 import {
   CatalogActiveFilters,
   CatalogFilterForm,
@@ -39,21 +39,23 @@ export function PublicOffersListClient({
   initialPage,
   kind,
   filters,
-  signedIn,
+  viewerUsername,
   loadFailed = false,
 }: {
-  initialPage: OblOffsetPage<OblOfferApiRow>;
+  /** Offer pages (`signed_offer` / `signed_request` objects) from Discover. */
+  initialPage: DiscoverObjectsPage;
   kind: 'offer' | 'request';
   filters: PublicOffersPageState;
   /** Guests get the sign-in card and a create CTA that opens the login dialog. */
-  signedIn: boolean;
+  viewerUsername: string | null;
   loadFailed?: boolean;
 }) {
   const { t } = useI18n();
   const { openLogin } = useLoginModal();
   const [pending, startTransition] = useTransition();
-  const { items, setItems, hasMore, setHasMore } =
+  const { items, setItems, hasMore, setHasMore, cursor, setCursor } =
     useSyncedPaginatedList(initialPage);
+  const signedIn = viewerUsername !== null;
 
   const hasFilters = hasPublicOffersFilters(filters);
   const tabQuery = {
@@ -62,26 +64,32 @@ export function PublicOffersListClient({
   };
 
   const onLoadMore = useCallback(() => {
-    if (!hasMore || pending) {
+    if (!hasMore || pending || !cursor) {
       return;
     }
     startTransition(async () => {
-      const next = await loadMorePublicOffersAction({
-        kind,
-        offset: items.length,
-        author: filters.author || undefined,
-        q: filters.q || undefined,
-      });
-      setItems((prev) => [...prev, ...next.items]);
-      setHasMore(next.hasMore);
+      try {
+        const next = await loadMoreSignedOfferObjectsAction({
+          kind,
+          cursor,
+          author: filters.author || undefined,
+          q: filters.q || undefined,
+        });
+        setItems((prev) => [...prev, ...next.items]);
+        setCursor(next.cursor);
+        setHasMore(next.hasMore);
+      } catch {
+        setHasMore(false);
+      }
     });
   }, [
+    cursor,
     filters.author,
     filters.q,
     hasMore,
-    items.length,
     kind,
     pending,
+    setCursor,
     setHasMore,
     setItems,
   ]);
@@ -176,23 +184,30 @@ export function PublicOffersListClient({
     return (
       <>
         <ul className="flex flex-col gap-card-padding">
-          {items.map((offer) => (
-            <li key={`${offer.offer_id}-${offer.version}`}>
-              <OfferCard
-                offer={offer}
-                href={
-                  kind === 'offer'
-                    ? businessRoutes.publicOffer(offer.offer_id, offer.version)
-                    : businessRoutes.publicRequest(
-                        offer.offer_id,
-                        offer.version,
-                      )
-                }
-              />
-            </li>
+          {items.map((o) => (
+            <ObjectCard
+              key={o.object_id}
+              object={o as unknown as ProjectedObjectView}
+              layout="catalog"
+              viewerUsername={viewerUsername}
+              onRequireLogin={openLogin}
+              hideType
+            />
           ))}
         </ul>
-        <div ref={sentinelRef} className="h-4" aria-hidden />
+        {hasMore ? (
+          <>
+            <div ref={sentinelRef} className="h-4" aria-hidden />
+            <button
+              type="button"
+              className="sr-only"
+              disabled={pending}
+              onClick={onLoadMore}
+            >
+              {t('discover_show_more')}
+            </button>
+          </>
+        ) : null}
       </>
     );
   }

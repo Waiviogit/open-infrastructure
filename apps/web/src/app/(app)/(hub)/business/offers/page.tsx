@@ -3,12 +3,8 @@ import { Suspense } from 'react';
 
 import { getRequestLocale } from '@/i18n/runtime/get-request-locale';
 import { loadMessages } from '@/i18n/runtime/load-messages';
-import { OBL_LIST_PAGE_SIZE } from '@/modules/business/domain/obl-pagination.types';
-import { parsePublicOffersPageState } from '@/modules/business/domain/public-offers-url';
+import { PublicOffersCatalogPage } from '@/modules/business/presentation/public-offers-catalog-page';
 import { BusinessPageSkeleton } from '@/modules/business/presentation/ui/business-page-skeleton';
-import { PublicOffersListClient } from '@/modules/business/presentation/components/public-offers-list-client';
-import { searchOblOffers } from '@/modules/business/infrastructure/clients/obl-offers.server';
-import { getRequestUser } from '@/shared/infrastructure/auth/get-request-user.server';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -36,23 +32,5 @@ async function BusinessDiscoverOffersBody({
 }: {
   searchParams: SearchParams;
 }) {
-  const filters = parsePublicOffersPageState(await searchParams);
-  const [page, viewer] = await Promise.all([
-    searchOblOffers({
-      kind: 'offer',
-      author: filters.author || undefined,
-      q: filters.q || undefined,
-      limit: OBL_LIST_PAGE_SIZE,
-    }),
-    getRequestUser(),
-  ]);
-  return (
-    <PublicOffersListClient
-      initialPage={page ?? { items: [], hasMore: false }}
-      loadFailed={page === null}
-      kind="offer"
-      filters={filters}
-      signedIn={viewer !== null}
-    />
-  );
+  return <PublicOffersCatalogPage kind="offer" searchParams={await searchParams} />;
 }

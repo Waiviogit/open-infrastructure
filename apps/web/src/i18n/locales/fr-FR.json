@@ -2049,7 +2049,7 @@
   "business_payments_empty": "Aucun paiement pour l'instant.",
   "business_public_filter_apply": "Appliquer",
   "business_public_filter_author": "Auteur",
-  "business_public_filter_author_placeholder": "ex. : flowmaster",
+  "business_public_filter_author_placeholder": "ex. : vip.ticket",
   "business_public_filter_clear": "Effacer les filtres",
   "business_public_filter_q": "Rechercher",
   "business_public_offers_empty_filtered": "Aucune offre ne correspond à vos filtres.",

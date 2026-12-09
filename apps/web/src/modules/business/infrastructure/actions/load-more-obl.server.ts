@@ -1,11 +1,18 @@
 'use server';
 
+import { getRequestLocale } from '@/i18n/runtime/get-request-locale';
+import type { DiscoverObjectsPage } from '@/modules/discover/domain/discover-response.schema';
 import { queryApiFetchLive } from '@/modules/user-profile/infrastructure/clients/query-api.client';
+import { getRequestUser } from '@/shared/infrastructure/auth/get-request-user.server';
 
 import type { RelationshipTab } from '../../domain/relationship-tab-url';
 import type { ArbitrationStatus } from '../../domain/arbitration-status-url';
 import type { DisputeResolutionStatus } from '../../domain/dispute-resolution-status-url';
-import type { OblCursorPage, OblOffsetPage } from '../../domain/obl-pagination.types';
+import {
+  OBL_LIST_PAGE_SIZE,
+  type OblCursorPage,
+  type OblOffsetPage,
+} from '../../domain/obl-pagination.types';
 import type { OblOfferDraftView } from '../clients/obl-drafts.server';
 import {
   fetchOblBalance,
@@ -22,6 +29,7 @@ import {
 import { fetchOblDraftList } from '../clients/obl-drafts.server';
 import { searchOblOffers } from '../clients/obl-offers.server';
 import type { OblOfferApiRow } from '../clients/obl-offers.server';
+import { searchSignedOfferObjects } from '../clients/signed-offer-objects.server';
 import {
   fetchOblArbitration,
   type ArbitrationDisputeApiRow,
@@ -32,20 +40,24 @@ import {
 } from '../clients/obl-dispute-resolution.server';
 import type { PairBalanceView } from '../../domain/ledger.types';
 
-export async function loadMorePublicOffersAction(input: {
+/** Market catalog load-more: the next page of offer pages after `cursor`. */
+export async function loadMoreSignedOfferObjectsAction(input: {
   kind: 'offer' | 'request';
-  offset: number;
+  cursor: string;
   author?: string;
   q?: string;
-}): Promise<OblOffsetPage<OblOfferApiRow>> {
-  const page = await searchOblOffers({
+}): Promise<DiscoverObjectsPage> {
+  const [locale, viewer] = await Promise.all([getRequestLocale(), getRequestUser()]);
+  const page = await searchSignedOfferObjects({
     kind: input.kind,
-    author: input.author,
+    creator: input.author,
     q: input.q,
-    limit: 20,
-    offset: input.offset,
+    cursor: input.cursor,
+    limit: OBL_LIST_PAGE_SIZE,
+    locale,
+    viewer: viewer?.username ?? null,
   });
-  return page ?? { items: [], hasMore: false };
+  return page ?? { items: [], cursor: null, hasMore: false };
 }
 
 export async function loadMoreManageOffersAction(input: {

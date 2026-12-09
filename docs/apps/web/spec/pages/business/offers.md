@@ -6,7 +6,7 @@ type: spec
 status: active
 scope: web
 tags: [web, business, offers]
-updated_at: 2026-11-19
+updated_at: 2026-12-09
 related:
   - docs/apps/web/spec/pages/business/overview.md
 ---
@@ -17,8 +17,9 @@ related:
 
 ## Discover catalog
 
-- `/business/offers` (default) and `/business/requests` — public `searchOblOffers` lists with `?author=` and `?q=`. Page title is the hub label (**Market**, `app_section_nav_business`).
-- Each row is an `OfferCard` (whole card is the link): author avatar + `@author`, title (2 lines), price from `terms` (`parseOfferCommercialSummary`: fixed / hourly / price on request), billing cycle, description excerpt (`markdownToPlainText`), up to 3 tags + `+N`. No status badge: the catalog only lists active versions.
+- `/business/offers` (default) and `/business/requests` list **offer pages** — `signed_offer` / `signed_request` objects ([offer objects](../../../../../spec/obl/offer-objects.md)) — from Discover (`searchSignedOfferObjects`: `object_type`, `sort=newest`, `?q=` → `q`, `?author=` → `creator`, viewer and locale headers). Paging is by cursor (`loadMoreSignedOfferObjectsAction`). Reads carry the cache tag `oblMarket(kind)`, which every OBL broadcast clears (`revalidateOblAfterBroadcast`), so a page published with its offer shows up once the transaction is confirmed. An OBL offer without a page is not listed; its author creates the page from Manage. Page title is the hub label (**Market**, `app_section_nav_business`).
+- Each row is an `ObjectCard` (`layout="catalog"`, type hidden): image, name, reference price, tags, rating, description excerpt, heart. The card opens `/object/<id>`, where the signed terms of every linked offer are listed with the sign panel ([offer page](../object/routes/signed-offer-page.md)).
+- Author filter placeholder: `e.g. vip.ticket`.
 - States: query-api failure → `BusinessErrorState` with **Try again** (`router.refresh()`); empty catalog → empty state with **Create offer/request** (opens the login dialog for guests); no matches → empty state with **Clear filters**.
 - Guests: `BusinessGuestCard` (what signing in unlocks + **Sign in**) under the rail filters on desktop and above the list below `lg`. The page passes `signedIn` from `getRequestUser()` inside its Suspense body.
 - Public version pages get `buildOfferMetadata` ([SEO](../../seo.md)): offer name, description excerpt, canonical.

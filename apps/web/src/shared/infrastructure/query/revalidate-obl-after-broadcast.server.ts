@@ -34,9 +34,8 @@ export async function revalidateOblAfterBroadcast(
     updateTag(queryApiCacheTags.oblDrafts(account));
   }
   if (options?.discover !== false) {
-    updateTag(queryApiCacheTags.oblDiscover('offer::'));
-    updateTag(queryApiCacheTags.oblDiscover('request::'));
-    updateTag(queryApiCacheTags.oblDiscover('all::'));
+    updateTag(queryApiCacheTags.oblMarket('offer'));
+    updateTag(queryApiCacheTags.oblMarket('request'));
   }
   if (counterparty) {
     updateTag(queryApiCacheTags.oblLedger(account, counterparty));

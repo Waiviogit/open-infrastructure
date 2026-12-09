@@ -96,7 +96,8 @@ export const queryApiCacheTags = {
     `query-api:obl:${accountName.trim().toLowerCase()}:offers`,
   oblDrafts: (accountName: string) =>
     `query-api:obl:${accountName.trim().toLowerCase()}:drafts`,
-  oblDiscover: (filtersKey: string) => `query-api:obl:discover:${filtersKey}`,
+  /** Market catalog of offer pages of one kind, every filter combination. */
+  oblMarket: (kind: 'offer' | 'request') => `query-api:obl:market:${kind}`,
   oblContract: (contractId: string) =>
     `query-api:obl:contract:${contractId.trim()}`,
   oblInvoice: (invoiceId: string) =>

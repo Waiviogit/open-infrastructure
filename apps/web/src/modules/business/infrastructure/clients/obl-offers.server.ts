@@ -28,19 +28,6 @@ export type OblOfferApiRow = {
   object_id?: string | null;
 };
 
-function discoverCacheTag(params: {
-  kind?: 'offer' | 'request';
-  author?: string;
-  q?: string;
-}): string {
-  const parts = [
-    params.kind ?? 'all',
-    params.author?.trim().toLowerCase() ?? '',
-    params.q?.trim() ?? '',
-  ];
-  return queryApiCacheTags.oblDiscover(parts.join(':'));
-}
-
 export async function searchOblOffers(params: {
   q?: string;
   kind?: 'offer' | 'request';
@@ -57,12 +44,9 @@ export async function searchOblOffers(params: {
   if (params.limit !== undefined) q.set('limit', String(params.limit));
   if (params.offset !== undefined) q.set('offset', String(params.offset));
   const qs = q.toString();
-  const cacheTags = params.author
-    ? [queryApiCacheTags.oblOffers(params.author)]
-    : [discoverCacheTag(params)];
   return queryApiFetch<OblOffsetPage<OblOfferApiRow>>(
     `/query/v1/obl/offers/search${qs ? `?${qs}` : ''}`,
-    { cacheTags },
+    params.author ? { cacheTags: [queryApiCacheTags.oblOffers(params.author)] } : {},
   );
 }
 
