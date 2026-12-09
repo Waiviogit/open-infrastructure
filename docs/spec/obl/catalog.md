@@ -6,10 +6,11 @@ type: spec
 status: active
 scope: platform
 tags: [obl, catalog]
-updated_at: 2026-07-14
+updated_at: 2026-12-09
 related:
   - docs/spec/open-business-layer.md
   - docs/spec/obl/contracts.md
+  - docs/spec/obl/offer-objects.md
 ---
 
 # OBL catalog (Phase 1)
@@ -25,6 +26,7 @@ Phase 1 OBL indexing validates `service_ref` and `legal_ref` on offers against O
 | `service_offer` | `service_ref` when `kind = offer` |
 | `service_request` | `service_ref` when `kind = request` |
 | `legal_document` | `legal_ref` on any offer kind |
+| `signed_offer` / `signed_request` | The offer page (wrapper) that links offers of its kind with `oblOffer` — not referenced from the offer; see [offer-objects.md](offer-objects.md) |
 
 ## Update types (catalog fields)
 
@@ -40,6 +42,8 @@ Phase 1 OBL indexing validates `service_ref` and `legal_ref` on offers against O
 | `output` | Service output text (`service_offer` and `service_request`) |
 | `limitations` | Service limitation text (`service_offer` and `service_request`) |
 | `legalText` | Legal document body (`legal_document` only) |
+| `oblOffer` | `offer_id` linked to a `signed_offer` / `signed_request` page (multi) |
+| `agentDescription` | Description for AI agents on an offer page |
 
 ## Reference rules
 

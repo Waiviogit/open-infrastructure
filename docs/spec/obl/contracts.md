@@ -6,14 +6,21 @@ type: spec
 status: active
 scope: platform
 tags: [obl, contracts]
-updated_at: 2026-07-24
+updated_at: 2026-12-09
 related:
   - docs/spec/open-business-layer.md
   - docs/spec/obl/service-orders.md
   - docs/spec/obl/reports.md
+  - docs/spec/obl/offer-objects.md
 ---
 
 # Contracts lifecycle
+
+## Offer (Commitment) vs contract vs offer page
+
+- **Offer / Commitment** (`obl_offers`): the terms an author commits to. Each change is a new version; nobody signs the offer itself.
+- **Contract** (`obl_contracts`): a counterparty's `contract_sign` on one offer version. One version has many contracts; the contract keeps the version it was signed on.
+- **Offer page** (ODL `signed_offer` / `signed_request`): descriptions, tags, price and rating around one or more offers. Editing it never creates an offer version. Only contract parties may rate it. See [offer-objects.md](offer-objects.md).
 
 ## Tables
 
