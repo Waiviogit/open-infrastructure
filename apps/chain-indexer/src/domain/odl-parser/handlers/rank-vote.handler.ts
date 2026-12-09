@@ -94,12 +94,14 @@ export class RankVoteHandler implements OdlActionHandler {
       return;
     }
 
-    const guardRejection = this.writeGuardRunner.check({
+    const guardRejection = await this.writeGuardRunner.check({
       action: 'rank_vote',
       object_type: core.object_type,
       object_id: core.object_id,
       object_creator: core.creator,
       event_creator: ctx.creator,
+      update_type: votedUpdate.update_type,
+      update_id,
     });
     if (guardRejection) {
       this.logger.warn(`rank_vote rejected by guard: ${guardRejection}`);

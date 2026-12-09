@@ -41,6 +41,20 @@ Indexer MUST persist reject code whenever an event is not applied to neutral sta
 |------|------|
 | `UNAUTHORIZED_LEGAL_DOC_OP` | Legal document `update_create` / `update_vote` / `rank_vote` is authored by an account other than the object creator (single-writer). |
 
+### Signed offer / request objects (`object_type = signed_offer | signed_request`)
+
+See [OBL offer objects](obl/offer-objects.md).
+
+| Code | When |
+|------|------|
+| `UNAUTHORIZED_SIGNED_OFFER_OP` | `update_create` / `update_vote`, or a `rank_vote` on anything but `aggregateRating`, by an account other than the object creator (single-writer). |
+| `RATING_BY_OFFER_AUTHOR` | The object creator casts a `rank_vote` on its own `aggregateRating`. |
+| `RATING_REQUIRES_OBL_CONTRACT` | `rank_vote` on `aggregateRating` by an account that is not a party (`client` / `provider`) of an `obl_contracts` row on any offer linked to the object. |
+| `OBL_OFFER_NOT_FOUND` | `oblOffer` value is not a published OBL `offer_id`. |
+| `OBL_OFFER_AUTHOR_MISMATCH` | The linked offer's `author` is not the object creator. |
+| `OBL_OFFER_KIND_MISMATCH` | Offer `kind = offer` on a `signed_request`, or `kind = request` on a `signed_offer`. |
+| `OBL_OFFER_ALREADY_LINKED` | The offer is already linked to another wrapper object (on `update_create`, or on an `update_vote` `for` / `remove` that would make an unlinked row valid again). |
+
 ### Object type validation (code-registry checks)
 
 | Code | When |

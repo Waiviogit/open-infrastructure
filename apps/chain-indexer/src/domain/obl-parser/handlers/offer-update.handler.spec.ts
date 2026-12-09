@@ -75,6 +75,29 @@ describe('OfferUpdateHandler', () => {
     );
   });
 
+  it('addresses the update to the linked wrapper object so its followers hear about it', async () => {
+    const oblNotifications = mockOblNotifications('abc-x-sync');
+    const handler = new OfferUpdateHandler(
+      {
+        findLatestOffer: jest.fn().mockResolvedValue(latestOffer),
+        insertOffer: jest.fn().mockResolvedValue(undefined),
+      } as unknown as OblRepository,
+      { findByObjectId: jest.fn() } as unknown as ObjectsCoreRepository,
+      oblNotifications.service,
+    );
+
+    await handler.handle(
+      { offer_id: 'offer-1', author: 'alice', name: 'API v2' },
+      ctx('alice'),
+    );
+
+    expect(oblNotifications.offerObjectId).toHaveBeenCalledWith('offer-1');
+    expect(oblNotifications.emit).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ type: 'obl_offer_update', objectId: 'abc-x-sync' }),
+    );
+  });
+
   it('does not emit when offer is not found', async () => {
     const insertOffer = jest.fn();
     const oblNotifications = mockOblNotifications();

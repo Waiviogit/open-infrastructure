@@ -42,6 +42,7 @@ import { UserAccountAuthsRepository } from './user-account-auths.repository';
 import { HiveEngineSwapsRepository } from './hive-engine-swaps.repository';
 import { HiveEngineDepositRecordsRepository } from './hive-engine-deposit-records.repository';
 import { OblRepository } from './obl.repository';
+import { OblOfferLinksRepository } from './obl-offer-links.repository';
 import { ChannelsRepository } from './channels.repository';
 import { MessagesRepository } from './messages.repository';
 
@@ -85,6 +86,7 @@ import { MessagesRepository } from './messages.repository';
     HiveEngineSwapsRepository,
     HiveEngineDepositRecordsRepository,
     OblRepository,
+    OblOfferLinksRepository,
     ChannelsRepository,
     MessagesRepository,
   ],
@@ -128,6 +130,7 @@ import { MessagesRepository } from './messages.repository';
     HiveEngineSwapsRepository,
     HiveEngineDepositRecordsRepository,
     OblRepository,
+    OblOfferLinksRepository,
     ChannelsRepository,
     MessagesRepository,
   ],

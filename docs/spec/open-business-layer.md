@@ -17,6 +17,7 @@ related:
   - docs/apps/chain-indexer/spec/obl-parser.md
   - docs/apps/query-api/spec/obl.md
   - docs/spec/obl/notifications.md
+  - docs/spec/obl/offer-objects.md
 ---
 
 # Open Business Layer (OBL)
@@ -25,7 +26,7 @@ Waivio indexes OBL on-chain history and computes per-pair **Mutual Ledger** bala
 
 ## Two discovery paths
 
-1. **ODL catalog** — collaborative `service_offer` / `service_request` / `legal_document` objects under `odl-mainnet` (discover/search unchanged).
+1. **ODL catalog** — collaborative `service_offer` / `service_request` / `legal_document` objects under `odl-mainnet` (discover/search unchanged), and single-author `signed_offer` / `signed_request` pages of published offers ([offer-objects.md](obl/offer-objects.md)).
 2. **Published offers** — `obl_offers` rows with own `name` / `description` / `tags` (search via query-api). `service_ref` is optional.
 
 ## Lifecycle
@@ -51,6 +52,7 @@ Catalog ODL objects remain on `odl-mainnet` / `odl-testnet`.
 |-----|--------|
 | [mutual-ledger.md](obl/mutual-ledger.md) | Per-pair USD balance, states, cutoff |
 | [contracts.md](obl/contracts.md) | Offers, contracts, invoices |
+| [offer-objects.md](obl/offer-objects.md) | `signed_offer` / `signed_request` pages for offers: link, write rules, ratings |
 | [payments.md](obl/payments.md) | On-chain WAIV, upvote rewards, off-chain |
 | [payment-on-behalf.md](obl/payment-on-behalf.md) | Third account pays a debtor's debt (`paid_by`) |
 | [disputes.md](obl/disputes.md) | Dispute open/resolve rules |

@@ -32,6 +32,8 @@ import { RankScoreModule } from '../rank-score/rank-score.module';
 import {
   GovernanceWriteGuard,
   LegalDocumentWriteGuard,
+  OblOfferLinkGuard,
+  SignedOfferWriteGuard,
   WRITE_GUARDS,
   WriteGuardRunner,
 } from './guards';
@@ -48,14 +50,23 @@ import {
   providers: [
     GovernanceWriteGuard,
     LegalDocumentWriteGuard,
+    SignedOfferWriteGuard,
+    OblOfferLinkGuard,
     WriteGuardRunner,
     {
       provide: WRITE_GUARDS,
-      useFactory: (gov: GovernanceWriteGuard, legal: LegalDocumentWriteGuard) => [
-        gov,
-        legal,
+      useFactory: (
+        gov: GovernanceWriteGuard,
+        legal: LegalDocumentWriteGuard,
+        signedOffer: SignedOfferWriteGuard,
+        oblOfferLink: OblOfferLinkGuard,
+      ) => [gov, legal, signedOffer, oblOfferLink],
+      inject: [
+        GovernanceWriteGuard,
+        LegalDocumentWriteGuard,
+        SignedOfferWriteGuard,
+        OblOfferLinkGuard,
       ],
-      inject: [GovernanceWriteGuard, LegalDocumentWriteGuard],
     },
     ObjectCreateHandler,
     UpdateCreateHandler,

@@ -107,13 +107,14 @@ export class UpdateCreateHandler implements OdlActionHandler {
       return;
     }
 
-    const guardRejection = this.writeGuardRunner.check({
+    const guardRejection = await this.writeGuardRunner.check({
       action: 'update_create',
       object_type: object.object_type,
       object_id: object.object_id,
       object_creator: object.creator,
       event_creator: ctx.creator,
       update_type,
+      value_text: payload['value_text'],
     });
     if (guardRejection) {
       this.logger.warn(`update_create rejected by guard: ${guardRejection}`);

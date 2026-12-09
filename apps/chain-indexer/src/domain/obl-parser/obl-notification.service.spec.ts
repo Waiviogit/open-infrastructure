@@ -1,3 +1,4 @@
+import type { OblOfferLinksRepository } from '../../repositories';
 import { NotificationEmitterService } from '../notification-adapter/notification-emitter.service';
 import type { OdlEventContext } from '../odl-shared';
 import { OblNotificationService } from './obl-notification.service';
@@ -10,10 +11,10 @@ describe('OblNotificationService', () => {
       blockNum: 1,
       trxId: 'tx-1',
     });
-    const service = new OblNotificationService({
-      emitWithContext,
-      odlContext,
-    } as unknown as NotificationEmitterService);
+    const service = new OblNotificationService(
+      { emitWithContext, odlContext } as unknown as NotificationEmitterService,
+      {} as OblOfferLinksRepository,
+    );
 
     const ctx = { creator: 'alice' } as OdlEventContext;
     service.emit(ctx, {
@@ -49,5 +50,25 @@ describe('OblNotificationService', () => {
         },
       },
     );
+  });
+
+  describe('offerObjectId', () => {
+    function serviceWithLinks(findLinkedObjectId: jest.Mock): OblNotificationService {
+      return new OblNotificationService(
+        {} as NotificationEmitterService,
+        { findLinkedObjectId } as unknown as OblOfferLinksRepository,
+      );
+    }
+
+    it('returns the wrapper object linked to the offer', async () => {
+      const find = jest.fn().mockResolvedValue('abc-x-sync');
+      await expect(serviceWithLinks(find).offerObjectId('offer-1')).resolves.toBe('abc-x-sync');
+      expect(find).toHaveBeenCalledWith('offer-1');
+    });
+
+    it('returns null when the lookup fails, so the offer event still goes out', async () => {
+      const find = jest.fn().mockRejectedValue(new Error('db down'));
+      await expect(serviceWithLinks(find).offerObjectId('offer-1')).resolves.toBeNull();
+    });
   });
 });

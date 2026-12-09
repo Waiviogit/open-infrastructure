@@ -110,12 +110,15 @@ export class UpdateVoteHandler implements OdlActionHandler {
       return;
     }
 
-    const guardRejection = this.writeGuardRunner.check({
+    const guardRejection = await this.writeGuardRunner.check({
       action: 'update_vote',
       object_type: core.object_type,
       object_id: core.object_id,
       object_creator: core.creator,
       event_creator: ctx.creator,
+      update_type: votedUpdate.update_type,
+      update_id,
+      vote,
     });
     if (guardRejection) {
       this.logger.warn(`update_vote rejected by guard: ${guardRejection}`);

@@ -39,7 +39,7 @@ export class OfferRetireHandler implements OdlActionHandler {
 
     this.oblNotifications.emit(ctx, {
       type: 'obl_offer_retire',
-      objectId: null,
+      objectId: await this.oblNotifications.offerObjectId(latest.offer_id),
       actor: data.author,
       payload: {
         offerId: latest.offer_id,

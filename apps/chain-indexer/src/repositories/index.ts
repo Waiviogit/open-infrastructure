@@ -23,3 +23,4 @@ export { UserRcDelegationsRepository } from './user-rc-delegations.repository';
 export { UserAccountAuthsRepository } from './user-account-auths.repository';
 export { UserNotificationSettingsRepository } from './user-notification-settings.repository';
 export { ObjectTagCategoriesSyncQueueRepository } from './object-tag-categories-sync-queue.repository';
+export { OblOfferLinksRepository } from './obl-offer-links.repository';

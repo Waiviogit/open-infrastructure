@@ -89,7 +89,7 @@ export class OfferUpdateHandler implements OdlActionHandler {
 
     this.oblNotifications.emit(ctx, {
       type: 'obl_offer_update',
-      objectId: null,
+      objectId: await this.oblNotifications.offerObjectId(latest.offer_id),
       actor: latest.author,
       payload: {
         offerId: latest.offer_id,

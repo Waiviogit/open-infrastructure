@@ -81,6 +81,7 @@ import * as m00080 from './00080_hive_engine_rates_ordinary_created_at';
 import * as m00081 from './00081_hive_engine_swaps_waiv_pool_time';
 import * as m00082 from './00082_api_keys';
 import * as m00083 from './00083_batch_import_queue';
+import * as m00084 from './00084_obl_offer_link_index';
 import type { Migration } from 'kysely';
 
 /** Ordered migrations for OdlMigrationProvider. Schema matches @opden-data-layer/odl-db-types OdlDatabase and docs/spec/data-model/schema.sql */
@@ -177,4 +178,5 @@ export const MIGRATIONS: Record<string, Migration> = {
   '00081_hive_engine_swaps_waiv_pool_time': { up: m00081.up, down: m00081.down },
   '00082_api_keys': { up: m00082.up, down: m00082.down },
   '00083_batch_import_queue': { up: m00083.up, down: m00083.down },
+  '00084_obl_offer_link_index': { up: m00084.up, down: m00084.down },
 };
