@@ -6,6 +6,7 @@ import type { AccountsSource, WalletAccount } from './accounts.schema';
 import type { AgentWalletEnv } from './env.validation';
 import type { SigningMode } from '../constants/signing';
 import { DEFAULT_SIGNING_MODE } from '../constants/signing';
+import { DEFAULT_HIVE_RPC_NODES } from '../constants/hive-chain-context';
 import { defaultNotificationsWsUrl } from '../utils/notifications-ws-url';
 
 export type AgentWalletConfig = {
@@ -65,7 +66,9 @@ export default (): AgentWalletConfig => {
     defaultAccount: loadedAccounts.accounts[0]?.account,
     accountsSource: loadedAccounts.source,
     accountsFilePath,
-    hiveRpcNodes: env.HIVE_RPC_NODES ?? ['https://api.hive.blog'],
+    hiveRpcNodes: env.HIVE_RPC_NODES?.length
+      ? env.HIVE_RPC_NODES
+      : [...DEFAULT_HIVE_RPC_NODES],
     dataDir,
     persistSession: !(env.AGENT_WALLET_NO_PERSIST === true),
     bearerToken: env.AGENT_WALLET_BEARER_TOKEN,

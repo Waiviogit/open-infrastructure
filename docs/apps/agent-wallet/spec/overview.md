@@ -125,7 +125,7 @@ Leo object threads (Social > Threads) are **not** built by agent-wallet — see 
 | `HIVE_OWNER_KEY` | — | **Fallback** optional owner WIF (readiness only; never used for broadcast) |
 | `ODL_API_KEY` | — | **Fallback** optional account API key (`opin_sk_…`) for IPFS uploads |
 | `NOTIFICATIONS_WS_URL` | derived from `WAIVIO_API_ORIGIN` | Notifications WS for inbound message push |
-| `HIVE_RPC_NODES` | `https://api.hive.blog` | Comma-separated Hive RPC URLs |
+| `HIVE_RPC_NODES` | `api.deathwing.me`, `api.hive.blog`, `api.openhive.network`, `rpc.mahdiyari.info` (https) | Comma-separated Hive RPC URLs; dhive fails over to the next one in order |
 | `AGENT_WALLET_DATA_DIR` | `~/.odl` | MCP token + HAS + Waivio refresh session files |
 | `AGENT_WALLET_NO_PERSIST` | `false` | Memory-only session when `true` |
 | `AGENT_WALLET_BEARER_TOKEN` | — | Fixed token (optional; else auto-generated) |
