@@ -3,6 +3,7 @@
  */
 import { fireEvent, render, screen, within } from '@testing-library/react';
 
+import enUS from '@/i18n/locales/en-US.json';
 import { I18nProvider } from '@/i18n/providers/i18n-provider';
 import type { LocaleId, Messages } from '@/i18n/types';
 
@@ -38,7 +39,13 @@ jest.mock('@/app/(app)/(hub)/(home)/home-feed.actions', () => ({
 
 const messages = new Proxy({} as Messages, {
   get: (_target, key) =>
-    key === 'home_feed_filter_type_toggle' ? 'Toggle {type}' : typeof key === 'string' ? key : undefined,
+    key === 'home_feed_filter_type_toggle'
+      ? 'Toggle {type}'
+      : typeof key === 'string' && key.startsWith('object_type_')
+        ? (enUS as Record<string, string>)[key]
+        : typeof key === 'string'
+          ? key
+          : undefined,
   has: () => true,
 });
 

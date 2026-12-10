@@ -5,7 +5,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 jest.mock('@/i18n/providers/i18n-provider', () => ({
   useI18n: () => ({
-    t: (key: string) => key,
+    t: (key: string) =>
+      key.startsWith('object_type_')
+        ? (jest.requireActual('@/i18n/locales/en-US.json') as Record<string, string>)[key]
+        : key,
   }),
 }));
 

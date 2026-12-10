@@ -40,14 +40,25 @@ export function discoverMoreTypeTab(objectType: string | null, usersMode: boolea
   return listDiscoverMoreObjectTypes().includes(objectType) ? objectType : null;
 }
 
-/** Label/key match used by the type search under the menu's More button. */
-export function matchesDiscoverTypeSearch(type: string, query: string): boolean {
+/**
+ * Label/key match used by the type search under the menu's More button: the API key, the key with
+ * spaces, or the translated name (`translatedLabel`) in the viewer's language.
+ */
+export function matchesDiscoverTypeSearch(
+  type: string,
+  query: string,
+  translatedLabel?: string,
+): boolean {
   const needle = query.trim().toLowerCase();
   if (!needle) {
     return true;
   }
   const label = type.replace(/_/g, ' ').toLowerCase();
-  return type.toLowerCase().includes(needle) || label.includes(needle);
+  return (
+    type.toLowerCase().includes(needle) ||
+    label.includes(needle) ||
+    (translatedLabel?.toLowerCase().includes(needle) ?? false)
+  );
 }
 
 /** Whether object type supports geo/map search (registry declares UPDATE_TYPES.GEO). */

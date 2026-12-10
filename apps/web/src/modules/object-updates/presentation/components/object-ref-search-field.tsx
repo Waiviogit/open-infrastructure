@@ -11,7 +11,7 @@ import {
 } from '@/modules/app-header/infrastructure/search.client';
 import { resolveObjectRefDisplayAction } from '@/modules/object/application/actions/resolve-object-ref-display.action';
 import type { SearchObjectResult } from '@/modules/app-header/domain/search-response.schema';
-import { formatObjectTypeLabel } from '@/modules/app-header/domain/search-nav-list';
+import { useObjectTypeLabel } from '@/modules/object/presentation/hooks/use-object-type-label';
 import { Z_INDEX_DROPDOWN_ABOVE_MODAL } from '@/modules/map';
 import { useI18n } from '@/i18n/providers/i18n-provider';
 
@@ -88,6 +88,7 @@ function ObjectRefSearchResultsList({
   onSelect: (result: SearchObjectResult) => void;
   onSelectDuplicate: (result: SearchObjectResult) => void;
 }) {
+  const objectTypeLabel = useObjectTypeLabel();
   return (
     <>
       {results.map((result) => {
@@ -142,7 +143,7 @@ function ObjectRefSearchResultsList({
                 ) : null}
               </span>
               <span className="shrink-0 rounded-btn bg-surface-control px-1.5 py-0.5 text-caption text-muted">
-                {formatObjectTypeLabel(result.object_type)}
+                {objectTypeLabel(result.object_type, { capitalize: true })}
               </span>
             </button>
           </li>
@@ -162,6 +163,7 @@ export function ObjectRefSearchField({
   fieldLabel: fieldLabelProp,
 }: ObjectRefSearchFieldProps) {
   const { t } = useI18n();
+  const objectTypeLabel = useObjectTypeLabel();
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const skipResolveForPickerRef = useRef<string | null>(null);
@@ -430,7 +432,7 @@ export function ObjectRefSearchField({
             ) : null}
             {selectedObject.object_type ? (
               <span className="mt-1 inline-block rounded-btn bg-surface px-1.5 py-0.5 text-caption text-muted">
-                {formatObjectTypeLabel(selectedObject.object_type)}
+                {objectTypeLabel(selectedObject.object_type, { capitalize: true })}
               </span>
             ) : null}
           </span>

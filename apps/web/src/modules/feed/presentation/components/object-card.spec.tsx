@@ -15,7 +15,10 @@ jest.mock('@/i18n/providers/i18n-provider', () => ({
         Instacart_Get_Recipe_Ingredients: 'Get Recipe Ingredients',
         Instacart_Earns_Commissions: 'Earns commissions on purchases',
         Instacart_Link_Failed: 'Could not open Instacart',
-      })[key] ?? key,
+      })[key] ??
+      (key.startsWith('object_type_')
+        ? (jest.requireActual('@/i18n/locales/en-US.json') as Record<string, string>)[key]
+        : key),
     locale: 'en-US',
   }),
 }));

@@ -1,4 +1,4 @@
-import type { MessageKey } from '@/i18n/types';
+import type { MessageKey, Translate } from '@/i18n/types';
 
 /** Catalog keys that name an object type: `object_type_<type>`. */
 export type ObjectTypeLabelKey = Extract<MessageKey, `object_type_${string}`>;
@@ -56,4 +56,32 @@ export function objectTypeLabelKey(
 ): ObjectTypeLabelKey | null {
   const key = `object_type_${objectType.replace(/&/g, '')}`;
   return isObjectTypeLabelKey(key) ? key : null;
+}
+
+export type ObjectTypeLabelOptions = {
+  /** Upper-case the first letter (menus, tabs, card meta); locale-aware, no-op for caseless scripts. */
+  capitalize?: boolean;
+  /** Locale for `capitalize` (`useI18n().locale`). */
+  locale?: string;
+};
+
+/**
+ * Display name of an object type in the viewer's language: the `object_type_*` catalog entry,
+ * else the API key with `_` as spaces. The one helper for every UI label of an object type.
+ */
+export function translateObjectType(
+  t: Translate,
+  objectType: string,
+  options: ObjectTypeLabelOptions = {},
+): string {
+  const trimmed = objectType.trim();
+  if (!trimmed) {
+    return '';
+  }
+  const key = objectTypeLabelKey(trimmed);
+  const label = key ? t(key) : trimmed.replace(/_/g, ' ');
+  if (!options.capitalize) {
+    return label;
+  }
+  return label.charAt(0).toLocaleUpperCase(options.locale) + label.slice(1);
 }

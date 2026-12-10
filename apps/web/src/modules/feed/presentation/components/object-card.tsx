@@ -22,6 +22,7 @@ import { AffiliateLinksRow } from '@/modules/object/presentation/components/affi
 import { InstacartButton } from '@/modules/object/presentation/components/instacart-button';
 import { objectHasInstacartRecipeButton } from '@/modules/object/domain/instacart-recipe-button';
 import { StarRating } from '@/modules/object/presentation/components/star-rating';
+import { useObjectTypeLabel } from '@/modules/object/presentation/hooks/use-object-type-label';
 import { AdministrativeHeartButton } from '@/modules/object/presentation/components/administrative-heart-button';
 import { objectPagePath } from '@/shared/routes/object-page-path';
 import { resolveAffiliateLinkVisuals } from '@/modules/object/domain/affiliate-link-visual';
@@ -65,17 +66,6 @@ function CardNavTarget({
       {children}
     </ObjectPageLink>
   );
-}
-
-function formatLinkedObjectTypeLabel(type: string | null): string {
-  if (type == null || type.trim() === '') {
-    return '';
-  }
-  return type
-    .split(/[\s_-]+/)
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join(' ');
 }
 
 function RatingsGrid({
@@ -203,6 +193,7 @@ export function ObjectCard({
   userWeight,
   hideType = false,
 }: ObjectCardProps) {
+  const objectTypeLabel = useObjectTypeLabel();
   const editorRow = layout === 'editorRow';
   const mapSidebar = layout === 'mapSidebar';
   const popup = layout === 'popup';
@@ -217,7 +208,7 @@ export function ObjectCard({
       : mapSidebar || popup
         ? MAP_SIDEBAR_THUMB_SIZE
         : THUMB_SIZE;
-  const typeLabel = formatLinkedObjectTypeLabel(o.object_type);
+  const typeLabel = objectTypeLabel(o.object_type, { capitalize: true });
   const normalizedType = o.object_type?.trim().toLowerCase() ?? '';
   const seenCategories = new Set<string>();
   const categoryLabels = objectFields.tagCategoryLabels(o).filter((cat) => {

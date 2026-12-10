@@ -36,10 +36,3 @@ export function buildSearchFlatList(results: SearchResponse): SearchFlatEntry[] 
   return [...objects, ...users];
 }
 
-export function formatObjectTypeLabel(objectType: string): string {
-  if (!objectType) {
-    return objectType;
-  }
-  const normalized = objectType.replace(/_/g, ' ');
-  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
-}

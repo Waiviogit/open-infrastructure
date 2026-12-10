@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 
 import { useI18n } from '@/i18n/providers/i18n-provider';
-import { formatObjectTypeLabel } from '@/modules/app-header/domain/search-nav-list';
+import { useObjectTypeLabel } from '@/modules/object/presentation/hooks/use-object-type-label';
 import { OptimisticNavLink } from '@/shared/presentation';
 import {
   CategoryBreadcrumbs,
@@ -78,12 +78,13 @@ export function DiscoverCategoryRail({
   other,
 }: DiscoverCategoryRailProps) {
   const { t } = useI18n();
+  const objectTypeLabel = useObjectTypeLabel();
   // Other is one level below its category, like a leaf: Up goes to the category itself.
   const upLineage = categoryOther ? categoryPath : categoryPath.slice(0, -1);
   return (
     <nav aria-label={t('discover_categories_aria')} className={RAIL_CARD_CLASS}>
       <p className="mb-2 truncate font-weight-label text-body-sm text-fg">
-        {formatObjectTypeLabel(objectType)}
+        {objectTypeLabel(objectType, { capitalize: true })}
       </p>
       {categoryPath.length > 0 ? (
         <CategoryNavUpLinks
@@ -183,6 +184,7 @@ export function DiscoverCategoryDrawer({
   other,
 }: DiscoverCategoryDrawerProps) {
   const { t } = useI18n();
+  const objectTypeLabel = useObjectTypeLabel();
   return (
     <DrawerRegion
       open={open}
@@ -203,7 +205,7 @@ export function DiscoverCategoryDrawer({
             items={nav.items}
             navLineage={nav.navLineage}
             activeLineage={activeLineage}
-            rootLabel={formatObjectTypeLabel(objectType)}
+            rootLabel={objectTypeLabel(objectType, { capitalize: true })}
             hrefFor={hrefFor}
             NavLink={DiscoverCategoryLink}
             onPick={onClose}

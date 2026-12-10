@@ -50,6 +50,15 @@ describe('discover-registry', () => {
     expect(matchesDiscoverTypeSearch('product', '')).toBe(true);
   });
 
+  it('matches type search against the translated name', () => {
+    expect(matchesDiscoverTypeSearch('signed_offer', 'подписан', 'подписанное предложение')).toBe(
+      true,
+    );
+    expect(matchesDiscoverTypeSearch('signed_offer', 'ресторан', 'подписанное предложение')).toBe(
+      false,
+    );
+  });
+
   it('product has tag category filters', () => {
     expect(objectTypeHasTagCategoryFilters('product')).toBe(true);
     expect(getTagCategoryNamesForObjectType('product')).toEqual([

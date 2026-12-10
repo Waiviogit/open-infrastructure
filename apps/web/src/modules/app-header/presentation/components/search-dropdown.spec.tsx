@@ -8,6 +8,10 @@ import type {
   SearchCountsResponse,
   SearchResponse,
 } from '../../domain/search-response.schema';
+import enUS from '@/i18n/locales/en-US.json';
+import { I18nProvider } from '@/i18n/providers/i18n-provider';
+import type { LocaleId, Messages } from '@/i18n/types';
+
 import { SearchDropdown, type SearchDropdownProps } from './search-dropdown';
 
 jest.mock('next/link', () => ({
@@ -67,21 +71,34 @@ const MESSAGES: SearchDropdownProps['messages'] = {
   userFollowersTooltip: 'Followers',
 };
 
-function renderDropdown(counts: SearchCountsResponse, onClose: () => void = jest.fn()) {
+function I18nWrapper({ children }: { children: ReactNode }) {
+  return (
+    <I18nProvider locale={'en-US' as LocaleId} messages={enUS as Messages}>
+      {children}
+    </I18nProvider>
+  );
+}
+
+function renderDropdown(
+  counts: SearchCountsResponse,
+  onClose: () => void = jest.fn(),
+) {
   render(
-    <SearchDropdown
-      results={RESULTS}
-      resultsLoading={false}
-      counts={counts}
-      countsLoading={false}
-      activeIndex={-1}
-      flatList={[]}
-      onHighlightIndex={jest.fn()}
-      listId="search"
-      searchQuery="gre"
-      messages={MESSAGES}
-      onClose={onClose}
-    />,
+    <I18nProvider locale={'en-US' as LocaleId} messages={enUS as Messages}>
+      <SearchDropdown
+        results={RESULTS}
+        resultsLoading={false}
+        counts={counts}
+        countsLoading={false}
+        activeIndex={-1}
+        flatList={[]}
+        onHighlightIndex={jest.fn()}
+        listId="search"
+        searchQuery="gre"
+        messages={MESSAGES}
+        onClose={onClose}
+      />
+    </I18nProvider>,
   );
   return screen.getByRole('navigation', { name: 'Discover filters' });
 }
@@ -89,7 +106,10 @@ function renderDropdown(counts: SearchCountsResponse, onClose: () => void = jest
 describe('SearchDropdown object rows', () => {
   it('renders an object result as an option link to the object page', () => {
     const onClose = jest.fn();
-    renderDropdown({ type_counts: { restaurant: 1 }, counts_capped: false, total_users: 1 }, onClose);
+    renderDropdown(
+      { type_counts: { restaurant: 1 }, counts_capped: false, total_users: 1 },
+      onClose,
+    );
 
     const row = screen.getByRole('option', { name: /Greek Taverna/ });
     expect(row.tagName).toBe('A');
@@ -101,7 +121,10 @@ describe('SearchDropdown object rows', () => {
 
   it('renders a user result as an option link to the profile', () => {
     const onClose = jest.fn();
-    renderDropdown({ type_counts: { restaurant: 1 }, counts_capped: false, total_users: 1 }, onClose);
+    renderDropdown(
+      { type_counts: { restaurant: 1 }, counts_capped: false, total_users: 1 },
+      onClose,
+    );
 
     const row = screen.getByRole('option', { name: /alice/ });
     expect(row.tagName).toBe('A');
@@ -127,6 +150,7 @@ describe('SearchDropdown object rows', () => {
         messages={MESSAGES}
         onClose={jest.fn()}
       />,
+      { wrapper: I18nWrapper },
     );
     const row = () => screen.getByRole('option', { name: /Greek Taverna/ });
     expect(row()).toHaveAttribute('data-prefetch', 'auto');

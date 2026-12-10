@@ -5,7 +5,7 @@ import { useState, useTransition } from 'react';
 import { useI18n } from '@/i18n/providers/i18n-provider';
 import type { MessageKey, Translate } from '@/i18n/types';
 import type { IconName } from '@/icons';
-import { formatObjectTypeLabel } from '@/modules/app-header/domain/search-nav-list';
+import { useObjectTypeLabel } from '@/modules/object/presentation/hooks/use-object-type-label';
 import { useLoginModal } from '@/modules/auth';
 import { iconForDiscoverObjectType } from '@/modules/discover/domain/discover-type-icons';
 import { objectFields, type ProjectedObjectView } from '@/modules/feed/application/dto/object-fields';
@@ -258,6 +258,7 @@ type ObjectTypeSectionProps = Omit<FollowSectionsProps, 'summary'> & { type: Hom
 
 function HomeFeedObjectTypeSection({ tab, type, hrefFor, isActive }: ObjectTypeSectionProps) {
   const { t } = useI18n();
+  const objectTypeLabel = useObjectTypeLabel();
   const [objects, setObjects] = useState<HomeFeedFilterObject[]>(type.objects.items);
   const [hasMore, setHasMore] = useState(type.objects.hasMore);
   const [collapsed, setCollapsed] = useState(!(type.objects.items[0]?.count ?? 0));
@@ -273,7 +274,7 @@ function HomeFeedObjectTypeSection({ tab, type, hrefFor, isActive }: ObjectTypeS
       setHasMore(page.hasMore);
     });
 
-  const title = formatObjectTypeLabel(type.objectType);
+  const title = objectTypeLabel(type.objectType, { capitalize: true });
   return (
     <HomeFeedFilterSection
       id={`home-feed-filter-type-${type.objectType}`}

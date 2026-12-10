@@ -14,7 +14,7 @@ import { createPortal } from 'react-dom';
 
 import { ChevronDownIcon, SearchIcon } from '@/icons';
 import { useI18n } from '@/i18n/providers/i18n-provider';
-import { formatObjectTypeLabel } from '@/modules/app-header/domain/search-nav-list';
+import { useObjectTypeLabel } from '@/modules/object/presentation/hooks/use-object-type-label';
 import {
   MODAL_Z_INDEX_DEFAULT,
   profileSectionTabClass,
@@ -78,6 +78,7 @@ export function DiscoverMoreTypesMenu({
   sort,
 }: DiscoverMoreTypesMenuProps) {
   const { t } = useI18n();
+  const objectTypeLabel = useObjectTypeLabel();
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -88,7 +89,7 @@ export function DiscoverMoreTypesMenu({
 
   const types = useMemo(() => listDiscoverMoreObjectTypes(), []);
   const filteredTypes = useMemo(
-    () => types.filter((type) => matchesDiscoverTypeSearch(type, query)),
+    () => types.filter((type) => matchesDiscoverTypeSearch(type, query, objectTypeLabel(type))),
     [types, query],
   );
   const close = useCallback(() => {
@@ -200,7 +201,7 @@ export function DiscoverMoreTypesMenu({
                     <li key={type}>
                       <DiscoverTypeTabLink
                         href={buildDiscoverHref({ type, q, sort })}
-                        label={formatObjectTypeLabel(type)}
+                        label={objectTypeLabel(type, { capitalize: true })}
                         active={type === activeType}
                         className={moreRowClass(type === activeType)}
                         rememberType={type}

@@ -3,7 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { formatObjectTypeLabel } from '@/modules/app-header/domain/search-nav-list';
+import { useObjectTypeLabel } from '@/modules/object/presentation/hooks/use-object-type-label';
 import type { SearchObjectResult } from '@/modules/app-header/domain/search-response.schema';
 import { fetchObjectSearchResults } from '@/modules/app-header/infrastructure/search.client';
 import { useI18n } from '@/i18n/providers/i18n-provider';
@@ -63,6 +63,7 @@ export function EditorInlineObjectSearch({
   className = '',
 }: EditorInlineObjectSearchProps) {
   const { t } = useI18n();
+  const objectTypeLabel = useObjectTypeLabel();
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -184,7 +185,7 @@ export function EditorInlineObjectSearch({
                       ) : null}
                     </span>
                     <span className="shrink-0 rounded-btn bg-surface-control px-1.5 py-0.5 text-caption text-muted">
-                      {formatObjectTypeLabel(result.object_type)}
+                      {objectTypeLabel(result.object_type, { capitalize: true })}
                     </span>
                   </button>
                 </li>

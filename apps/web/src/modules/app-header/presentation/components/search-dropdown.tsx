@@ -8,7 +8,8 @@ import { profilePagePath } from '@/shared/routes/profile-page-path';
 
 import type { SearchCountsResponse, SearchResponse } from '../../domain/search-response.schema';
 import type { SearchFlatEntry } from '../../domain/search-nav-list';
-import { buildDiscoverHrefFromSearch, formatObjectTypeLabel } from '../../domain/search-nav-list';
+import { buildDiscoverHrefFromSearch } from '../../domain/search-nav-list';
+import { useObjectTypeLabel } from '@/modules/object/presentation/hooks/use-object-type-label';
 
 const CHIP_SKELETON_WIDTHS = [56, 72, 64] as const;
 
@@ -109,6 +110,7 @@ export function SearchDropdown({
   onClose,
   searchQuery,
 }: SearchDropdownProps) {
+  const objectTypeLabel = useObjectTypeLabel();
   const hasGlobalCounts = counts !== null;
   const countsPending = countsLoading && !hasGlobalCounts;
 
@@ -150,7 +152,7 @@ export function SearchDropdown({
                   className={discoverChipClass()}
                   onClick={() => onClose()}
                 >
-                  {formatObjectTypeLabel(ot)}
+                  {objectTypeLabel(ot, { capitalize: true })}
                   <ChipCountSuffix
                     loading={countsPending}
                     value={count}
@@ -237,7 +239,7 @@ export function SearchDropdown({
                         ) : null}
                       </span>
                       <span className="shrink-0 rounded-btn bg-surface-control px-1.5 py-0.5 text-caption text-fg-secondary">
-                        {formatObjectTypeLabel(obj.object_type)}
+                        {objectTypeLabel(obj.object_type, { capitalize: true })}
                       </span>
                     </Link>
                   </li>

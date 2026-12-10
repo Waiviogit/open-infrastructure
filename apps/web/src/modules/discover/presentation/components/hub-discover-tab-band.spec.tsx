@@ -3,6 +3,7 @@
  */
 import { fireEvent, render, screen, within } from '@testing-library/react';
 
+import enUS from '@/i18n/locales/en-US.json';
 import { I18nProvider } from '@/i18n/providers/i18n-provider';
 import type { LocaleId, Messages } from '@/i18n/types';
 
@@ -63,6 +64,7 @@ jest.mock('../../domain/discover-type-cookie', () => ({
 }));
 
 const messages = {
+  ...enUS,
   discover_types_nav_aria: 'Object types',
   discover_users_menu: 'Users',
   discover_more_types: 'More',

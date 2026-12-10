@@ -11,6 +11,7 @@ import { ShellFullBleedBand, ShellInset } from '@/shared/presentation/layout';
 import { HIDDEN_ON_DESKTOP_CLASS, shouldHideHeroOnDesktop, useShellMode } from '@/shell-mode';
 
 import type { ProjectedGalleryAlbumView } from '../../domain/object-page.types';
+import { translateObjectType } from '../../domain/object-type-label-key';
 import { resolveGalleryPhotoIndexByUrl } from '../../domain/resolve-gallery-photos-album';
 import { InstacartButton } from './instacart-button';
 import { ObjectHeroCoverImage } from './object-hero-cover-image';
@@ -372,7 +373,7 @@ export function ObjectHero({
                       : 'bg-ghost-surface text-nav-fg',
                   ].join(' ')}
                 >
-                  {kindLabel}
+                  {translateObjectType(t, kindLabel)}
                 </span>
                 {statusBadgeLabel ? (
                   statusUpdatesHref ? (

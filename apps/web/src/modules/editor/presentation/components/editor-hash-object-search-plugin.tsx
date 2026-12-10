@@ -27,7 +27,7 @@ import {
 import { createPortal } from 'react-dom';
 
 import { useI18n } from '@/i18n/providers/i18n-provider';
-import { formatObjectTypeLabel } from '@/modules/app-header/domain/search-nav-list';
+import { useObjectTypeLabel } from '@/modules/object/presentation/hooks/use-object-type-label';
 import type { SearchObjectResult } from '@/modules/app-header/domain/search-response.schema';
 import { fetchObjectSearchResults } from '@/modules/app-header/infrastructure/search.client';
 import { MODAL_Z_INDEX_EDITOR_OVERLAY } from '@/shared/presentation';
@@ -200,11 +200,14 @@ function entrySubtitle(entry: HashSearchEntry): string | null {
   return entry.place.formatted_address;
 }
 
-function entryTypeLabel(entry: HashSearchEntry): string {
+function entryTypeLabel(
+  entry: HashSearchEntry,
+  objectTypeLabel: (objectType: string, options?: { capitalize?: boolean }) => string,
+): string {
   if (entry.kind === 'object') {
-    return formatObjectTypeLabel(entry.object.object_type);
+    return objectTypeLabel(entry.object.object_type, { capitalize: true });
   }
-  return formatObjectTypeLabel(entry.place.suggested_object_type);
+  return objectTypeLabel(entry.place.suggested_object_type, { capitalize: true });
 }
 
 export type EditorHashObjectSearchPluginProps = {
@@ -227,6 +230,7 @@ export function EditorHashObjectSearchPlugin({
 }: EditorHashObjectSearchPluginProps) {
   const [editor] = useLexicalComposerContext();
   const { t } = useI18n();
+  const objectTypeLabel = useObjectTypeLabel();
   const [query, setQuery] = useState<string | null>(null);
   const [pendingPlace, setPendingPlace] = useState<PlaceSearchItem | null>(null);
   const savedSelectionRef = useRef<BaseSelection | null>(null);
@@ -380,7 +384,7 @@ export function EditorHashObjectSearchPlugin({
                             ) : null}
                           </span>
                           <span className="shrink-0 rounded-btn bg-surface-control px-1.5 py-0.5 text-caption text-muted">
-                            {entryTypeLabel(option.entry)}
+                            {entryTypeLabel(option.entry, objectTypeLabel)}
                           </span>
                         </div>
                       </li>

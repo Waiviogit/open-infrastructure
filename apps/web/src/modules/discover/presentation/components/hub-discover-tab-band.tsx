@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 
 import { useI18n } from '@/i18n/providers/i18n-provider';
-import { formatObjectTypeLabel } from '@/modules/app-header/domain/search-nav-list';
+import { useObjectTypeLabel } from '@/modules/object/presentation/hooks/use-object-type-label';
 import { profileSectionTabClass, useEffectiveNav } from '@/shared/presentation';
 import {
   HORIZONTAL_TAB_NAV_PRIMARY_ROW_CLASS,
@@ -31,6 +31,7 @@ import { DiscoverTypeTabLink } from './discover-type-tab-link';
  */
 export function DiscoverTypesNav({ search }: { search: string }) {
   const { t } = useI18n();
+  const objectTypeLabel = useObjectTypeLabel();
   const { usersMode, objectType, q, sort } = useMemo(
     () => parseDiscoverPageState(new URLSearchParams(search)),
     [search],
@@ -53,7 +54,7 @@ export function DiscoverTypesNav({ search }: { search: string }) {
         <DiscoverTypeTabLink
           key={type}
           href={buildDiscoverHref({ type, q, sort })}
-          label={formatObjectTypeLabel(type)}
+          label={objectTypeLabel(type, { capitalize: true })}
           active={type === activeType}
           className={profileSectionTabClass(type === activeType, 'primary')}
           rememberType={type}
@@ -68,7 +69,7 @@ export function DiscoverTypesNav({ search }: { search: string }) {
       {moreTypeTab ? (
         <DiscoverTypeTabLink
           href={buildDiscoverHref({ type: moreTypeTab, q, sort })}
-          label={formatObjectTypeLabel(moreTypeTab)}
+          label={objectTypeLabel(moreTypeTab, { capitalize: true })}
           active
           className={profileSectionTabClass(true, 'primary')}
           rememberType={moreTypeTab}
