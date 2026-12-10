@@ -53,6 +53,7 @@ No import service and no `batch_import`: the author signs the create, like quick
 |-------|------|
 | Plugin + menu | `apps/web/src/modules/editor/presentation/components/editor-hash-object-search-plugin.tsx` |
 | Trigger, ordering | `apps/web/src/modules/editor/application/hash-object-search.ts` |
+| Menu surface, debounced search (shared with [`@` search](mention-user-search.md)) | `apps/web/src/modules/editor/presentation/components/editor-typeahead-menu.tsx` |
 | Confirmation modal | `apps/web/src/modules/editor/presentation/components/editor-place-create-modal.tsx` |
 | Create use case | `apps/web/src/modules/editor/application/create-object-from-place.ts` |
 | Place → fields | `apps/web/src/modules/object-create/application/build-place-object-fields.ts` |

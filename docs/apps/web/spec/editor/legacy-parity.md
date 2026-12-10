@@ -10,6 +10,7 @@ updated_at: 2026-11-05
 related:
   - docs/apps/web/spec/pages/editor/page.md
   - docs/apps/web/spec/editor/hash-object-search.md
+  - docs/apps/web/spec/editor/mention-user-search.md
 ---
 
 # Editor — legacy feature parity
@@ -26,6 +27,7 @@ The legacy editor (Slate, markdown storage, Redux) is replaced by one Lexical co
 | Photo (upload / URL / paste / drop) | IPFS upload (`ImageNode` with `cid`) |
 | Video by URL (inline field, embedded player in the editor), pasted YouTube link → player | Insert → Video inline field → `VideoNode` player; `EditorPasteVideoUrlPlugin` |
 | Object by `#` at the caret | [`#` object search](hash-object-search.md) |
+| User by `@` at the caret | [`@` user search](mention-user-search.md) |
 | Nearby (Google Maps import modal) | `#` search Google section (no separate menu item). Objects are created by the user (no import service) |
 | Line, Code, Table, Emoji | Insert → Line / Code / Table / Emoji |
 | Table toolbar: +Row, +Column, Remove table (2×2 default) | `EditorBlockToolbarPlugin` (also + Line up / + Line down for every non-text block, for touch) |

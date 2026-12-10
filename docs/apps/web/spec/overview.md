@@ -67,6 +67,7 @@ Do **not** duplicate page-route detail in this file — link the site map or the
 | [app-header.md](app-header.md) | Global header, search, notifications bell, account menu |
 | [search.md](search.md) | Header search BFF → query-api |
 | [editor/hash-object-search.md](editor/hash-object-search.md) | Post editor `#` search: objects, then Google Maps places; create from place |
+| [editor/mention-user-search.md](editor/mention-user-search.md) | Editor `@` search: Hive accounts, inserts a plain `@account` mention |
 | [editor/legacy-parity.md](editor/legacy-parity.md) | Legacy editor features → new Lexical editor |
 | [editor/publish-metadata.md](editor/publish-metadata.md) | Hive `json_metadata` written on publish |
 | [editor/rich-paste.md](editor/rich-paste.md) | Paste a copied post / web page with its blocks and formatting |

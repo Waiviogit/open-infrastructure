@@ -36,6 +36,7 @@ import { EditorHashObjectSearchPlugin } from './editor-hash-object-search-plugin
 import { EditorImageDropOverlay } from './editor-image-drop-overlay';
 import { EditorInsertCaretOverlay, type InsertButtonPlacement } from './editor-insert-menu';
 import { EditorImageKeyboardPlugin } from './editor-image-keyboard-plugin';
+import { EditorMentionUserSearchPlugin } from './editor-mention-user-search-plugin';
 import { EditorPasteImagePlugin } from './editor-paste-image-plugin';
 import { EditorPasteObjectLinksPlugin } from './editor-paste-object-links-plugin';
 import { EditorPasteRichHtmlPlugin } from './editor-paste-rich-html-plugin';
@@ -300,6 +301,7 @@ function EditorInner({
       <EditorRegisterImagePlugin />
       <EditorPasteImagePlugin />
       <EditorImageKeyboardPlugin />
+      <EditorMentionUserSearchPlugin />
       {onObjectLinkedFromEditor ? (
         <EditorPasteObjectLinksPlugin onObjectLinkedFromEditor={onObjectLinkedFromEditor} />
       ) : null}
