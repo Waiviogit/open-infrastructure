@@ -1,3 +1,18 @@
+---
+id: web-pages-object-routes-signed-offer-page
+title: Object page — signed offer / request
+description: "Object page of a signed_offer / signed_request wrapper: descriptions, For AI agents, Commitments with the sign panel, contract-only rating, mobile stack."
+tags: [web, page, object, obl]
+related:
+  - docs/spec/obl/offer-objects.md
+  - docs/apps/web/spec/pages/object/page-shell.md
+  - docs/apps/web/spec/pages/business/offers.md
+type: spec
+status: active
+scope: web
+updated_at: 2026-12-10
+---
+
 # Signed offer / request page
 
 Object page of a `signed_offer` or `signed_request` wrapper (`/object/:id`). Wrapper model and rules: [offer objects](../../../../../spec/obl/offer-objects.md).
