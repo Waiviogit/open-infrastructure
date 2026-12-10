@@ -1989,6 +1989,7 @@
   "object_edit_geo_map_hint": "Kliknite na kartu kako biste postavili koordinate ili uredite geografsku širinu i dužinu iznad.",
   "object_activity_open_message_aria": "Otvori poruku",
   "object_activity_open_full_page": "Otvori cijelu stranicu",
+  "object_activity_open_post": "Otvori objavu",
   "object_activity_back_to_all": "← Sva aktivnost",
   "activity_notes_title": "Moje bilješke",
   "activity_notes_private_hint": "Ove bilješke vidite samo vi.",

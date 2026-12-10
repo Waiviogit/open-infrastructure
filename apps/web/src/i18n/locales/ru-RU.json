@@ -2049,6 +2049,7 @@
   "object_edit_geo_map_hint": "Нажмите на карту, чтобы задать координаты, или измените широту и долготу выше.",
   "object_activity_open_message_aria": "Открыть сообщение",
   "object_activity_open_full_page": "Открыть полную страницу",
+  "object_activity_open_post": "Открыть пост",
   "object_activity_back_to_all": "← Вся активность",
   "activity_notes_title": "Мои заметки",
   "activity_notes_private_hint": "Эти заметки видите только вы.",

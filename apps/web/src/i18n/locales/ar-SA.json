@@ -2034,6 +2034,7 @@
   "object_edit_geo_map_hint": "انقر على الخريطة لتعيين الإحداثيات، أو عدّل خط العرض وخط الطول أعلاه.",
   "object_activity_open_message_aria": "فتح الرسالة",
   "object_activity_open_full_page": "فتح الصفحة الكاملة",
+  "object_activity_open_post": "فتح المنشور",
   "object_activity_back_to_all": "← كل النشاط",
   "activity_notes_title": "ملاحظاتي",
   "activity_notes_private_hint": "أنت فقط من يمكنه رؤية هذه الملاحظات.",

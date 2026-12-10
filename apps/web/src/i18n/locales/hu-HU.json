@@ -1974,6 +1974,7 @@
   "object_edit_geo_map_hint": "Kattints a térképre a koordináták beállításához, vagy szerkeszd fent a szélességet és a hosszúságot.",
   "object_activity_open_message_aria": "Üzenet megnyitása",
   "object_activity_open_full_page": "Teljes oldal megnyitása",
+  "object_activity_open_post": "Bejegyzés megnyitása",
   "object_activity_back_to_all": "← Összes tevékenység",
   "activity_notes_title": "Jegyzeteim",
   "activity_notes_private_hint": "Ezeket a jegyzeteket csak te látod.",

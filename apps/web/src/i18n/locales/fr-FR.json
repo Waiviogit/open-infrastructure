@@ -1989,6 +1989,7 @@
   "object_edit_geo_map_hint": "Cliquez sur la carte pour définir les coordonnées, ou modifiez la latitude et la longitude ci-dessus.",
   "object_activity_open_message_aria": "Ouvrir le message",
   "object_activity_open_full_page": "Ouvrir la page complète",
+  "object_activity_open_post": "Ouvrir la publication",
   "object_activity_back_to_all": "← Toute l'activité",
   "activity_notes_title": "Mes notes",
   "activity_notes_private_hint": "Vous seul pouvez voir ces notes.",

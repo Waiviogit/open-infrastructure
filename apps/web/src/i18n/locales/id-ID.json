@@ -1959,6 +1959,7 @@
   "object_edit_geo_map_hint": "Klik peta untuk mengatur koordinat, atau edit lintang dan bujur di atas.",
   "object_activity_open_message_aria": "Buka pesan",
   "object_activity_open_full_page": "Buka halaman penuh",
+  "object_activity_open_post": "Buka postingan",
   "object_activity_back_to_all": "← Semua aktivitas",
   "activity_notes_title": "Catatan saya",
   "activity_notes_private_hint": "Hanya Anda yang dapat melihat catatan ini.",

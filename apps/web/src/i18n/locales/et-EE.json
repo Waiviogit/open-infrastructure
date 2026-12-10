@@ -1974,6 +1974,7 @@
   "object_edit_geo_map_hint": "Koordinaatide määramiseks klõpsa kaardil või muuda ülal laius- ja pikkuskraadi.",
   "object_activity_open_message_aria": "Ava sõnum",
   "object_activity_open_full_page": "Ava täislehekülg",
+  "object_activity_open_post": "Ava postitus",
   "object_activity_back_to_all": "← Kogu tegevus",
   "activity_notes_title": "Minu märkmed",
   "activity_notes_private_hint": "Neid märkmeid näed ainult sina.",

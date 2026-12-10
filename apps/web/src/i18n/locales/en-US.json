@@ -1138,6 +1138,7 @@
   "object_activity_source_from": "From {name}",
   "object_activity_open_message_aria": "Open message",
   "object_activity_open_full_page": "Open full page",
+  "object_activity_open_post": "Open post",
   "object_activity_back_to_all": "← All activity",
   "activity_notes_title": "My notes",
   "activity_notes_private_hint": "Only you can see these notes.",

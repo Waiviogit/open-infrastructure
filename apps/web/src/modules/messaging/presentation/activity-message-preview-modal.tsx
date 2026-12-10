@@ -14,7 +14,11 @@ import {
   type MessageQuotePreview,
 } from '../domain/messaging.helpers';
 import type { MessageItem } from '../domain/messaging.types';
-import { ActivityMessageAuthor, ActivityMessageBody } from './activity-message-body';
+import {
+  ActivityMessageAuthor,
+  ActivityMessageBody,
+  ActivityPostLink,
+} from './activity-message-body';
 import { copyPermalinkToClipboard } from './copy-permalink';
 import { MessageQuoteBlock } from './message-quote-block';
 
@@ -127,7 +131,10 @@ export function ActivityMessagePreviewModal({
           viewerUsername={viewerUsername}
           textClassName="text-body"
         />
-        <p className="mt-3 text-caption text-muted">{caption}</p>
+        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+          <p className="text-caption text-muted">{caption}</p>
+          <ActivityPostLink message={message} />
+        </div>
         {duplicateCount > 1 ? (
           <p className="mt-0.5 text-caption text-muted">
             {t('object_activity_duplicate_badge', { count: duplicateCount - 1 })}

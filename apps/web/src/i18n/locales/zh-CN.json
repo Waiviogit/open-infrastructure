@@ -1959,6 +1959,7 @@
   "object_edit_geo_map_hint": "点击地图设置坐标，或在上方编辑纬度和经度。",
   "object_activity_open_message_aria": "打开消息",
   "object_activity_open_full_page": "打开完整页面",
+  "object_activity_open_post": "打开帖子",
   "object_activity_back_to_all": "← 全部动态",
   "activity_notes_title": "我的笔记",
   "activity_notes_private_hint": "只有你能看到这些笔记。",

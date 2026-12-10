@@ -198,6 +198,23 @@ export function mediaUrlFromEmbedSrc(
   return parseMediaEmbedUrl(url) ? url : null;
 }
 
+const BODY_URL = /(?:https?:)?\/\/[^\s<>"'`[\]]+/gi;
+
+/**
+ * Link to the original social post in a message or post body: the first URL that is a
+ * social post or video we embed (Instagram, YouTube, Vimeo, TikTok, Facebook, X, LinkedIn)
+ * or a provider player iframe src, as the canonical post URL. `null` when there is none.
+ */
+export function findMediaPostUrl(body: string): string | null {
+  for (const match of body.matchAll(BODY_URL)) {
+    const postUrl = mediaUrlFromEmbedSrc(match[0]);
+    if (postUrl) {
+      return postUrl;
+    }
+  }
+  return null;
+}
+
 function facebookPluginHref(url: string): string | null {
   try {
     const href = new URL(url).searchParams.get('href')?.trim() ?? '';

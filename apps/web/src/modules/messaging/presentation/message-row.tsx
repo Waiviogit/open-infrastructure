@@ -18,6 +18,7 @@ import {
 import { buildObjectActivityFeedPath } from '../domain/activity-message-permalink';
 import { resolveMessageActions } from '../domain/resolve-message-actions';
 import type { MessageItem } from '../domain/messaging.types';
+import { ActivityPostLink } from './activity-message-body';
 import { copyPermalinkToClipboard, isPlainPrimaryClick } from './copy-permalink';
 import { DeleteMessageModal } from './delete-message-modal';
 import { MessageActionsMenu } from './message-actions-menu';
@@ -298,7 +299,14 @@ export function MessageRow({
           ) : null}
           {quote ? <MessageQuoteBlock quote={quote} /> : null}
           {bodyNode}
-          <p className="mt-1 text-caption text-muted">{timeCaption}</p>
+          {activityCaption ? (
+            <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <p className="text-caption text-muted">{timeCaption}</p>
+              <ActivityPostLink message={message} />
+            </div>
+          ) : (
+            <p className="mt-1 text-caption text-muted">{timeCaption}</p>
+          )}
           {activityCaption && (message.duplicate_count ?? 1) > 1 ? (
             <p className="mt-0.5 text-caption text-muted">
               {t('object_activity_duplicate_badge', {

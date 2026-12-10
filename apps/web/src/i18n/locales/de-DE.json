@@ -1974,6 +1974,7 @@
   "object_edit_geo_map_hint": "Klicke auf die Karte, um Koordinaten festzulegen, oder bearbeite Breiten- und Längengrad oben.",
   "object_activity_open_message_aria": "Nachricht öffnen",
   "object_activity_open_full_page": "Ganze Seite öffnen",
+  "object_activity_open_post": "Beitrag öffnen",
   "object_activity_back_to_all": "← Alle Aktivitäten",
   "activity_notes_title": "Meine Notizen",
   "activity_notes_private_hint": "Nur du kannst diese Notizen sehen.",

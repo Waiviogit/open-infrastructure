@@ -2004,6 +2004,7 @@
   "object_edit_geo_map_hint": "Натисніть на мапу, щоб задати координати, або змініть широту й довготу вище.",
   "object_activity_open_message_aria": "Відкрити повідомлення",
   "object_activity_open_full_page": "Відкрити повну сторінку",
+  "object_activity_open_post": "Відкрити допис",
   "object_activity_back_to_all": "← Уся активність",
   "activity_notes_title": "Мої нотатки",
   "activity_notes_private_hint": "Ці нотатки бачите лише ви.",

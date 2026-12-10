@@ -1959,6 +1959,7 @@
   "object_edit_geo_map_hint": "지도를 클릭해 좌표를 설정하거나 위의 위도와 경도를 수정하세요.",
   "object_activity_open_message_aria": "메시지 열기",
   "object_activity_open_full_page": "전체 페이지 열기",
+  "object_activity_open_post": "게시물 열기",
   "object_activity_back_to_all": "← 모든 활동",
   "activity_notes_title": "내 메모",
   "activity_notes_private_hint": "이 메모는 나만 볼 수 있습니다.",

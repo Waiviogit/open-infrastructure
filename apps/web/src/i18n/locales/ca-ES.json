@@ -1989,6 +1989,7 @@
   "object_edit_geo_map_hint": "Fes clic al mapa per definir les coordenades o edita la latitud i la longitud de dalt.",
   "object_activity_open_message_aria": "Obre el missatge",
   "object_activity_open_full_page": "Obre la pàgina completa",
+  "object_activity_open_post": "Obre la publicació",
   "object_activity_back_to_all": "← Tota l'activitat",
   "activity_notes_title": "Les meves notes",
   "activity_notes_private_hint": "Només tu pots veure aquestes notes.",

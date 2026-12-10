@@ -1974,6 +1974,7 @@
   "object_edit_geo_map_hint": "I-click ang mapa para itakda ang coordinates, o i-edit ang latitude at longitude sa itaas.",
   "object_activity_open_message_aria": "Buksan ang mensahe",
   "object_activity_open_full_page": "Buksan ang buong pahina",
+  "object_activity_open_post": "Buksan ang post",
   "object_activity_back_to_all": "← Lahat ng aktibidad",
   "activity_notes_title": "Aking mga tala",
   "activity_notes_private_hint": "Ikaw lang ang makakakita ng mga talang ito.",

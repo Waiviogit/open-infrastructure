@@ -10,6 +10,7 @@ import {
 } from '@opden-data-layer/hive-broadcast';
 
 import type { Translate } from '@/i18n/types';
+import { findMediaPostUrl } from '@/shared/infrastructure/media-embed';
 
 import type {
   ChannelDetail,
@@ -503,6 +504,19 @@ export function formatActivityMessageCaption(
     return `${base} ${t('messaging_edited')}`;
   }
   return base;
+}
+
+/**
+ * Original social post behind an activity message (Instagram, YouTube, TikTok, X, …), for the
+ * "Open post" link: embeds differ per provider and some have no link to the post at all.
+ */
+export function resolveActivityPostUrl(
+  message: Pick<MessageItem, 'body' | 'overflow_ref' | 'encryption'>,
+): string | null {
+  if (message.encryption != null) {
+    return null;
+  }
+  return findMediaPostUrl(messageDisplayBody(message));
 }
 
 export function messageActivitySortUnix(

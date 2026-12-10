@@ -1,5 +1,6 @@
 import {
   canonicalizeMediaUrl,
+  findMediaPostUrl,
   isProviderEmbedSrc,
   mediaEmbedIframeHtml,
   mediaUrlFromEmbedSrc,
@@ -278,5 +279,38 @@ describe('mediaUrlFromEmbedSrc', () => {
   it('returns null for anything that is not a known player', () => {
     expect(mediaUrlFromEmbedSrc('https://maps.example/embed?q=1')).toBeNull();
     expect(mediaUrlFromEmbedSrc('')).toBeNull();
+  });
+});
+
+describe('findMediaPostUrl', () => {
+  it('finds a bare post URL after the text', () => {
+    expect(
+      findMediaPostUrl('An AI expert explains it.\n\nhttps://www.instagram.com/reel/DRvTj3XkRzO/'),
+    ).toBe('https://www.instagram.com/reel/DRvTj3XkRzO/');
+  });
+
+  it('finds the URL of a markdown link and drops the closing paren', () => {
+    expect(findMediaPostUrl('[watch](https://www.youtube.com/watch?v=dQw4w9WgXcQ)')).toBe(
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    );
+  });
+
+  it('skips profile and other links before the post', () => {
+    expect(
+      findMediaPostUrl(
+        'by https://www.instagram.com/ai_orchestrator/ via https://example.com https://x.com/jack/status/1234567890123',
+      ),
+    ).toBe('https://x.com/jack/status/1234567890123');
+  });
+
+  it('turns an embedded player iframe back into the post URL', () => {
+    expect(
+      findMediaPostUrl('<iframe src="https://www.instagram.com/p/DcncWF8DaIb/embed"></iframe>'),
+    ).toBe('https://www.instagram.com/p/DcncWF8DaIb/');
+  });
+
+  it('returns null when there is no social post', () => {
+    expect(findMediaPostUrl('plain note with https://example.com/page')).toBeNull();
+    expect(findMediaPostUrl('')).toBeNull();
   });
 });

@@ -1974,6 +1974,7 @@
   "object_edit_geo_map_hint": "Klik på kortet for at angive koordinater, eller redigér bredde- og længdegrad ovenfor.",
   "object_activity_open_message_aria": "Åbn besked",
   "object_activity_open_full_page": "Åbn hele siden",
+  "object_activity_open_post": "Åbn opslag",
   "object_activity_back_to_all": "← Al aktivitet",
   "activity_notes_title": "Mine noter",
   "activity_notes_private_hint": "Kun du kan se disse noter.",

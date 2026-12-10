@@ -2004,6 +2004,7 @@
   "object_edit_geo_map_hint": "Kliknij mapę, aby ustawić współrzędne, lub edytuj szerokość i długość geograficzną powyżej.",
   "object_activity_open_message_aria": "Otwórz wiadomość",
   "object_activity_open_full_page": "Otwórz pełną stronę",
+  "object_activity_open_post": "Otwórz post",
   "object_activity_back_to_all": "← Cała aktywność",
   "activity_notes_title": "Moje notatki",
   "activity_notes_private_hint": "Tylko Ty widzisz te notatki.",

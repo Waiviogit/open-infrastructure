@@ -68,6 +68,7 @@ const messages = {
   object_activity_open_message_aria: 'Open message',
   object_activity_open_full_page: 'Open full page',
   messaging_action_copy_link: 'Copy link',
+  object_activity_open_post: 'Open post',
 } as Messages;
 
 function renderList(items: MessageItem[]) {
@@ -213,6 +214,26 @@ describe('ObjectActivityFeedList', () => {
     renderList([baseMessage]);
 
     expect(screen.queryByText(/Originally/i)).not.toBeInTheDocument();
+  });
+
+  it('links "Open post" to the original social post in a new tab', () => {
+    renderList([
+      {
+        ...baseMessage,
+        body: 'An AI expert explains it.\n\nhttps://www.instagram.com/reel/DRvTj3XkRzO/',
+      },
+    ]);
+
+    const link = screen.getByRole('link', { name: 'Open post' });
+    expect(link).toHaveAttribute('href', 'https://www.instagram.com/reel/DRvTj3XkRzO/');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow');
+  });
+
+  it('has no "Open post" link without a social post', () => {
+    renderList([baseMessage]);
+
+    expect(screen.queryByRole('link', { name: 'Open post' })).not.toBeInTheDocument();
   });
 });
 

@@ -1974,6 +1974,7 @@
   "object_edit_geo_map_hint": "निर्देशांक सेट करने के लिए मैप पर क्लिक करें, या ऊपर अक्षांश और देशांतर संपादित करें।",
   "object_activity_open_message_aria": "संदेश खोलें",
   "object_activity_open_full_page": "पूरा पेज खोलें",
+  "object_activity_open_post": "पोस्ट खोलें",
   "object_activity_back_to_all": "← सभी गतिविधि",
   "activity_notes_title": "मेरे नोट्स",
   "activity_notes_private_hint": "ये नोट्स सिर्फ़ आप देख सकते हैं।",

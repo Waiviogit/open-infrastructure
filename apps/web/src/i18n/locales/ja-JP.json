@@ -1959,6 +1959,7 @@
   "object_edit_geo_map_hint": "地図をクリックして座標を設定するか、上の緯度と経度を編集してください。",
   "object_activity_open_message_aria": "メッセージを開く",
   "object_activity_open_full_page": "ページ全体を開く",
+  "object_activity_open_post": "投稿を開く",
   "object_activity_back_to_all": "← すべてのアクティビティ",
   "activity_notes_title": "マイメモ",
   "activity_notes_private_hint": "このメモはあなただけが見られます。",
