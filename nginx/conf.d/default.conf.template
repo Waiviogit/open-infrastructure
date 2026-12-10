@@ -188,9 +188,9 @@ server {
         proxy_read_timeout 30s;
     }
 
-    # data-gateway (open-data-layer-specialists)
+    # data-gateway (open-data-layer-specialists; PATCH /v1/keys/:keyId updates a key)
     location /specialists/data-gateway/ {
-        limit_except GET POST OPTIONS { deny all; }
+        limit_except GET POST PATCH OPTIONS { deny all; }
         client_max_body_size 64k;
         proxy_pass http://data_gateway_app/data-gateway/;
         proxy_http_version 1.1;
