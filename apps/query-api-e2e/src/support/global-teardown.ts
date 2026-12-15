@@ -1,6 +1,7 @@
 import { killPort } from '@nx/node/utils';
 
 import { resolveE2ePort } from './e2e-env';
+import { runSupportScript } from './run-support-script';
 
 const STOP_GRACE_MS = 5_000;
 
@@ -22,4 +23,7 @@ module.exports = async function () {
     });
   }
   await killPort(resolveE2ePort()).catch(() => undefined);
+  if (!runSupportScript('cleanup-test-db.ts')) {
+    throw new Error('query-api-e2e: seeded rows were not removed from the test database');
+  }
 };

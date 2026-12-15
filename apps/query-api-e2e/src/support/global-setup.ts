@@ -1,4 +1,4 @@
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { waitForPortOpen } from '@nx/node/utils';
@@ -10,6 +10,7 @@ import {
   resolveE2ePort,
   resolveE2eRedisUri,
 } from './e2e-env';
+import { runSupportScript } from './run-support-script';
 
 declare global {
   var __QUERY_API_PROC__: ChildProcess | undefined;
@@ -45,17 +46,7 @@ module.exports = async function () {
   const postgresUrl = process.env['POSTGRES_TEST_URL']?.trim() || TEST_POSTGRES_DEFAULT_URL;
   process.env['POSTGRES_TEST_URL'] = postgresUrl;
 
-  const prepared = spawnSync(
-    process.execPath,
-    [
-      join(repoRoot, 'node_modules/tsx/dist/cli.mjs'),
-      '--tsconfig',
-      join(repoRoot, 'tsconfig.base.json'),
-      join(__dirname, 'prepare-test-db.ts'),
-    ],
-    { cwd: repoRoot, env: process.env, stdio: 'inherit' },
-  );
-  if (prepared.status !== 0) {
+  if (!runSupportScript('prepare-test-db.ts')) {
     throw new Error('query-api-e2e: test database is not ready (see output above)');
   }
 

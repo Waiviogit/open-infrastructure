@@ -41,7 +41,13 @@ export async function seedPlatformGovernance(db: Kysely<OdlDatabase>): Promise<v
     .execute();
 }
 
-/** Removes the posts, hides and mutes of the given accounts. */
+/** Removes the seeded platform governance object, so it does not leak into other suites. */
+export async function removePlatformGovernance(db: Kysely<OdlDatabase>): Promise<void> {
+  await db.deleteFrom('object_updates').where('object_id', '=', E2E_GOVERNANCE_OBJECT_ID).execute();
+  await db.deleteFrom('objects_core').where('object_id', '=', E2E_GOVERNANCE_OBJECT_ID).execute();
+}
+
+/** Removes the given accounts with their posts, hides and mutes. */
 export async function resetModeration(
   db: Kysely<OdlDatabase>,
   accounts: readonly string[],
@@ -54,6 +60,7 @@ export async function resetModeration(
     eb.or([eb('muter', 'in', names), eb('muted', 'in', names)]),
   ).execute();
   await db.deleteFrom('posts').where('author', 'in', names).execute();
+  await db.deleteFrom('accounts_current').where('name', 'in', names).execute();
 }
 
 export async function insertAccount(db: Kysely<OdlDatabase>, name: string): Promise<void> {

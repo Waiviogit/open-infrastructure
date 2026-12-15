@@ -1,8 +1,8 @@
 /**
  * Waits for the disposable test Postgres, refuses any database other than `test`,
  * migrates it to the latest schema and seeds the platform governance object (the server
- * caches its moderators, so it must exist before the first request). Run by global setup
- * through `tsx` so workspace aliases resolve (Jest global setup does not apply module mapping).
+ * caches its moderators, so it must exist before the first request). `cleanup-test-db.ts`
+ * removes the seed. Run by global setup through `tsx`.
  */
 import { migrateToLatest } from '@opden-data-layer/migrations';
 import {
