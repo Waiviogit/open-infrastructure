@@ -313,4 +313,19 @@ describe('findMediaPostUrl', () => {
     expect(findMediaPostUrl('plain note with https://example.com/page')).toBeNull();
     expect(findMediaPostUrl('')).toBeNull();
   });
+
+  it('finds a Reddit post URL as its canonical form', () => {
+    expect(
+      findMediaPostUrl(
+        'Imported post.\n\nhttps://old.reddit.com/r/ExperiencedDevs/comments/1ygosk6/ai_slop_isnt_my_problem/?utm_source=share',
+      ),
+    ).toBe('https://www.reddit.com/r/ExperiencedDevs/comments/1ygosk6/');
+    expect(findMediaPostUrl('see https://redd.it/1ygosk6')).toBe('https://redd.it/1ygosk6');
+  });
+
+  it('skips Reddit profile and subreddit links', () => {
+    expect(
+      findMediaPostUrl('https://www.reddit.com/user/GallowBoob/ https://www.reddit.com/r/programming/'),
+    ).toBeNull();
+  });
 });

@@ -200,14 +200,29 @@ export function mediaUrlFromEmbedSrc(
 
 const BODY_URL = /(?:https?:)?\/\/[^\s<>"'`[\]]+/gi;
 
+const REDDIT_POST =
+  /^https:\/\/(?:www\.|old\.|new\.)?reddit\.com\/r\/([A-Za-z0-9_]{2,21})\/comments\/([a-z0-9]{4,10})(?:[/?#]|$)/i;
+const REDDIT_SHORT_POST = /^https:\/\/redd\.it\/([a-z0-9]{4,10})\/?(?:[?#]|$)/i;
+
+/** Canonical URL of a Reddit post link (not embedded, so only the post link is recognized). */
+function redditPostUrl(raw: string): string | null {
+  const url = canonicalizeMediaUrl(raw);
+  const post = url.match(REDDIT_POST);
+  if (post) {
+    return `https://www.reddit.com/r/${post[1]}/comments/${post[2]}/`;
+  }
+  const short = url.match(REDDIT_SHORT_POST);
+  return short ? `https://redd.it/${short[1]}` : null;
+}
+
 /**
  * Link to the original social post in a message or post body: the first URL that is a
- * social post or video we embed (Instagram, YouTube, Vimeo, TikTok, Facebook, X, LinkedIn)
- * or a provider player iframe src, as the canonical post URL. `null` when there is none.
+ * social post or video we embed (Instagram, YouTube, Vimeo, TikTok, Facebook, X, LinkedIn),
+ * a provider player iframe src, or a Reddit post, as the canonical post URL. `null` when there is none.
  */
 export function findMediaPostUrl(body: string): string | null {
   for (const match of body.matchAll(BODY_URL)) {
-    const postUrl = mediaUrlFromEmbedSrc(match[0]);
+    const postUrl = mediaUrlFromEmbedSrc(match[0]) ?? redditPostUrl(match[0]);
     if (postUrl) {
       return postUrl;
     }

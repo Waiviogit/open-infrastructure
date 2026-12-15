@@ -68,6 +68,8 @@ Implementation: `@opden-data-layer/core` → `computeActivityFingerprint`, `norm
 | instagram | shortcode (`/p/{code}/`), not `pk` |
 | facebook | native post id |
 | tiktok, x, youtube | platform-native id |
+| linkedin | activity id (`urn:li:activity:{id}`) |
+| reddit | base-36 post id without the `t3_` prefix (`/comments/{id}/`) |
 | other | opaque string |
 
 ## Test vectors

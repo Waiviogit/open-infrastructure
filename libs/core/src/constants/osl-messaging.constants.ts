@@ -32,6 +32,7 @@ export const ACTIVITY_SOURCE_PLATFORMS = [
   'youtube',
   'threads',
   'linkedin',
+  'reddit',
   'other',
 ] as const;
 export type ActivitySourcePlatform = (typeof ACTIVITY_SOURCE_PLATFORMS)[number];

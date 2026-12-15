@@ -89,6 +89,15 @@ describe('messageCreatePayloadSchema', () => {
     expect(result.success).toBe(true);
   });
 
+  it('accepts reddit as source platform', () => {
+    const result = messageCreatePayloadSchema.safeParse({
+      channel_id: 'obj-ch-1',
+      body: 'imported post',
+      source: { platform: 'reddit', id: '1ygosk6', fp_v: 1 },
+    });
+    expect(result.success).toBe(true);
+  });
+
   it('rejects unknown source platform', () => {
     const result = messageCreatePayloadSchema.safeParse({
       channel_id: 'obj-ch-1',
