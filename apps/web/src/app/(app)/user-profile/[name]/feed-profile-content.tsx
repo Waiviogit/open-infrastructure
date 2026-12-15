@@ -5,6 +5,8 @@ import {
   getUserThreadsFeedPageQuery,
   type FeedTab,
 } from '@/modules/feed';
+import { ContentHiddenNotice } from '@/modules/moderation';
+import { getUserProfileViewQuery } from '@/modules/user-profile';
 import { ProfilePostFilterChips } from '@/modules/user-profile/presentation/components/profile-post-filter-chips';
 import type { ActivityFilterKey } from '@opden-data-layer/core/hive-account-history';
 import { getUserActivityPageQuery } from '@/modules/user-activity/application/queries/get-user-activity-page.query';
@@ -21,6 +23,9 @@ type FeedProfileContentProps = {
   activityFilters?: ActivityFilterKey[];
 };
 
+/** Tabs that list the account's own content: a muted account shows a notice instead. */
+const AUTHOR_CONTENT_TABS: ReadonlySet<FeedTab> = new Set<FeedTab>(['posts', 'threads', 'comments']);
+
 export async function FeedProfileContent({
   accountName,
   feedTab,
@@ -30,6 +35,16 @@ export async function FeedProfileContent({
   const auth = createCookieAuthContextProvider();
   const currentUser = await auth.getUser();
   const currentUsername = currentUser?.username ?? null;
+
+  if (AUTHOR_CONTENT_TABS.has(feedTab)) {
+    const profile = await getUserProfileViewQuery(accountName, currentUsername);
+    if (profile?.muted_by_viewer) {
+      return <ContentHiddenNotice reason="muted" account={profile.name} />;
+    }
+    if (profile?.muted_by_governance) {
+      return <ContentHiddenNotice reason="governance" />;
+    }
+  }
 
   if (feedTab === 'posts') {
     let page = await getUserBlogFeedPageQuery(

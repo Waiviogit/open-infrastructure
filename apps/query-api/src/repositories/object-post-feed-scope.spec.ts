@@ -8,6 +8,7 @@ import {
 } from 'kysely';
 import type { OdlDatabase } from '@opden-data-layer/odl-db-types';
 
+import { EMPTY_MODERATION_SCOPE } from './moderation-visibility.sql';
 import type { ObjectPostFeedScope } from './object-post-feed-scope.types';
 import {
   buildNewsFeedMatchClause,
@@ -44,7 +45,7 @@ function baseScope(overrides: Partial<ObjectPostFeedScope> = {}): ObjectPostFeed
     pinnedPostRefs: [],
     viewerPinnedPostRefs: [],
     removePostRefs: [],
-    mutedAuthors: [],
+    moderation: EMPTY_MODERATION_SCOPE,
     newsFeedAuthorsOnly: false,
     ...overrides,
   };

@@ -4,6 +4,7 @@ import {
   buildCommentOptionsOp,
   buildCommentOp,
   buildHiveFollowOp,
+  buildHiveMuteOp,
   buildHiveUnfollowOp,
   buildReblogOp,
 } from './operation-builders';
@@ -49,6 +50,21 @@ describe('buildHiveUnfollowOp', () => {
     const op = buildHiveUnfollowOp('flowmaster', 'nostalgic1212');
     const inner = JSON.parse(op.json) as [string, { follower: string; following: string; what: string[] }];
     expect(inner[1].what).toEqual([]);
+  });
+});
+
+describe('buildHiveMuteOp', () => {
+  it('uses id follow with an ignore payload signed by the muter', () => {
+    const op = buildHiveMuteOp('bob', 'spam');
+
+    expect(op.type).toBe('custom_json');
+    expect(op.id).toBe('follow');
+    expect(op.required_posting_auths).toEqual(['bob']);
+    expect(op.required_auths).toEqual([]);
+    expect(JSON.parse(op.json)).toEqual([
+      'follow',
+      { follower: 'bob', following: 'spam', what: ['ignore'] },
+    ]);
   });
 });
 

@@ -1,3 +1,5 @@
+import type { ModerationScope } from './moderation-visibility.sql';
+
 /** Parsed news-feed filter from object `newsFeed` update (legacy newsFilter body). */
 export interface ObjectNewsFeedFilter {
   allowList: string[][];
@@ -28,8 +30,8 @@ export interface ObjectPostFeedScope {
   viewerPinnedPostRefs: string[];
   /** Post refs hidden by valid `remove` updates. */
   removePostRefs: string[];
-  /** Authors muted by the viewer. */
-  mutedAuthors: string[];
+  /** Whose mutes and post hides apply: the viewer's own and governance moderators'. */
+  moderation: ModerationScope;
   /** When news filter lists authors, skip root-post-only predicate (legacy reblog_to drop). */
   newsFeedAuthorsOnly: boolean;
 }

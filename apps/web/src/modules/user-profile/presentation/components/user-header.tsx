@@ -38,6 +38,11 @@ export type UserHeaderProps = {
   onFollowClick: () => void;
   onBellToggle: () => void;
   followPending?: boolean;
+  /** The viewer muted this account: the button reads "Unmute". */
+  isMuted: boolean;
+  onMuteClick: () => void;
+  mutePending?: boolean;
+  muteError?: string | null;
 };
 
 function ResolvedSidebarPart({
@@ -85,6 +90,10 @@ export function UserHeader({
   onFollowClick,
   onBellToggle,
   followPending = false,
+  isMuted,
+  onMuteClick,
+  mutePending = false,
+  muteError = null,
 }: UserHeaderProps) {
   const { t } = useI18n();
   const hasCoverPhoto = Boolean(hasCover && coverImage);
@@ -222,6 +231,25 @@ export function UserHeader({
                   }
                 />
               </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={onMuteClick}
+              disabled={mutePending}
+              aria-pressed={isMuted}
+              className={[
+                'rounded-btn px-4 py-2 text-body-sm font-weight-label disabled:opacity-50',
+                hasCoverPhoto
+                  ? 'hero-on-photo-btn'
+                  : 'border border-border bg-bg text-fg hover:bg-muted',
+              ].join(' ')}
+            >
+              {isMuted ? t('unmute') : t('mute')}
+            </button>
+            {muteError ? (
+              <p className="w-full text-caption text-error" role="alert">
+                {muteError}
+              </p>
             ) : null}
           </>
         ) : null}

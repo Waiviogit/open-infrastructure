@@ -6,7 +6,6 @@ import {
   AggregatedObjectRepository,
   HubPostsFeedRepository,
   PostsRepository,
-  UserAccountMutesRepository,
   type FeedBranchRow,
   type RankedFeedBranchRow,
 } from '../../repositories';
@@ -14,6 +13,7 @@ import { buildFeedStoryItemsFromPostPage } from '../feed/build-feed-story-items-
 import type { UserBlogFeedResponse } from '../feed/feed-story-dtos';
 import { PostRewardService } from '../feed/post-reward.service';
 import { GovernanceResolverService } from '../governance';
+import { ModerationScopeResolver } from '../moderation';
 import { ObjectProjectionService } from '../object-projection';
 import {
   decodeHubFeedCursor,
@@ -22,7 +22,6 @@ import {
   hubTimeCursorSchema,
 } from './hub-feed-cursor';
 import { assertNeverHubFeedFilter, hubFeedFilterKey } from './hub-feed-filter';
-import { resolveHubFeedExcludedAuthors } from './resolve-hub-feed-excluded-authors';
 import { hubFeedWindowStart, nowUnixSec } from './hub-feed-window';
 import { HubFeedViewerRequiredError } from './hub-feed-viewer-required.error';
 import type { HubPostsFeedBody } from './schemas/hub-feed.schema';
@@ -41,7 +40,7 @@ export class GetHubPostsFeedEndpoint {
     private readonly hubPostsRepo: HubPostsFeedRepository,
     private readonly postsRepo: PostsRepository,
     private readonly accounts: AccountsCurrentRepository,
-    private readonly userAccountMutesRepo: UserAccountMutesRepository,
+    private readonly moderationScope: ModerationScopeResolver,
     private readonly aggregatedObjectRepo: AggregatedObjectRepository,
     private readonly objectViewService: ObjectViewService,
     private readonly governanceResolver: GovernanceResolverService,
@@ -60,7 +59,7 @@ export class GetHubPostsFeedEndpoint {
       throw new HubFeedViewerRequiredError();
     }
 
-    const loaded = await this.loadRows(body, viewer);
+    const loaded = await this.loadRows(body, viewer, governanceObjectIdFromHeader);
     if (!loaded) {
       return EMPTY_PAGE;
     }
@@ -97,11 +96,15 @@ export class GetHubPostsFeedEndpoint {
   }
 
   /** Rows for the filter (limit + 1), or `null` when the cursor does not belong to it. */
-  private async loadRows(body: HubPostsFeedBody, viewer: string): Promise<LoadedPage> {
+  private async loadRows(
+    body: HubPostsFeedBody,
+    viewer: string,
+    governanceObjectIdFromHeader: string | undefined,
+  ): Promise<LoadedPage> {
     const filter = body.filter;
     const key = hubFeedFilterKey(filter);
     const limitPlusOne = body.limit + 1;
-    const excluded = await resolveHubFeedExcludedAuthors(this.userAccountMutesRepo, viewer);
+    const scope = await this.moderationScope.resolve(viewer, governanceObjectIdFromHeader);
 
     if (filter.kind === 'trending' || filter.kind === 'hot') {
       const cursor = body.cursor ? decodeHubFeedCursor(body.cursor, key, hubScoreCursorSchema) : null;
@@ -110,7 +113,7 @@ export class GetHubPostsFeedEndpoint {
       }
       const windowStart = cursor?.windowStart ?? hubFeedWindowStart(nowUnixSec());
       const metric = filter.kind === 'trending' ? 'net_rshares' : 'children';
-      const rows = await this.hubPostsRepo.findRanked(metric, windowStart, excluded, cursor, limitPlusOne);
+      const rows = await this.hubPostsRepo.findRanked(metric, windowStart, scope, cursor, limitPlusOne);
       return {
         rows,
         cursorOf: (last) => ({
@@ -134,14 +137,14 @@ export class GetHubPostsFeedEndpoint {
 
     switch (filter.kind) {
       case 'new':
-        return { rows: await this.hubPostsRepo.findNew(excluded, cursor, limitPlusOne), cursorOf };
+        return { rows: await this.hubPostsRepo.findNew(scope, cursor, limitPlusOne), cursorOf };
       case 'my':
-        return { rows: await this.hubPostsRepo.findMy(viewer, excluded, cursor, limitPlusOne), cursorOf };
+        return { rows: await this.hubPostsRepo.findMy(viewer, scope, cursor, limitPlusOne), cursorOf };
       case 'author':
-        return { rows: await this.hubPostsRepo.findByAuthor(filter.account, cursor, limitPlusOne), cursorOf };
+        return { rows: await this.hubPostsRepo.findByAuthor(filter.account, scope, cursor, limitPlusOne), cursorOf };
       case 'object':
         return {
-          rows: await this.hubPostsRepo.findByObject(filter.object_id, excluded, cursor, limitPlusOne),
+          rows: await this.hubPostsRepo.findByObject(filter.object_id, scope, cursor, limitPlusOne),
           cursorOf,
         };
       default:

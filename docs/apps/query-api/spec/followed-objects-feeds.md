@@ -34,7 +34,7 @@ Unknown `{name}` (not in `accounts_current`) → `404`. Empty follow set → emp
 ## `POST /query/v1/users/:name/following-objects/threads`
 
 - Threads with `deleted = false` and `threads.hashtags && <followed object ids>`.
-- Viewer mutes (`user_account_mutes`) exclude authors when `X-Viewer` is set.
+- Hidden threads and muted authors are excluded: the viewer's own hides and mutes (`X-Viewer`) plus those of governance moderators ([content-moderation.md](../../../spec/content-moderation.md)).
 - Order: `(created_unix, author, permlink) DESC`. Cursor encoding matches the object/user threads feeds.
 - Response: `UserBlogFeedResponse` (same item shape as [object threads feed](object-threads-feed.md)). `objects` lists the **followed** objects the thread is tagged with, in hashtag order, max 4, light projection (`name`, `image`, `parent`).
 

@@ -3,7 +3,10 @@ import type { HiveContentType } from '@opden-data-layer/clients';
 import { AccountCurrent } from '@opden-data-layer/odl-db-types';
 
 import { AccountsCurrentRepository } from '../../repositories/accounts-current.repository';
+import { EMPTY_MODERATION_SCOPE } from '../../repositories/moderation-visibility.sql';
+import type { ModerationRepository } from '../../repositories/moderation.repository';
 import { PostsRepository } from '../../repositories/posts.repository';
+import type { ModerationScopeResolver } from '../moderation';
 import { GetUserCommentsFeedEndpoint } from './get-user-comments-feed.endpoint';
 import { createPassthroughPostRewardServiceMock } from './post-reward.service.mock';
 import type { PostRewardService } from './post-reward.service';
@@ -25,6 +28,8 @@ describe('GetUserCommentsFeedEndpoint', () => {
   let accounts: jest.Mocked<Pick<AccountsCurrentRepository, 'findByName'>>;
   let hiveClient: jest.Mocked<Pick<HiveClient, 'getDiscussionsByComments'>>;
   let postsRepo: jest.Mocked<Pick<PostsRepository, 'findPostsByKeys'>>;
+  let moderationScope: jest.Mocked<Pick<ModerationScopeResolver, 'resolve'>>;
+  let moderationRepo: jest.Mocked<Pick<ModerationRepository, 'isAuthorMuted' | 'findBlockedKeys'>>;
   let endpoint: GetUserCommentsFeedEndpoint;
 
   beforeEach(() => {
@@ -37,12 +42,81 @@ describe('GetUserCommentsFeedEndpoint', () => {
     postsRepo = {
       findPostsByKeys: jest.fn().mockResolvedValue([]),
     };
+    moderationScope = { resolve: jest.fn().mockResolvedValue(EMPTY_MODERATION_SCOPE) };
+    moderationRepo = {
+      isAuthorMuted: jest.fn().mockResolvedValue(false),
+      findBlockedKeys: jest.fn().mockResolvedValue(new Set<string>()),
+    };
     endpoint = new GetUserCommentsFeedEndpoint(
       accounts as unknown as AccountsCurrentRepository,
       hiveClient as unknown as HiveClient,
       postsRepo as unknown as PostsRepository,
       createPassthroughPostRewardServiceMock() as unknown as PostRewardService,
+      moderationScope as unknown as ModerationScopeResolver,
+      moderationRepo as unknown as ModerationRepository,
     );
+  });
+
+  function hiveComment(permlink: string): HiveContentType {
+    return {
+      author: 'alice',
+      permlink,
+      title: '',
+      body: '<p>text</p>',
+      json_metadata: '{}',
+      category: 'blog',
+      created: '2024-01-15T10:00:00',
+      children: 0,
+      pending_payout_value: '0',
+      total_payout_value: '0',
+      net_rshares: 1,
+      parent_author: 'bob',
+      parent_permlink: 'root',
+      url: `/blog/@bob/root#@alice/${permlink}`,
+      reblogged_users: [],
+      active_votes: [],
+    } as unknown as HiveContentType;
+  }
+
+  it('leaves out comments hidden for the viewer or by governance moderators', async () => {
+    accounts.findByName.mockResolvedValue(minimalAccount('alice'));
+    const scope = {
+      viewer: 'bob',
+      muteGroups: [{ muters: ['mod1'], whitelist: [] }],
+      hiders: ['mod1', 'bob'],
+    };
+    moderationScope.resolve.mockResolvedValue(scope);
+    hiveClient.getDiscussionsByComments
+      .mockResolvedValueOnce([hiveComment('c1'), hiveComment('c2')])
+      .mockResolvedValue([]);
+    moderationRepo.findBlockedKeys.mockResolvedValue(new Set(['alice/c1']));
+
+    const r = await endpoint.execute(
+      'alice',
+      { limit: 5, sort: 'latest', currency: 'USD' },
+      'bob',
+      'gov-h',
+    );
+
+    expect(moderationScope.resolve).toHaveBeenCalledWith('bob', 'gov-h');
+    expect(moderationRepo.findBlockedKeys).toHaveBeenCalledWith(
+      [
+        { author: 'alice', permlink: 'c1' },
+        { author: 'alice', permlink: 'c2' },
+      ],
+      scope,
+    );
+    expect(r?.items.map((item) => item.permlink)).toEqual(['c2']);
+  });
+
+  it('returns an empty page for a muted account, without reading Hive', async () => {
+    accounts.findByName.mockResolvedValue(minimalAccount('alice'));
+    moderationRepo.isAuthorMuted.mockResolvedValue(true);
+
+    const r = await endpoint.execute('alice', { limit: 5, sort: 'latest', currency: 'USD' }, 'bob');
+
+    expect(r).toEqual({ items: [], cursor: null, hasMore: false });
+    expect(hiveClient.getDiscussionsByComments).not.toHaveBeenCalled();
   });
 
   it('returns null when account is missing', async () => {

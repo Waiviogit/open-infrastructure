@@ -37,7 +37,7 @@ Headers: `X-Viewer` (mutes + vote preview from `thread_active_votes`). Locale he
 2. Threads where `deleted = false` and **`objectId = ANY(threads.hashtags)`** (exact token match).
    - `threads.hashtags` stores `#hashtag` tokens without `#` and `/object/slug` paths from thread bodies/metadata.
    - Works for all object types; non-hashtag objects show threads that reference their `object_id` in hashtags.
-3. **Muted authors** — when `X-Viewer` is set, authors in the viewer's mute list are excluded (`user_account_mutes`).
+3. **Moderation** — hidden threads and muted authors are excluded: the viewer's own hides and mutes (`X-Viewer`) plus those of governance moderators ([content-moderation.md](../../../spec/content-moderation.md)).
 
 Pagination: keyset on `(created_unix, author, permlink)` with `limit + 1` probe for `hasMore` (not legacy `skip`).
 

@@ -14,7 +14,8 @@ type OslEnvelopeAction =
   | 'message_create'
   | 'message_update'
   | 'message_delete'
-  | 'message_context_exclude';
+  | 'message_context_exclude'
+  | 'post_hide';
 
 export type BuildOslEnvelopeOpInput = {
   readonly id: string;
@@ -305,5 +306,33 @@ export function buildOslChannelMemberAddOp(
     action: 'channel_member_add',
     payload: input.payload,
     required_posting_auths: [input.admin],
+  });
+}
+
+export type PostHideAction = 'hide' | 'unhide';
+
+export type BuildOslPostHideOpInput = {
+  readonly id: string;
+  /** Signer; the hide is recorded on behalf of this account. */
+  readonly account: string;
+  readonly author: string;
+  readonly permlink: string;
+  readonly action: PostHideAction;
+};
+
+/**
+ * Builds a Hive `custom_json` op with one `post_hide` OSL event: hides or unhides a post,
+ * comment or thread by `(author, permlink)` for the signer.
+ */
+export function buildOslPostHideOp(input: BuildOslPostHideOpInput): CustomJsonOp {
+  return buildOslEnvelopeOp({
+    id: input.id,
+    action: 'post_hide',
+    payload: {
+      author: input.author,
+      permlink: input.permlink,
+      action: input.action,
+    },
+    required_posting_auths: [input.account],
   });
 }

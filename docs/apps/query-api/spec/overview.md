@@ -33,6 +33,7 @@ The **query-api** application is the **read path**: it serves HTTP endpoints tha
 | [User notification settings](user-notification-settings.md) | `GET /query/v1/users/:name/notification-settings` |
 | [User account sidebar](users-account-sidebar.md) | `GET /query/v1/users/:name/account-sidebar` |
 | [User social lists](user-social-lists.md) | `GET .../:name/followers`, `/following`, `/following-objects` |
+| [User moderation lists](user-moderation-lists.md) | `GET .../:name/hidden-posts`, `/muted` — what the account hid and muted |
 | [OSL messaging](osl-messaging.md) | Channels, object activity, `POST .../:name/following-objects/messages` |
 | [User account authority lists](user-account-auths-endpoint.md) | `GET .../:name/authority-grantors`, `/authority-grantees` |
 | [Categories](categories.md) | `GET /query/v1/users/:name/categories` (one category type, live counts, display rules) |

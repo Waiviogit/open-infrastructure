@@ -1,7 +1,13 @@
 import { HiveClient } from '@opden-data-layer/clients';
 import type { HiveContentType } from '@opden-data-layer/clients';
 
-import { AccountsCurrentRepository, PostsRepository } from '../../repositories';
+import {
+  AccountsCurrentRepository,
+  EMPTY_MODERATION_SCOPE,
+  type ModerationRepository,
+  PostsRepository,
+} from '../../repositories';
+import type { ModerationScopeResolver } from '../moderation';
 import { GetPostDiscussionEndpoint } from './get-post-discussion.endpoint';
 import { createPassthroughPostRewardServiceMock } from './post-reward.service.mock';
 import type { PostRewardService } from './post-reward.service';
@@ -20,6 +26,8 @@ describe('GetPostDiscussionEndpoint', () => {
   let postsRepo: jest.Mocked<
     Pick<PostsRepository, 'findViewerRebloggedKeys' | 'findPostsByKeys'>
   >;
+  let moderationScope: jest.Mocked<Pick<ModerationScopeResolver, 'resolve'>>;
+  let moderationRepo: jest.Mocked<Pick<ModerationRepository, 'isBlocked' | 'findBlockedKeys'>>;
   const postRewardService = createPassthroughPostRewardServiceMock();
 
   beforeEach(() => {
@@ -34,6 +42,11 @@ describe('GetPostDiscussionEndpoint', () => {
       findViewerRebloggedKeys: jest.fn().mockResolvedValue(new Set()),
       findPostsByKeys: jest.fn().mockResolvedValue([]),
     };
+    moderationScope = { resolve: jest.fn().mockResolvedValue(EMPTY_MODERATION_SCOPE) };
+    moderationRepo = {
+      isBlocked: jest.fn().mockResolvedValue(false),
+      findBlockedKeys: jest.fn().mockResolvedValue(new Set<string>()),
+    };
   });
 
   function createEndpoint(): GetPostDiscussionEndpoint {
@@ -42,8 +55,58 @@ describe('GetPostDiscussionEndpoint', () => {
       accounts as unknown as AccountsCurrentRepository,
       postsRepo as unknown as PostsRepository,
       postRewardService as unknown as PostRewardService,
+      moderationScope as unknown as ModerationScopeResolver,
+      moderationRepo as unknown as ModerationRepository,
     );
   }
+
+  function comment(author: string, permlink: string, depth: number, replies: string[] = []) {
+    return {
+      author,
+      permlink,
+      depth: String(depth),
+      body: 'text',
+      created: '2024-01-01T00:00:00',
+      reblogged_users: [],
+      active_votes: [],
+      replies,
+    } as unknown as HiveContentType;
+  }
+
+  it('is not found when the root post is moderated, without reading Hive', async () => {
+    const scope = {
+      viewer: null,
+      muteGroups: [{ muters: ['mod1'], whitelist: [] }],
+      hiders: ['mod1'],
+    };
+    moderationScope.resolve.mockResolvedValue(scope);
+    moderationRepo.isBlocked.mockResolvedValue(true);
+
+    const result = await createEndpoint().execute('alice', 'post', undefined, 'USD', 'gov-h');
+
+    expect(result).toBeNull();
+    expect(moderationScope.resolve).toHaveBeenCalledWith(undefined, 'gov-h');
+    expect(moderationRepo.isBlocked).toHaveBeenCalledWith('alice', 'post', scope);
+    expect(hiveClient.getState).not.toHaveBeenCalled();
+  });
+
+  it('drops a moderated comment together with its replies', async () => {
+    hiveClient.getState.mockResolvedValue({
+      content: {
+        'alice/post': comment('alice', 'post', 0, ['spam/c1', 'carol/d1']),
+        'spam/c1': comment('spam', 'c1', 1, ['bob/c2']),
+        'bob/c2': comment('bob', 'c2', 2),
+        'carol/d1': comment('carol', 'd1', 1),
+      },
+    });
+    moderationRepo.findBlockedKeys.mockResolvedValue(new Set(['spam/c1']));
+
+    const result = await createEndpoint().execute('alice', 'post', 'viewer');
+
+    expect(result?.rootCommentIds).toEqual(['carol/d1']);
+    expect(Object.keys(result?.comments ?? {})).toEqual(['carol/d1']);
+    expect(result?.childrenById).toEqual({ 'alice/post': ['carol/d1'] });
+  });
 
   it('returns null when root post is missing from discussion', async () => {
     hiveClient.getState.mockResolvedValue({ content: {} });

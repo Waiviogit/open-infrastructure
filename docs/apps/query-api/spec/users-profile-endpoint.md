@@ -40,6 +40,8 @@ JSON object:
 | `postingCount` | number | `accounts_current.post_count` |
 | `reputation` | number | `accounts_current.object_reputation` |
 | `wobjectsWeight` | number | `accounts_current.wobjects_weight` — Waivio user expertise rank |
+| `muted_by_viewer` | boolean | `X-Viewer` has a `user_account_mutes` row for this account; `false` without a viewer |
+| `muted_by_governance` | boolean | The account is muted by governance moderators (platform object plus `X-Governance-Object-Id`) and is not on the whitelist — [content-moderation.md](../../../spec/content-moderation.md) |
 
 `posting_json_metadata` is stored as a JSON string on the row; the server parses it safely (invalid JSON → treated as no metadata).
 

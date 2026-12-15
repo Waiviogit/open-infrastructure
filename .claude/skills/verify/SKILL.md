@@ -110,6 +110,10 @@ pnpm test:db:down                                # stops Postgres and Redis
   `REDIS_TEST_PORT=57379 docker compose -p odl-test -f docker-compose.test.yml up -d --wait` and use that port in `REDIS_URI`.
 - `h.hiveBlock(ops, { oneTx: true })` puts all ops into one transaction (Keychain broadcasts, OBL + ODL publish);
   `replay-ops` always replays that way. Example: `scenarios/signed-offer-objects.scenario.ts` + `.web.cjs`.
+- Pages that stream answer **200** for a missing post and render "Page not found" on the client — check the
+  text, not the status. The tools shell (`/settings`, `/hidden-posts`, …) has no `<main>`. The web caches
+  query-api reads (60 s, then one stale answer): after editing the DB directly, reload until the page catches up.
+  Example: `scenarios/content-moderation.scenario.ts` + `.web.cjs`.
 - The harness exits the process after a step: background clients can keep Node alive after `app.close()`.
 - The harness imports `SystemAlertsModule`: `DatabaseModule` injects `SystemErrorReporter`. Alerts go to the
   test Redis.

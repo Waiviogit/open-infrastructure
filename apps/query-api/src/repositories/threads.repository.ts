@@ -5,6 +5,7 @@ import { Thread } from '@opden-data-layer/odl-db-types';
 
 import type { Database } from '../database';
 import { KYSELY } from '../database';
+import { contentVisibleSql, type ModerationScope } from './moderation-visibility.sql';
 
 export interface ThreadVoteSummary {
   totalCount: number;
@@ -31,6 +32,9 @@ export type ThreadVoteDirection = 'up' | 'down';
 
 const PREVIEW_VOTER_LIMIT = 3;
 
+const THREAD_VISIBLE = (moderation: ModerationScope) =>
+  contentVisibleSql(sql`threads.author`, sql`threads.permlink`, moderation);
+
 @Injectable()
 export class ThreadsRepository {
   private readonly logger = new Logger(ThreadsRepository.name);
@@ -42,7 +46,7 @@ export class ThreadsRepository {
    */
   async findUserThreadsFeed(
     profileName: string,
-    mutedAuthors: string[],
+    moderation: ModerationScope,
     cursor: { feedAt: number; author: string; permlink: string } | null,
     sort: 'latest' | 'oldest',
     limitPlusOne: number,
@@ -59,11 +63,8 @@ export class ThreadsRepository {
           ]),
           sql<boolean>`EXISTS (SELECT 1 FROM unnest(threads.mentions) AS m WHERE LOWER(m) = LOWER(${profileName}))`,
         ]),
-      );
-
-    if (mutedAuthors.length > 0) {
-      qb = qb.where('author', 'not in', mutedAuthors);
-    }
+      )
+      .where(THREAD_VISIBLE(moderation));
 
     if (cursor) {
       if (sort === 'latest') {
@@ -97,7 +98,7 @@ export class ThreadsRepository {
    */
   async findObjectThreadsFeed(
     objectId: string,
-    mutedAuthors: string[],
+    moderation: ModerationScope,
     cursor: { feedAt: number; author: string; permlink: string } | null,
     sort: 'latest' | 'oldest',
     limitPlusOne: number,
@@ -107,11 +108,8 @@ export class ThreadsRepository {
       .selectFrom('threads')
       .selectAll()
       .where('deleted', '=', false)
-      .where(sql<boolean>`${objectId} = ANY(threads.hashtags)` as never);
-
-    if (mutedAuthors.length > 0) {
-      qb = qb.where('author', 'not in', mutedAuthors);
-    }
+      .where(sql<boolean>`${objectId} = ANY(threads.hashtags)` as never)
+      .where(THREAD_VISIBLE(moderation));
 
     if (includedAuthors && includedAuthors.length > 0) {
       qb = qb.where('author', 'in', includedAuthors as string[]);
@@ -150,7 +148,7 @@ export class ThreadsRepository {
    */
   async findFollowedObjectsThreadsFeed(
     account: string,
-    mutedAuthors: string[],
+    moderation: ModerationScope,
     cursor: { feedAt: number; author: string; permlink: string } | null,
     limitPlusOne: number,
   ): Promise<Thread[]> {
@@ -167,11 +165,8 @@ export class ThreadsRepository {
            AND oc.status = 'active'
           WHERE uof.account = ${account}
         )` as never,
-      );
-
-    if (mutedAuthors.length > 0) {
-      qb = qb.where('author', 'not in', mutedAuthors);
-    }
+      )
+      .where(THREAD_VISIBLE(moderation));
 
     if (cursor) {
       qb = qb.where(

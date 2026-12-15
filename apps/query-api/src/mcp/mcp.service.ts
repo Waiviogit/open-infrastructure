@@ -88,6 +88,7 @@ import {
   GetUserExpertiseObjectsEndpoint,
 } from '../domain/expertise';
 import { GetUserProfileEndpoint, GetUserHeadEndpoint, GetUserAccountSidebarEndpoint, GetUserNotificationSettingsEndpoint } from '../domain/users';
+import { GetUserHiddenPostsEndpoint, GetUserMutedAccountsEndpoint } from '../domain/moderation';
 import {
   GetUserEngineTokenDelegationsEndpoint,
   GetUserHiveHpDelegationsEndpoint,
@@ -208,6 +209,8 @@ export class McpService {
     private readonly getHiveAdvancedReport: GetHiveAdvancedReportEndpoint,
     private readonly upsertHiveWalletExemption: UpsertHiveWalletExemptionEndpoint,
     private readonly getUserFollowers: GetUserFollowersEndpoint,
+    private readonly getUserHiddenPosts: GetUserHiddenPostsEndpoint,
+    private readonly getUserMutedAccounts: GetUserMutedAccountsEndpoint,
     private readonly getUserFollowing: GetUserFollowingEndpoint,
     private readonly getUserFollowingObjects: GetUserFollowingObjectsEndpoint,
     private readonly getUserAuthorityGrantors: GetUserAuthorityGrantorsEndpoint,
@@ -325,6 +328,8 @@ export class McpService {
       getHiveAdvancedReport: this.getHiveAdvancedReport,
       upsertHiveWalletExemption: this.upsertHiveWalletExemption,
       getUserFollowers: this.getUserFollowers,
+      getUserHiddenPosts: this.getUserHiddenPosts,
+      getUserMutedAccounts: this.getUserMutedAccounts,
       getUserFollowing: this.getUserFollowing,
       getUserFollowingObjects: this.getUserFollowingObjects,
       getUserAuthorityGrantors: this.getUserAuthorityGrantors,

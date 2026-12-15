@@ -1,6 +1,10 @@
 import { AccountsCurrentRepository } from '../../repositories/accounts-current.repository';
 import { PostsRepository, type FeedBranchRow } from '../../repositories/posts.repository';
-import { UserAccountMutesRepository } from '../../repositories/user-account-mutes.repository';
+import {
+  EMPTY_MODERATION_SCOPE,
+  type ModerationScope,
+} from '../../repositories/moderation-visibility.sql';
+import type { ModerationScopeResolver } from '../moderation';
 import { GetUserMentionsFeedEndpoint } from './get-user-mentions-feed.endpoint';
 import type { FeedStoryItemDto } from './feed-story-dtos';
 import { createPassthroughPostRewardServiceMock } from './post-reward.service.mock';
@@ -35,7 +39,7 @@ describe('GetUserMentionsFeedEndpoint', () => {
   let postsRepo: jest.Mocked<
     Pick<PostsRepository, 'findMentionsFeed' | 'findPostsByKeys'>
   >;
-  let mutesRepo: jest.Mocked<Pick<UserAccountMutesRepository, 'listMutedForMuters'>>;
+  let moderationScope: jest.Mocked<Pick<ModerationScopeResolver, 'resolve'>>;
   let endpoint: GetUserMentionsFeedEndpoint;
 
   const noopAggregated = {} as never;
@@ -49,7 +53,7 @@ describe('GetUserMentionsFeedEndpoint', () => {
       findMentionsFeed: jest.fn(),
       findPostsByKeys: jest.fn(),
     };
-    mutesRepo = { listMutedForMuters: jest.fn() };
+    moderationScope = { resolve: jest.fn().mockResolvedValue(EMPTY_MODERATION_SCOPE) };
     mockBuild.mockResolvedValue([
       {
         id: 'bob/p1',
@@ -88,7 +92,7 @@ describe('GetUserMentionsFeedEndpoint', () => {
     endpoint = new GetUserMentionsFeedEndpoint(
       postsRepo as unknown as PostsRepository,
       accounts as unknown as AccountsCurrentRepository,
-      mutesRepo as unknown as UserAccountMutesRepository,
+      moderationScope as unknown as ModerationScopeResolver,
       noopAggregated,
       noopObjectView,
       noopGovernance,
@@ -110,9 +114,14 @@ describe('GetUserMentionsFeedEndpoint', () => {
     expect(postsRepo.findMentionsFeed).not.toHaveBeenCalled();
   });
 
-  it('loads mutes when viewer is set and passes them to findMentionsFeed', async () => {
+  it('passes the moderation scope of the viewer and governance header to findMentionsFeed', async () => {
     accounts.findByName.mockResolvedValue(minimalAccount('alice'));
-    mutesRepo.listMutedForMuters.mockResolvedValue(['spammer']);
+    const scope: ModerationScope = {
+      viewer: 'viewer1',
+      muteGroups: [{ muters: ['mod1'], whitelist: [] }],
+      hiders: ['mod1', 'viewer1'],
+    };
+    moderationScope.resolve.mockResolvedValue(scope);
     const row: FeedBranchRow = {
       author: 'bob',
       permlink: 'p1',
@@ -125,33 +134,28 @@ describe('GetUserMentionsFeedEndpoint', () => {
       'alice',
       { limit: 20, currency: 'USD', object_ids: [] },
       'en',
-      undefined,
+      'gov-h',
       'viewer1',
     );
     expect(r).not.toBeNull();
-    expect(mutesRepo.listMutedForMuters).toHaveBeenCalledWith(['viewer1']);
-    expect(postsRepo.findMentionsFeed).toHaveBeenCalledWith(
-      'alice',
-      ['spammer'],
-      null,
-      21,
-    );
+    expect(moderationScope.resolve).toHaveBeenCalledWith('viewer1', 'gov-h');
+    expect(postsRepo.findMentionsFeed).toHaveBeenCalledWith('alice', scope, null, 21);
     expect(r?.items).toHaveLength(1);
     expect(r?.items[0].author).toBe('bob');
   });
 
-  it('does not call listMutedForMuters when viewer is absent', async () => {
+  it('returns an empty page when no mention is visible', async () => {
     accounts.findByName.mockResolvedValue(minimalAccount('alice'));
     postsRepo.findMentionsFeed.mockResolvedValue([]);
 
-    await endpoint.execute(
+    const r = await endpoint.execute(
       'alice',
       { limit: 20, currency: 'USD', object_ids: [] },
       'en',
       undefined,
       undefined,
     );
-    expect(mutesRepo.listMutedForMuters).not.toHaveBeenCalled();
-    expect(postsRepo.findMentionsFeed).toHaveBeenCalledWith('alice', [], null, 21);
+
+    expect(r).toEqual({ items: [], cursor: null, hasMore: false });
   });
 });

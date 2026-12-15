@@ -8,6 +8,7 @@ import {
 } from '@opden-data-layer/test-postgres';
 
 import type { Database } from '../database';
+import { EMPTY_MODERATION_SCOPE } from './moderation-visibility.sql';
 import { ThreadsRepository } from './threads.repository';
 
 const describeDb = process.env.POSTGRES_TEST_URL ? describe : describe.skip;
@@ -86,7 +87,7 @@ describeDb('ThreadsRepository authors allowlist', () => {
 
       const rows = await repo(trx).findObjectThreadsFeed(
         'waivio',
-        [],
+        EMPTY_MODERATION_SCOPE,
         null,
         'latest',
         10,

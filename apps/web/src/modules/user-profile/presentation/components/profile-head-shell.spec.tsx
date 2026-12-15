@@ -45,6 +45,8 @@ const HEAD: UserProfileShellUser = {
   avatarUrl: 'https://img/alice.png',
   isFollowing: false,
   viewerBell: false,
+  mutedByViewer: false,
+  mutedByGovernance: false,
 };
 
 describe('ProfileHeadShell', () => {

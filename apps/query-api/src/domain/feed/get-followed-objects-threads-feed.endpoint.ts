@@ -5,10 +5,10 @@ import {
   AccountsCurrentRepository,
   AggregatedObjectRepository,
   ThreadsRepository,
-  UserAccountMutesRepository,
   UserObjectFollowsRepository,
 } from '../../repositories';
 import { GovernanceResolverService } from '../governance';
+import { ModerationScopeResolver } from '../moderation';
 import { ObjectProjectionService } from '../object-projection';
 import { decodeFeedCursor } from './feed-cursor';
 import { FEED_TAGGED_OBJECT_DISPLAY_LIMIT } from './feed.constants';
@@ -29,7 +29,7 @@ export class GetFollowedObjectsThreadsFeedEndpoint {
   constructor(
     private readonly threadsRepo: ThreadsRepository,
     private readonly accounts: AccountsCurrentRepository,
-    private readonly userAccountMutesRepo: UserAccountMutesRepository,
+    private readonly moderationScope: ModerationScopeResolver,
     private readonly userObjectFollowsRepo: UserObjectFollowsRepository,
     private readonly governanceResolver: GovernanceResolverService,
     private readonly aggregatedObjectRepo: AggregatedObjectRepository,
@@ -58,16 +58,15 @@ export class GetFollowedObjectsThreadsFeedEndpoint {
       return EMPTY_PAGE;
     }
 
-    const viewerTrimmed = viewerAccount?.trim() ?? '';
-    const mutedAuthors =
-      viewerTrimmed.length > 0
-        ? await this.userAccountMutesRepo.listMutedForMuters([viewerTrimmed])
-        : [];
+    const moderation = await this.moderationScope.resolve(
+      viewerAccount,
+      governanceObjectIdFromHeader,
+    );
 
     const limit = body.limit;
     const threadRows = await this.threadsRepo.findFollowedObjectsThreadsFeed(
       name,
-      mutedAuthors,
+      moderation,
       cursorPayload,
       limit + 1,
     );

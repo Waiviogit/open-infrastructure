@@ -75,7 +75,7 @@ export function HomeFeedPostsList({
   return (
     <FeedColumn>
       {useInstagramGrid ? (
-        <FeedPostGrid items={items} />
+        <FeedPostGrid items={items} currentUsername={currentUsername} />
       ) : (
         <FeedList items={items} feedTab="posts" currentUsername={currentUsername} />
       )}

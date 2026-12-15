@@ -93,7 +93,7 @@ export function BlogFeedPostsList({
   return (
     <FeedColumn>
       {useInstagramGrid ? (
-        <FeedPostGrid items={items} />
+        <FeedPostGrid items={items} currentUsername={currentUsername} />
       ) : (
         <FeedList items={items} feedTab={feedTab} currentUsername={currentUsername} />
       )}

@@ -207,4 +207,4 @@ This ensures that `object_reputation` can be maintained from the first authority
 
 - Social/account ingestion itself is neutral and deterministic.
 - Governance masks are applied at query time.
-- Exception already defined in core spec: parsed posts may be excluded from queryable posts dataset when author is muted by effective owner/moderator governance set at post block time.
+- Posts of an author muted by governance moderators are stored like any other post; the mute hides them when they are read ([content-moderation.md](content-moderation.md)).

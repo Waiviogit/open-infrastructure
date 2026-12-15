@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { CommentIcon, PinIcon } from '@/icons';
 import { useI18n } from '@/i18n/providers/i18n-provider';
 import { useLoginModal } from '@/modules/auth';
+import { ContentModerationFeedback, useContentModeration } from '@/modules/moderation';
 import { feedExcerptToSafeHtml } from '@/shared/infrastructure/feed-excerpt-html';
 import { isThreeSpeakEmbedUrl } from '@/shared/infrastructure/three-speak-preview';
 import { isNativeFeedVideoUrl } from '@/shared/infrastructure/video-preview';
@@ -67,6 +68,11 @@ export function Story({
   const [commentsExpanded, setCommentsExpanded] = useState(false);
   const [removeConfirmOpen, setRemoveConfirmOpen] = useState(false);
   const review = useObjectPostReview(story, objectReview, currentUsername);
+  const moderation = useContentModeration(
+    { author: story.authorName, permlink: story.permlink },
+    currentUsername,
+    { revalidate: onBroadcastRevalidate },
+  );
   const { openLogin } = useLoginModal();
   const { t, locale } = useI18n();
   const displayAuthor = story.authorDisplayName ?? story.authorName;
@@ -394,6 +400,12 @@ export function Story({
             currentUsername={currentUsername}
             isOwnPost={isOwnPost}
             menuAnchor="row"
+            moderation={{
+              kind: feedTab === 'comments' ? 'comment' : 'post',
+              pending: moderation.pending,
+              onHide: moderation.hide,
+              onMute: moderation.requestMute,
+            }}
             objectReview={
               objectReview && !isReply
                 ? {
@@ -418,6 +430,7 @@ export function Story({
           {review.error}
         </p>
       ) : null}
+      <ContentModerationFeedback account={story.authorName} controls={moderation} />
       {objectReview ? (
         <ObjectPostRemoveModal
           open={removeConfirmOpen}

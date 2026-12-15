@@ -118,9 +118,6 @@ function buildService(overrides: {
       findObjectTypesByIds: jest.fn().mockResolvedValue(new Map()),
     } as never,
     { getContent } as never,
-    {
-      resolvePlatform: jest.fn().mockResolvedValue({ muted: [] }),
-    } as never,
     { emit: jest.fn() } as never,
     { schedule } as never,
     {

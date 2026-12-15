@@ -30,6 +30,10 @@ export type StoryOverflowMenuProps = {
   isOwnPost: boolean;
   /** Object Posts feed only: Pin / Unpin / Remove the post for the object. */
   objectReview?: StoryObjectReviewMenu;
+  /** "Hide" and "Mute @author" on someone else's content. */
+  moderation: StoryModerationMenu;
+  /** Comment rows: only the moderation rows. */
+  compact?: boolean;
   /**
    * `trigger` (default): the menu opens from the ⋯ button's end edge.
    * `row`: it opens from the start edge of the nearest positioned ancestor (the story footer), so it
@@ -44,6 +48,14 @@ export type StoryObjectReviewMenu = {
   onPin: () => void;
   onUnpin: () => void;
   onRemove: () => void;
+};
+
+export type StoryModerationMenu = {
+  kind: 'post' | 'comment';
+  pending: boolean;
+  onHide: () => void;
+  /** Opens the mute confirmation; the host broadcasts after the viewer confirms. */
+  onMute: () => void;
 };
 
 type MenuRowProps = {
@@ -108,6 +120,8 @@ export function StoryOverflowMenu({
   currentUsername,
   isOwnPost,
   objectReview,
+  moderation,
+  compact = false,
   menuAnchor = 'trigger',
 }: StoryOverflowMenuProps) {
   const { t } = useI18n();
@@ -157,6 +171,35 @@ export function StoryOverflowMenu({
   }
 
   const showOwnVariant = loggedIn && isOwnPost;
+
+  const moderationRows = (
+    <>
+      <MenuRow
+        icon={<EyeOffIcon size={18} className="shrink-0" />}
+        label={t(
+          moderation.kind === 'comment' ? 'feed_story_menu_hide_comment' : 'feed_story_menu_hide',
+        )}
+        disabled={moderation.pending}
+        onActivate={() =>
+          requireLoginOr(() => {
+            closeMenu();
+            moderation.onHide();
+          })
+        }
+      />
+      <MenuRow
+        icon={<MuteIcon size={18} className="shrink-0" />}
+        label={t('feed_story_menu_mute_account', { account: authorName })}
+        disabled={moderation.pending}
+        onActivate={() =>
+          requireLoginOr(() => {
+            closeMenu();
+            moderation.onMute();
+          })
+        }
+      />
+    </>
+  );
 
   const objectReviewRows = objectReview ? (
     <>
@@ -211,8 +254,8 @@ export function StoryOverflowMenu({
           aria-orientation="vertical"
           className={`absolute bottom-full ${menuAnchor === 'trigger' ? 'end-0' : 'start-0'} z-50 mb-1 min-w-[15rem] list-none rounded-card border border-border bg-surface p-1 shadow-card`}
         >
-          {objectReviewRows}
-          {showOwnVariant ? (
+          {compact ? moderationRows : objectReviewRows}
+          {compact ? null : showOwnVariant ? (
             <>
               {editHref ? (
                 <MenuLinkRow
@@ -268,26 +311,7 @@ export function StoryOverflowMenu({
                   })
                 }
               />
-              <MenuRow
-                icon={<EyeOffIcon size={18} className="shrink-0" />}
-                label={t('feed_story_menu_hide')}
-                disabled={loggedIn}
-                onActivate={() =>
-                  requireLoginOr(() => {
-                    closeMenu();
-                  })
-                }
-              />
-              <MenuRow
-                icon={<MuteIcon size={18} className="shrink-0" />}
-                label={`${t('feed_story_menu_mute')} @${authorName}`}
-                disabled={loggedIn}
-                onActivate={() =>
-                  requireLoginOr(() => {
-                    closeMenu();
-                  })
-                }
-              />
+              {moderationRows}
               <MenuRow
                 icon={<StarIcon size={18} className="shrink-0" />}
                 label={t('feed_story_menu_bookmark')}

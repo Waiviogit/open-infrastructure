@@ -6,6 +6,14 @@ describe('tools-paths', () => {
     expect(resolveToolsNavId('/api-keys')).toBe('api-keys');
   });
 
+  it.each([
+    ['/hidden-posts', 'hidden-posts'],
+    ['/muted-users', 'muted-users'],
+  ] as const)('maps %s into the tools hub and its own nav item', (pathname, navId) => {
+    expect(isToolsHubPath(pathname)).toBe(true);
+    expect(resolveToolsNavId(pathname)).toBe(navId);
+  });
+
   describe('isToolsHubPath', () => {
     it('matches tools hub routes', () => {
       expect(isToolsHubPath('/tools')).toBe(true);

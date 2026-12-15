@@ -32,6 +32,26 @@ jest.mock('@/modules/auth', () => ({
   useLoginModal: () => ({ openLogin: jest.fn() }),
 }));
 
+const mockModeration = {
+  pending: false,
+  error: null,
+  hidden: false,
+  authorMuted: false,
+  hide: jest.fn(),
+  muteConfirmOpen: false,
+  requestMute: jest.fn(),
+  cancelMute: jest.fn(),
+  confirmMute: jest.fn(),
+};
+
+jest.mock('@/modules/moderation', () => ({
+  useContentModeration: () => mockModeration,
+  ContentModerationFeedback: () => null,
+  ContentHiddenNotice: ({ reason }: { reason: string }) => (
+    <p data-testid="hidden-notice">{reason}</p>
+  ),
+}));
+
 jest.mock('@/shared/presentation', () => ({
   SocialEmbedHtml: () => null,
   StatHoverTooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -121,6 +141,24 @@ describe('BlogPostScreen author links', () => {
 
     const nameLink = screen.getByRole('link', { name: 'Foodster' });
     expect(nameLink).toHaveAttribute('href', '/@foodster');
+  });
+});
+
+describe('BlogPostScreen moderation', () => {
+  afterEach(() => {
+    mockModeration.hidden = false;
+    mockModeration.authorMuted = false;
+  });
+
+  it.each([
+    ['hidden', 'hidden'],
+    ['authorMuted', 'muted'],
+  ] as const)('replaces the post with a notice once the viewer made it %s', (flag, reason) => {
+    mockModeration[flag] = true;
+    renderScreen('page');
+
+    expect(screen.getByTestId('hidden-notice')).toHaveTextContent(reason);
+    expect(screen.queryByRole('heading', { name: 'Bechamel' })).toBeNull();
   });
 });
 

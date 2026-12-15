@@ -74,7 +74,7 @@ export function ObjectPostsFeedList({
   return (
     <>
       {useInstagramGrid ? (
-        <FeedPostGrid items={items} />
+        <FeedPostGrid items={items} currentUsername={currentUsername} />
       ) : (
         <FeedList
           items={items}

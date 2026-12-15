@@ -33,7 +33,13 @@ describe('fetchUserHead', () => {
     });
     expect(outcome).toEqual({
       kind: 'found',
-      view: { ...HEAD, is_following: false, viewer_bell: false },
+      view: {
+        ...HEAD,
+        is_following: false,
+        viewer_bell: false,
+        muted_by_viewer: false,
+        muted_by_governance: false,
+      },
     });
   });
 

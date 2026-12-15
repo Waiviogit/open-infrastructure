@@ -8,6 +8,14 @@ import { queryApiFetchOutcome } from './query-api.client';
 
 const NOT_FOUND_STATUS = 404;
 
+/** The head carries no viewer or governance fields; the full profile fills them in. */
+const HEAD_VIEWER_DEFAULTS = {
+  is_following: false,
+  viewer_bell: false,
+  muted_by_viewer: false,
+  muted_by_governance: false,
+};
+
 /**
  * `found` — the account row; `missing` — query-api answered 404 (the account does not exist);
  * `unavailable` — network / 5xx / bad payload: existence is unknown, callers must not 404 on it.
@@ -33,5 +41,5 @@ export async function fetchUserHead(accountName: string): Promise<UserHeadOutcom
   if (!parsed.success) {
     return { kind: 'unavailable' };
   }
-  return { kind: 'found', view: { ...parsed.data, is_following: false, viewer_bell: false } };
+  return { kind: 'found', view: { ...parsed.data, ...HEAD_VIEWER_DEFAULTS } };
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import { useI18n } from '@/i18n/providers/i18n-provider';
+import { ContentModerationFeedback, useContentModeration } from '@/modules/moderation';
 import { sanitizePostBodyHtml } from '@/shared/infrastructure/post-body-html-pipeline';
 import { SocialEmbedHtml, UserAvatar } from '@/shared/presentation';
 
@@ -14,6 +15,7 @@ import { viewerIsAuthor } from '../../domain/feed-item-kind';
 import { useCommentEditTarget } from '../hooks/use-comment-edit-target';
 import { StoryCommentEditor } from './story-comment-editor';
 import { StoryInlineCommentEdit } from './story-inline-comment-edit';
+import { StoryOverflowMenu } from './story-overflow-menu';
 import { StoryRewardBadge } from './story-reward-badge';
 import { COMPACT_BODY_BLOCK_CLASSES } from './post-body-typography';
 import { formatRelativeFeedTime } from './story-utils';
@@ -44,6 +46,16 @@ export function StoryCommentRow({
   const editing = isOwnComment && commentEdit.state.status !== 'idle';
   const childIds = discussion.childrenById[comment.id] ?? [];
   const displayAuthor = comment.authorDisplayName ?? comment.authorName;
+  const moderation = useContentModeration(
+    { author: comment.authorName, permlink: comment.permlink },
+    currentUsername,
+    { onSettled: onDiscussionRefresh },
+  );
+
+  // Hidden comment or muted author: the row goes together with its replies.
+  if (moderation.hidden || moderation.authorMuted) {
+    return null;
+  }
 
   return (
     <li className="list-none">
@@ -123,6 +135,21 @@ export function StoryCommentRow({
                 {t('edit')}
               </button>
             ) : null}
+            {currentUsername && !isOwnComment ? (
+              <StoryOverflowMenu
+                compact
+                authorName={comment.authorName}
+                editHref={null}
+                currentUsername={currentUsername}
+                isOwnPost={false}
+                moderation={{
+                  kind: 'comment',
+                  pending: moderation.pending,
+                  onHide: moderation.hide,
+                  onMute: moderation.requestMute,
+                }}
+              />
+            ) : null}
           </div>
           <StoryRewardBadge
             reward={comment.reward}
@@ -130,6 +157,7 @@ export function StoryCommentRow({
             postAuthor={comment.authorName}
           />
         </footer>
+        <ContentModerationFeedback account={comment.authorName} controls={moderation} />
         {replyOpen && currentUsername ? (
           <div className="mt-3 border-t border-border pt-3">
             <StoryCommentEditor

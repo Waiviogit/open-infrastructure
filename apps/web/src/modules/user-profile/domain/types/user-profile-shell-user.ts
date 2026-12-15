@@ -12,4 +12,6 @@ export type UserProfileShellUser = {
   avatarUrl: string | null;
   isFollowing: boolean;
   viewerBell: boolean;
+  mutedByViewer: boolean;
+  mutedByGovernance: boolean;
 };

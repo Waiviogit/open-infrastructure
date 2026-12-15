@@ -3,13 +3,13 @@ import {
   AccountsCurrentRepository,
   ObjectsCoreRepository,
   ThreadsRepository,
-  UserAccountMutesRepository,
 } from '../../repositories';
 import { decodeFeedCursor } from './feed-cursor';
 import type { UserBlogFeedResponse } from './feed-story-dtos';
 import type { ObjectThreadsFeedBody } from './schemas/object-threads-feed.schema';
 import { hydrateThreadFeedPage } from './thread-feed-hydrator';
 import { GovernanceResolverService } from '../governance';
+import { ModerationScopeResolver } from '../moderation';
 import { resolveActivityAuthorsAllowlist } from '../governance/resolve-activity-authors-allowlist';
 
 @Injectable()
@@ -18,7 +18,7 @@ export class GetObjectThreadsFeedEndpoint {
     private readonly threadsRepo: ThreadsRepository,
     private readonly objectsCoreRepo: ObjectsCoreRepository,
     private readonly accounts: AccountsCurrentRepository,
-    private readonly userAccountMutesRepo: UserAccountMutesRepository,
+    private readonly moderationScope: ModerationScopeResolver,
     private readonly governanceResolver: GovernanceResolverService,
   ) {}
 
@@ -49,11 +49,10 @@ export class GetObjectThreadsFeedEndpoint {
       };
     }
 
-    const viewerTrimmed = viewerAccount?.trim() ?? '';
-    const mutedAuthors =
-      viewerTrimmed.length > 0
-        ? await this.userAccountMutesRepo.listMutedForMuters([viewerTrimmed])
-        : [];
+    const moderation = await this.moderationScope.resolve(
+      viewerAccount,
+      governanceObjectIdFromHeader,
+    );
 
     const includedAuthors = await resolveActivityAuthorsAllowlist(this.governanceResolver, {
       authorsOnly: body.authors_only,
@@ -70,7 +69,7 @@ export class GetObjectThreadsFeedEndpoint {
 
     const threadRows = await this.threadsRepo.findObjectThreadsFeed(
       trimmedId,
-      mutedAuthors,
+      moderation,
       cursorPayload,
       body.sort,
       limitPlusOne,

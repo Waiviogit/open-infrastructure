@@ -47,6 +47,7 @@ export {
   buildCustomJsonOp,
   buildReblogOp,
   buildHiveFollowOp,
+  buildHiveMuteOp,
   buildHiveUnfollowOp,
   type CommentOptionsBeneficiary,
 } from './operation-builders';
@@ -187,6 +188,9 @@ export {
   type BuildOslChannelCreateOpInput,
   type BuildOslChannelLeaveOpInput,
   type BuildOslChannelUpdateOpInput,
+  buildOslPostHideOp,
+  type BuildOslPostHideOpInput,
+  type PostHideAction,
 } from './osl-operations';
 export {
   generateGroupChannelId,

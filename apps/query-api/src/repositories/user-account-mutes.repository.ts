@@ -23,6 +23,23 @@ export class UserAccountMutesRepository {
     return [...new Set(rows.map((r) => r.muted))];
   }
 
+  /** Accounts muted by one muter, by name; `afterName` is the last name of the previous page. */
+  async listMutedByMuter(
+    muter: string,
+    afterName: string | null,
+    limitPlusOne: number,
+  ): Promise<string[]> {
+    let query = this.db
+      .selectFrom('user_account_mutes')
+      .select('muted')
+      .where('muter', '=', muter);
+    if (afterName !== null) {
+      query = query.where('muted', '>', afterName);
+    }
+    const rows = await query.orderBy('muted', 'asc').limit(limitPlusOne).execute();
+    return rows.map((row) => row.muted);
+  }
+
   async muteExists(muter: string, muted: string): Promise<boolean> {
     const row = await this.db
       .selectFrom('user_account_mutes')

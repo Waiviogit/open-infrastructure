@@ -6,11 +6,20 @@ export function isToolsHubPath(pathname: string): boolean {
     pathname === '/settings' ||
     pathname === '/edit-profile' ||
     pathname === '/api-keys' ||
+    pathname === '/hidden-posts' ||
+    pathname === '/muted-users' ||
     pathname.startsWith('/notifications/settings')
   );
 }
 
-export type ToolsNavId = 'edit-profile' | 'notifications' | 'drafts' | 'api-keys' | 'settings';
+export type ToolsNavId =
+  | 'edit-profile'
+  | 'notifications'
+  | 'drafts'
+  | 'api-keys'
+  | 'hidden-posts'
+  | 'muted-users'
+  | 'settings';
 
 export function resolveToolsNavId(pathname: string): ToolsNavId {
   if (
@@ -24,6 +33,12 @@ export function resolveToolsNavId(pathname: string): ToolsNavId {
   }
   if (pathname === '/api-keys') {
     return 'api-keys';
+  }
+  if (pathname === '/hidden-posts') {
+    return 'hidden-posts';
+  }
+  if (pathname === '/muted-users') {
+    return 'muted-users';
   }
   if (pathname === '/settings') {
     return 'settings';

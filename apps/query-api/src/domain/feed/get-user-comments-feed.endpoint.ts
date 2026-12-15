@@ -2,7 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { HiveClient } from '@opden-data-layer/clients';
 import type { HiveContentType } from '@opden-data-layer/clients';
 
-import { AccountsCurrentRepository, PostsRepository } from '../../repositories';
+import {
+  AccountsCurrentRepository,
+  ModerationRepository,
+  PostsRepository,
+  contentKeyOf,
+} from '../../repositories';
+import { ModerationScopeResolver } from '../moderation';
 import { buildPostRewardInputFromSources } from './build-post-reward-input';
 import { mapAccountToUserProfileView } from '../users/account-mapper';
 import { decodeFeedCursor, encodeFeedCursor } from './feed-cursor';
@@ -43,16 +49,27 @@ export class GetUserCommentsFeedEndpoint {
     private readonly hiveClient: HiveClient,
     private readonly postsRepo: PostsRepository,
     private readonly postRewardService: PostRewardService,
+    private readonly moderationScope: ModerationScopeResolver,
+    private readonly moderationRepo: ModerationRepository,
   ) {}
 
   async execute(
     profileAccountName: string,
     body: UserThreadsFeedBody,
     viewerAccount?: string,
+    governanceObjectIdFromHeader?: string,
   ): Promise<UserBlogFeedResponse | null> {
     const accountRow = await this.accounts.findByName(profileAccountName);
     if (!accountRow) {
       return null;
+    }
+
+    const moderation = await this.moderationScope.resolve(
+      viewerAccount,
+      governanceObjectIdFromHeader,
+    );
+    if (await this.moderationRepo.isAuthorMuted(accountRow.name, moderation)) {
+      return { items: [], cursor: null, hasMore: false };
     }
 
     const limit = body.limit;
@@ -114,8 +131,12 @@ export class GetUserCommentsFeedEndpoint {
         continue;
       }
 
+      const blockedKeys = await this.moderationRepo.findBlockedKeys(
+        rest.map((row) => ({ author: row.author, permlink: row.permlink })),
+        moderation,
+      );
       for (const row of rest) {
-        if (!isLeoThreadsComment(row)) {
+        if (!isLeoThreadsComment(row) && !blockedKeys.has(contentKeyOf(row.author, row.permlink))) {
           filtered.push(row);
           if (filtered.length >= targetFilteredCount) {
             break;

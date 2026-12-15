@@ -180,19 +180,6 @@ describe('HivePostSyncWorker', () => {
     expect(insertRebloggedUser).not.toHaveBeenCalled();
   });
 
-  it('deletes queue and pending when the author is governance-muted', async () => {
-    const { worker, deleteOne, deleteByPost, insertRebloggedUser } = createWorker({
-      claimBatch: jest.fn().mockResolvedValue([row({ needs_post_create: true, attempts: 1 })]),
-      ensurePostFromHiveForVoteSync: jest.fn().mockResolvedValue('muted'),
-    });
-
-    await worker.runPostSyncBatch();
-
-    expect(deleteByPost).toHaveBeenCalledWith('alice', 'p');
-    expect(deleteOne).toHaveBeenCalledWith('alice', 'p');
-    expect(insertRebloggedUser).not.toHaveBeenCalled();
-  });
-
   it('resets attempt when ensurePostFromHiveForVoteSync throws', async () => {
     const { worker, resetAttempt } = createWorker({
       claimBatch: jest.fn().mockResolvedValue([row({ needs_post_create: true, attempts: 1 })]),

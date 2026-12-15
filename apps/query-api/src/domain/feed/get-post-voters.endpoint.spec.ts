@@ -1,6 +1,8 @@
 import { GetPostVotersEndpoint } from './get-post-voters.endpoint';
 import { Post } from '@opden-data-layer/odl-db-types';
 
+import { EMPTY_MODERATION_SCOPE } from '../../repositories/moderation-visibility.sql';
+
 function makePost(): Post {
   return {
     author: 'alice',
@@ -40,16 +42,23 @@ describe('GetPostVotersEndpoint', () => {
     }),
   };
 
+  const moderationScope = { resolve: jest.fn() };
+  const moderationRepo = { isBlocked: jest.fn() };
+
   let endpoint: GetPostVotersEndpoint;
 
   beforeEach(() => {
     jest.clearAllMocks();
+    moderationScope.resolve.mockResolvedValue(EMPTY_MODERATION_SCOPE);
+    moderationRepo.isBlocked.mockResolvedValue(false);
     endpoint = new GetPostVotersEndpoint(
       postsRepo as never,
       threadsRepo as never,
       accounts as never,
       hiveClient as never,
       ratesCache as never,
+      moderationScope as never,
+      moderationRepo as never,
     );
     accounts.findByNames.mockResolvedValue([]);
   });
@@ -180,6 +189,35 @@ describe('GetPostVotersEndpoint', () => {
 
     expect(result?.items[0]?.valueUsd).toBeCloseTo(25);
   });
+
+  it.each(['post', 'thread'] as const)(
+    'is not found for a moderated %s, without reading its votes',
+    async (contentType) => {
+      const scope = {
+        viewer: 'bob',
+        muteGroups: [{ muters: ['mod1'], whitelist: [] }],
+        hiders: ['mod1', 'bob'],
+      };
+      moderationScope.resolve.mockResolvedValue(scope);
+      moderationRepo.isBlocked.mockResolvedValue(true);
+
+      const result = await endpoint.execute(
+        'alice',
+        'post-1',
+        { direction: 'up', contentType, limit: 20 },
+        'USD',
+        'bob',
+        'gov-h',
+      );
+
+      expect(result).toBeNull();
+      expect(moderationScope.resolve).toHaveBeenCalledWith('bob', 'gov-h');
+      expect(moderationRepo.isBlocked).toHaveBeenCalledWith('alice', 'post-1', scope);
+      expect(postsRepo.findPostVotersByDirection).not.toHaveBeenCalled();
+      expect(threadsRepo.findThreadVotersByDirection).not.toHaveBeenCalled();
+      expect(hiveClient.getActiveVotes).not.toHaveBeenCalled();
+    },
+  );
 
   it('returns null for missing thread', async () => {
     threadsRepo.findThreadByKey.mockResolvedValue(undefined);

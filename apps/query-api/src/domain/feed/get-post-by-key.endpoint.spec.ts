@@ -5,8 +5,11 @@ import type { ResolvedObjectView } from '@opden-data-layer/objects-domain';
 import { ObjectViewService } from '@opden-data-layer/objects-domain';
 import { AggregatedObjectRepository } from '../../repositories/aggregated-object.repository';
 import { AccountsCurrentRepository } from '../../repositories/accounts-current.repository';
+import { EMPTY_MODERATION_SCOPE } from '../../repositories/moderation-visibility.sql';
+import type { ModerationRepository } from '../../repositories/moderation.repository';
 import { PostsRepository } from '../../repositories/posts.repository';
 import { GovernanceResolverService } from '../governance';
+import type { ModerationScopeResolver } from '../moderation';
 import type { ObjectProjectionService } from '../object-projection/object-projection.service';
 import { emptyRankVoteProjection } from '../object-projection/projected-object.types';
 import { GetPostByKeyEndpoint } from './get-post-by-key.endpoint';
@@ -88,6 +91,8 @@ describe('GetPostByKeyEndpoint', () => {
   >;
   let objectProjection: jest.Mocked<Pick<ObjectProjectionService, 'batchProject'>>;
   let hiveClient: jest.Mocked<Pick<HiveClient, 'getContent' | 'getAccounts'>>;
+  let moderationScope: jest.Mocked<Pick<ModerationScopeResolver, 'resolve'>>;
+  let moderationRepo: jest.Mocked<Pick<ModerationRepository, 'isBlocked'>>;
   let endpoint: GetPostByKeyEndpoint;
 
   beforeEach(() => {
@@ -128,6 +133,8 @@ describe('GetPostByKeyEndpoint', () => {
       getContent: jest.fn().mockResolvedValue(undefined),
       getAccounts: jest.fn().mockResolvedValue([]),
     };
+    moderationScope = { resolve: jest.fn().mockResolvedValue(EMPTY_MODERATION_SCOPE) };
+    moderationRepo = { isBlocked: jest.fn().mockResolvedValue(false) };
     endpoint = new GetPostByKeyEndpoint(
       postsRepo as unknown as PostsRepository,
       accounts as unknown as AccountsCurrentRepository,
@@ -138,7 +145,49 @@ describe('GetPostByKeyEndpoint', () => {
       hiveClient as unknown as HiveClient,
       createPassthroughPostRewardServiceMock() as unknown as PostRewardService,
       { enrich: jest.fn() } as never,
+      moderationScope as unknown as ModerationScopeResolver,
+      moderationRepo as unknown as ModerationRepository,
     );
+  });
+
+  describe('moderated content', () => {
+    const scope = {
+      viewer: 'bob',
+      muteGroups: [{ muters: ['mod1'], whitelist: [] }],
+      hiders: ['mod1', 'bob'],
+    };
+
+    beforeEach(() => {
+      moderationScope.resolve.mockResolvedValue(scope);
+      moderationRepo.isBlocked.mockResolvedValue(true);
+      postsRepo.findPostObjectsByKeys.mockResolvedValue([]);
+      postsRepo.findActiveVoteSummaries.mockResolvedValue(new Map());
+    });
+
+    it('is not found when the post is indexed', async () => {
+      postsRepo.findPostsByKeys.mockResolvedValue([postRow()]);
+
+      const r = await endpoint.execute('alice', 'my-post', 'en-US', 'gov-h', 'bob');
+
+      expect(r).toBeNull();
+      expect(moderationScope.resolve).toHaveBeenCalledWith('bob', 'gov-h');
+      expect(moderationRepo.isBlocked).toHaveBeenCalledWith('alice', 'my-post', scope);
+      expect(hiveClient.getContent).not.toHaveBeenCalled();
+    });
+
+    it('is not found when the post would come from Hive', async () => {
+      postsRepo.findPostsByKeys.mockResolvedValue([]);
+      hiveClient.getContent.mockResolvedValue({
+        author: 'alice',
+        permlink: 'hive-only',
+        body: 'text',
+      } as unknown as HiveContentType);
+
+      const r = await endpoint.execute('alice', 'hive-only', 'en-US', undefined, 'bob');
+
+      expect(r).toBeNull();
+      expect(hiveClient.getContent).not.toHaveBeenCalled();
+    });
   });
 
   it('returns null when post is missing and Hive has no content', async () => {

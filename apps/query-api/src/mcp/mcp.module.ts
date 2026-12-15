@@ -20,6 +20,7 @@ import { MessagingModule } from '../domain/messaging/messaging.module';
 import { McpController } from './mcp.controller';
 import { McpService } from './mcp.service';
 import { HubFeedModule } from '../domain/hub-feed';
+import { ModerationModule } from '../domain/moderation';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { HubFeedModule } from '../domain/hub-feed';
     InstacartModule,
     ObjectUpdatesModule,
     UsersModule,
+    ModerationModule,
     FeedModule,
     CategoriesModule,
     ShopModule,

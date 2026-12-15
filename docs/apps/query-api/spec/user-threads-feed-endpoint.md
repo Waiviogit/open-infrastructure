@@ -58,7 +58,7 @@ Thread cards use:
 
 - `deleted = false`
 - `(LOWER(author) = LOWER(profile) AND bulk_message = false) OR profile appears in mentions (case-insensitive via unnest(mentions))`
-- If `X-Viewer` is set: exclude rows where `author` is in that viewer’s muted list (`UserAccountMutesRepository.listMutedForMuters`).
+- Hidden threads and muted authors are excluded: the viewer's own hides and mutes (`X-Viewer`) plus those of governance moderators, with `X-Governance-Object-Id` merged in ([content-moderation.md](../../../spec/content-moderation.md)).
 
 ## Code
 

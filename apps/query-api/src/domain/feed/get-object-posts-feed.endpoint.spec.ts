@@ -6,8 +6,10 @@ import { AggregatedObjectRepository } from '../../repositories/aggregated-object
 import { AccountsCurrentRepository } from '../../repositories/accounts-current.repository';
 import { ObjectsCoreRepository } from '../../repositories/objects-core.repository';
 import { PostsRepository } from '../../repositories/posts.repository';
-import { UserAccountMutesRepository } from '../../repositories/user-account-mutes.repository';
+import { EMPTY_MODERATION_SCOPE } from '../../repositories/moderation-visibility.sql';
+import type { ModerationRepository } from '../../repositories/moderation.repository';
 import { GovernanceResolverService } from '../governance';
+import type { ModerationScopeResolver } from '../moderation';
 import type { ObjectProjectionService } from '../object-projection/object-projection.service';
 import { buildFeedStoryItemsFromPostPage } from './build-feed-story-items-from-post-page';
 import { encodeFeedCursor } from './feed-cursor';
@@ -87,7 +89,8 @@ describe('GetObjectPostsFeedEndpoint', () => {
     Pick<GovernanceResolverService, 'resolveMergedForObjectView'>
   >;
   let objectProjection: jest.Mocked<Pick<ObjectProjectionService, 'batchProject'>>;
-  let userAccountMutesRepo: jest.Mocked<Pick<UserAccountMutesRepository, 'listMutedForMuters'>>;
+  let moderationScope: jest.Mocked<Pick<ModerationScopeResolver, 'resolve'>>;
+  let moderationRepo: jest.Mocked<Pick<ModerationRepository, 'findBlockedKeys'>>;
   let endpoint: GetObjectPostsFeedEndpoint;
 
   beforeEach(() => {
@@ -114,9 +117,8 @@ describe('GetObjectPostsFeedEndpoint', () => {
       resolveMergedForObjectView: jest.fn().mockResolvedValue({}),
     };
     objectProjection = { batchProject: jest.fn() };
-    userAccountMutesRepo = {
-      listMutedForMuters: jest.fn().mockResolvedValue([]),
-    };
+    moderationScope = { resolve: jest.fn().mockResolvedValue(EMPTY_MODERATION_SCOPE) };
+    moderationRepo = { findBlockedKeys: jest.fn().mockResolvedValue(new Set<string>()) };
     buildFeedStoryItemsFromPostPageMock.mockResolvedValue([]);
     endpoint = new GetObjectPostsFeedEndpoint(
       postsRepo as unknown as PostsRepository,
@@ -127,7 +129,8 @@ describe('GetObjectPostsFeedEndpoint', () => {
       governanceResolver as unknown as GovernanceResolverService,
       objectProjection as unknown as ObjectProjectionService,
       createPassthroughPostRewardServiceMock() as unknown as PostRewardService,
-      userAccountMutesRepo as unknown as UserAccountMutesRepository,
+      moderationScope as unknown as ModerationScopeResolver,
+      moderationRepo as unknown as ModerationRepository,
     );
   });
 
@@ -194,9 +197,10 @@ describe('GetObjectPostsFeedEndpoint', () => {
     const r = await endpoint.execute('waivio', { limit: 2, currency: 'USD' }, 'en-US');
     expect(r?.items.map((i) => i.permlink)).toEqual(['post', 'one']);
     expect(r?.hasMore).toBe(true);
-    expect(postsRepo.findPostsFeedRowsByKeys).toHaveBeenCalledWith([
-      { author: 'pinned', permlink: 'post' },
-    ]);
+    expect(postsRepo.findPostsFeedRowsByKeys).toHaveBeenCalledWith(
+      [{ author: 'pinned', permlink: 'post' }],
+      EMPTY_MODERATION_SCOPE,
+    );
   });
 
   it('keeps the next cursor on regular rows when pinned posts fill page 1', async () => {
@@ -406,6 +410,44 @@ describe('GetObjectPostsFeedEndpoint', () => {
         first: { author: 'chef', permlink: 'top-recipe', source: 'pinned' },
       });
       expect(postsRepo.findObjectPostsFeed).not.toHaveBeenCalled();
+    });
+
+    it('skips a pin that moderators hid and takes the next pin', async () => {
+      const secondPin = { ...topPin, update_id: 'p2', value_text: 'chef/second-recipe' };
+      objectViewService.resolve.mockReturnValue([
+        resolvedView({
+          fields: {
+            [UPDATE_TYPES.PIN]: {
+              update_type: UPDATE_TYPES.PIN,
+              cardinality: 'multi',
+              values: [topPin, secondPin],
+            },
+          },
+        }),
+      ]);
+      moderationRepo.findBlockedKeys.mockResolvedValue(new Set(['chef/top-recipe']));
+
+      await expect(endpoint.findFirstPost('waivio', 'en-US')).resolves.toEqual({
+        first: { author: 'chef', permlink: 'second-recipe', source: 'pinned' },
+      });
+    });
+
+    it('falls back to the newest post when the only pin is hidden', async () => {
+      objectViewService.resolve.mockReturnValue([
+        resolvedView({
+          fields: {
+            [UPDATE_TYPES.PIN]: { update_type: UPDATE_TYPES.PIN, cardinality: 'multi', values: [topPin] },
+          },
+        }),
+      ]);
+      moderationRepo.findBlockedKeys.mockResolvedValue(new Set(['chef/top-recipe']));
+      postsRepo.findObjectPostsFeed.mockResolvedValue([
+        { author: 'alice', permlink: 'newest', feed_at: 100, reblogged_by: null },
+      ]);
+
+      await expect(endpoint.findFirstPost('waivio', 'en-US')).resolves.toEqual({
+        first: { author: 'alice', permlink: 'newest', source: 'latest' },
+      });
     });
 
     it('falls back to the newest post when nothing is pinned', async () => {

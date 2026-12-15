@@ -585,6 +585,21 @@ CREATE TABLE post_mentions (
 CREATE INDEX idx_post_mentions_account ON post_mentions (account);
 
 -- ---------------------------------------------------------------------------
+-- post_hides (OSL post_hide: one row per hider; no FK — also covers comments,
+-- threads and content that is not indexed). See docs/spec/content-moderation.md
+-- ---------------------------------------------------------------------------
+CREATE TABLE post_hides (
+  hider          TEXT NOT NULL,
+  author         TEXT NOT NULL,
+  permlink       TEXT NOT NULL,
+  hidden_at_unix BIGINT NOT NULL,
+  event_seq      BIGINT NOT NULL,
+  PRIMARY KEY (author, permlink, hider)
+);
+
+CREATE INDEX idx_post_hides_hider ON post_hides (hider, hidden_at_unix DESC, author, permlink);
+
+-- ---------------------------------------------------------------------------
 -- post_object_related_images (virtual Related gallery from post json_metadata.image)
 -- ---------------------------------------------------------------------------
 CREATE TABLE post_object_related_images (

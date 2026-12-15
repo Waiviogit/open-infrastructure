@@ -15,6 +15,8 @@ export const userProfileViewSchema: z.ZodType<UserProfileView> = z.object({
   wobjectsWeight: z.number(),
   is_following: z.boolean(),
   viewer_bell: z.boolean(),
+  muted_by_viewer: z.boolean().default(false),
+  muted_by_governance: z.boolean().default(false),
 });
 
 /** `GET /users/:name/head` — the profile without viewer fields. */

@@ -77,6 +77,21 @@ export type {
 } from './posts.repository';
 export { UserPostDraftsRepository } from './user-post-drafts.repository';
 export { UserAccountMutesRepository } from './user-account-mutes.repository';
+export { ModerationRepository, contentKeyOf } from './moderation.repository';
+export {
+  PostHidesRepository,
+  type HiddenPostRow,
+  type HiddenPostsCursor,
+} from './post-hides.repository';
+export type { ContentKey } from './moderation.repository';
+export {
+  EMPTY_MODERATION_SCOPE,
+  authorNotMutedSql,
+  contentVisibleSql,
+  isEmptyModerationScope,
+  postNotHiddenSql,
+} from './moderation-visibility.sql';
+export type { ModerationMuteGroup, ModerationScope } from './moderation-visibility.sql';
 export { ThreadsRepository } from './threads.repository';
 export type { ThreadVoteSummary } from './threads.repository';
 export { MessagingRepository } from './messaging.repository';

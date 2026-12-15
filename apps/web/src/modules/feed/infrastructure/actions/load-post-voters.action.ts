@@ -1,5 +1,7 @@
 'use server';
 
+import { getRequestUser } from '@/shared/infrastructure/auth/get-request-user.server';
+
 import { mapPostVotersPageApiToView } from '../../application/mappers/post-voters-from-api.mapper';
 import type { PostVotersPageView } from '../../application/dto/post-voters.dto';
 import {
@@ -10,7 +12,8 @@ import {
 export async function loadPostVotersAction(
   params: FetchPostVotersParams,
 ): Promise<PostVotersPageView | null> {
-  const raw = await fetchPostVoters(params);
+  const viewer = (await getRequestUser())?.username ?? null;
+  const raw = await fetchPostVoters(params, viewer);
   if (!raw) {
     return null;
   }

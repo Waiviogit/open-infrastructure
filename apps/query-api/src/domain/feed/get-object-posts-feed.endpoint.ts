@@ -5,12 +5,14 @@ import {
   AggregatedObjectRepository,
   AccountsCurrentRepository,
   ObjectsCoreRepository,
+  ModerationRepository,
   PostsRepository,
-  UserAccountMutesRepository,
+  contentKeyOf,
   type FeedBranchRow,
 } from '../../repositories';
 import { OBJECT_FEED_MAX_PINNED_POSTS } from '../../constants/object-feed.constants';
 import { GovernanceResolverService } from '../governance';
+import { ModerationScopeResolver } from '../moderation';
 import { ObjectProjectionService } from '../object-projection';
 import { decodeFeedCursor, encodeFeedCursor } from './feed-cursor';
 import { buildFeedStoryItemsFromPostPage } from './build-feed-story-items-from-post-page';
@@ -57,7 +59,8 @@ export class GetObjectPostsFeedEndpoint {
     private readonly governanceResolver: GovernanceResolverService,
     private readonly objectProjection: ObjectProjectionService,
     private readonly postRewardService: PostRewardService,
-    private readonly userAccountMutesRepo: UserAccountMutesRepository,
+    private readonly moderationScope: ModerationScopeResolver,
+    private readonly moderationRepo: ModerationRepository,
   ) {}
 
   async execute(
@@ -97,7 +100,7 @@ export class GetObjectPostsFeedEndpoint {
     const pinnedKeys = pinnedRefsToKeys(parsePinnedPostRefs(scope.pinnedPostRefs));
     const pinnedRows: FeedBranchRow[] =
       !cursorPayload && pinnedKeys.length > 0
-        ? await this.postsRepo.findPostsFeedRowsByKeys(pinnedKeys)
+        ? await this.postsRepo.findPostsFeedRowsByKeys(pinnedKeys, scope.moderation)
         : [];
 
     const feedRows = await this.postsRepo.findObjectPostsFeed(
@@ -173,7 +176,8 @@ export class GetObjectPostsFeedEndpoint {
 
   /**
    * First post of the Posts feed as an anonymous viewer sees it: the top pin, else the newest post
-   * (legacy recipe "Top Recipe"). No hydration. Null when the object does not exist.
+   * (legacy recipe "Top Recipe"). A pin that governance moderators hid, or whose author they
+   * muted, is skipped. No hydration. Null when the object does not exist.
    * @see docs/apps/query-api/spec/object-featured-post.md
    */
   async findFirstPost(
@@ -191,7 +195,9 @@ export class GetObjectPostsFeedEndpoint {
     }
     const { scope } = loaded;
 
-    const [topPin] = parsePinnedPostRefs(scope.pinnedPostRefs);
+    const pins = parsePinnedPostRefs(scope.pinnedPostRefs);
+    const blockedPins = await this.moderationRepo.findBlockedKeys(pins, scope.moderation);
+    const topPin = pins.find((pin) => !blockedPins.has(contentKeyOf(pin.author, pin.permlink)));
     if (topPin) {
       return { first: { ...topPin, source: 'pinned' } };
     }
@@ -240,11 +246,10 @@ export class GetObjectPostsFeedEndpoint {
       return null;
     }
 
-    const viewerTrimmed = viewerAccount?.trim() ?? '';
-    const mutedAuthors =
-      viewerTrimmed !== ''
-        ? await this.userAccountMutesRepo.listMutedForMuters([viewerTrimmed])
-        : [];
+    const moderation = await this.moderationScope.resolve(
+      viewerAccount,
+      governanceObjectIdFromHeader,
+    );
 
     const groupSiblingIds = view.meta_group_id
       ? await this.objectsCoreRepo.findObjectIdsByMetaGroupId(view.meta_group_id, objectId)
@@ -255,7 +260,7 @@ export class GetObjectPostsFeedEndpoint {
     const scope = buildObjectPostFeedScope({
       view,
       linkedObjectIds,
-      mutedAuthors,
+      moderation,
       locale,
       viewerAccount,
       viewerVotes: collectViewerUpdateVotes(agg.validity_votes, viewerAccount),

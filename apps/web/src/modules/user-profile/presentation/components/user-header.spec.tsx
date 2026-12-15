@@ -48,6 +48,8 @@ const USER: UserProfileShellUser = {
   avatarUrl: 'https://img/alice.png',
   isFollowing: false,
   viewerBell: false,
+  mutedByViewer: false,
+  mutedByGovernance: false,
 };
 
 const SIDEBAR = { hive: { reputation: 61.25 } } as UserAccountSidebarView;
@@ -65,6 +67,8 @@ function props(overrides: Partial<UserHeaderProps>): UserHeaderProps {
     coverImage: null,
     onFollowClick: jest.fn(),
     onBellToggle: jest.fn(),
+    isMuted: false,
+    onMuteClick: jest.fn(),
     ...overrides,
   };
 }

@@ -103,6 +103,10 @@ import type { GetFollowedObjectsThreadsFeedEndpoint } from '../domain/feed/get-f
 import type { GetFollowedObjectsUpdatesFeedEndpoint } from '../domain/object-updates/get-followed-objects-updates-feed.endpoint';
 import type { GetUserProfileEndpoint, GetUserHeadEndpoint, GetUserAccountSidebarEndpoint, GetUserNotificationSettingsEndpoint } from '../domain/users';
 import type {
+  GetUserHiddenPostsEndpoint,
+  GetUserMutedAccountsEndpoint,
+} from '../domain/moderation';
+import type {
   GetUserEngineTokenDelegationsEndpoint,
   GetUserHiveHpDelegationsEndpoint,
   GetUserHiveRcDelegationsEndpoint,
@@ -208,6 +212,8 @@ export interface McpToolDeps {
   getHiveAdvancedReport: GetHiveAdvancedReportEndpoint;
   upsertHiveWalletExemption: UpsertHiveWalletExemptionEndpoint;
   getUserFollowers: GetUserFollowersEndpoint;
+  getUserHiddenPosts: GetUserHiddenPostsEndpoint;
+  getUserMutedAccounts: GetUserMutedAccountsEndpoint;
   getUserFollowing: GetUserFollowingEndpoint;
   getUserFollowingObjects: GetUserFollowingObjectsEndpoint;
   getUserAuthorityGrantors: GetUserAuthorityGrantorsEndpoint;

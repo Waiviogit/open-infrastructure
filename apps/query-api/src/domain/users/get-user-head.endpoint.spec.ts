@@ -59,8 +59,14 @@ describe('GetUserHeadEndpoint', () => {
       reputation: 61,
       wobjectsWeight: 12.5,
     });
-    const { is_following, viewer_bell, ...profileWithoutViewer } = mapAccountToUserProfileView(row, null);
-    expect({ is_following, viewer_bell }).toEqual({ is_following: false, viewer_bell: false });
+    const { is_following, viewer_bell, muted_by_viewer, muted_by_governance, ...profileWithoutViewer } =
+      mapAccountToUserProfileView(row, null);
+    expect({ is_following, viewer_bell, muted_by_viewer, muted_by_governance }).toEqual({
+      is_following: false,
+      viewer_bell: false,
+      muted_by_viewer: false,
+      muted_by_governance: false,
+    });
     expect(head).toEqual(profileWithoutViewer);
   });
 

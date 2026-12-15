@@ -3,7 +3,12 @@ import { HiveClient } from '@opden-data-layer/clients';
 import type { HiveContentType } from '@opden-data-layer/clients';
 import type { SupportedCurrency } from '@opden-data-layer/core';
 
-import { AccountsCurrentRepository, PostsRepository } from '../../repositories';
+import {
+  AccountsCurrentRepository,
+  ModerationRepository,
+  PostsRepository,
+} from '../../repositories';
+import { ModerationScopeResolver, pruneBlockedDiscussion } from '../moderation';
 import { mapAccountToUserProfileView } from '../users/account-mapper';
 import { parsePostingMetadata } from '../users/parse-posting-metadata';
 import { resolveAvatarUrlFromHiveMetadata } from '../users/resolve-avatar-url-from-hive-metadata';
@@ -33,6 +38,8 @@ export class GetPostDiscussionEndpoint {
     private readonly accounts: AccountsCurrentRepository,
     private readonly postsRepo: PostsRepository,
     private readonly postRewardService: PostRewardService,
+    private readonly moderationScope: ModerationScopeResolver,
+    private readonly moderationRepo: ModerationRepository,
   ) {}
 
   async execute(
@@ -40,7 +47,16 @@ export class GetPostDiscussionEndpoint {
     permlink: string,
     viewerAccount?: string,
     currency: SupportedCurrency = 'USD',
+    governanceObjectIdFromHeader?: string,
   ): Promise<PostDiscussionResponseDto | null> {
+    const moderation = await this.moderationScope.resolve(
+      viewerAccount,
+      governanceObjectIdFromHeader,
+    );
+    if (await this.moderationRepo.isBlocked(author, permlink, moderation)) {
+      return null;
+    }
+
     const state = await this.hiveClient.getState(author, permlink);
     const content = state.content ?? {};
     const rootKey = postDiscussionKey(author, permlink);
@@ -66,7 +82,15 @@ export class GetPostDiscussionEndpoint {
       rebloggedInDb,
     );
 
-    const tree = buildPostDiscussionTree(content, author, permlink);
+    const fullTree = buildPostDiscussionTree(content, author, permlink);
+    const blockedIds = await this.moderationRepo.findBlockedKeys(
+      fullTree.commentKeys.flatMap((id) => {
+        const node = this.findNodeById(content, id);
+        return node ? [{ author: node.author.trim(), permlink: node.permlink.trim() }] : [];
+      }),
+      moderation,
+    );
+    const tree = pruneBlockedDiscussion(fullTree, blockedIds);
     const authorNames = new Set<string>();
     for (const id of tree.commentKeys) {
       const node = this.findNodeById(content, id);

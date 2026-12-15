@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 
 import type { Database } from '../database';
 import { KYSELY } from '../database';
+import { contentVisibleSql, type ModerationScope } from './moderation-visibility.sql';
 
 @Injectable()
 export class ThreadRepliesRepository {
@@ -14,7 +15,7 @@ export class ThreadRepliesRepository {
   async countUnreadOnUserThreads(
     profileName: string,
     cursorUnix: number | null,
-    mutedAuthors: readonly string[],
+    moderation: ModerationScope,
   ): Promise<number> {
     const trimmed = profileName.trim();
     if (trimmed.length === 0) {
@@ -40,14 +41,13 @@ export class ThreadRepliesRepository {
             sql<boolean>`EXISTS (SELECT 1 FROM unnest(threads.mentions) AS m WHERE LOWER(m) = LOWER(${trimmed}))`,
           ]),
         )
-        .where(sql<boolean>`LOWER(thread_replies.author) <> LOWER(${trimmed})`);
+        .where(sql<boolean>`LOWER(thread_replies.author) <> LOWER(${trimmed})`)
+        .where(
+          contentVisibleSql(sql`thread_replies.author`, sql`thread_replies.permlink`, moderation),
+        );
 
       if (cursorUnix !== null) {
         query = query.where('thread_replies.created_unix', '>', cursorUnix);
-      }
-
-      if (mutedAuthors.length > 0) {
-        query = query.where('thread_replies.author', 'not in', [...mutedAuthors]);
       }
 
       const row = await query.executeTakeFirst();

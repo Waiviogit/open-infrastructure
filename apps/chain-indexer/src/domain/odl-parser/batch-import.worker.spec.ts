@@ -74,6 +74,7 @@ function buildWorker(deps: {
     noopHandler('message_update'),
     noopHandler('message_delete'),
     noopHandler('message_context_exclude'),
+    noopHandler('post_hide'),
     noopHandler('shop_deselect'),
   ];
 
@@ -105,6 +106,7 @@ function buildWorker(deps: {
     handlers[15]! as never,
     handlers[16]! as never,
     handlers[17]! as never,
+    handlers[18]! as never,
     deps.reporter,
   );
 }

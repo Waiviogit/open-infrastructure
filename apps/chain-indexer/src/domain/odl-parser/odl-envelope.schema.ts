@@ -166,6 +166,7 @@ const batchImportChildEventSchema = z.object({
     'user_shop_deselect',
     'update_user_metadata',
     'batch_import',
+    'post_hide',
     ...OSL_MESSAGING_ACTIONS,
   ]),
   v: z.number().int().min(1),

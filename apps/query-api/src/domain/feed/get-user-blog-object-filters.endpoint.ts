@@ -6,6 +6,7 @@ import {
   AggregatedObjectRepository,
   PostsRepository,
 } from '../../repositories';
+import { ModerationScopeResolver } from '../moderation';
 import { ObjectProjectionService } from '../object-projection';
 import type { UserBlogObjectFiltersQuery } from './schemas/user-blog-object-filters.schema';
 import { USER_BLOG_OBJECT_FILTERS_MAX } from './schemas/user-blog-object-filters.schema';
@@ -39,6 +40,7 @@ export class GetUserBlogObjectFiltersEndpoint {
     private readonly aggregatedObjectRepo: AggregatedObjectRepository,
     private readonly objectViewService: ObjectViewService,
     private readonly objectProjection: ObjectProjectionService,
+    private readonly moderationScope: ModerationScopeResolver,
   ) {}
 
   async execute(
@@ -62,7 +64,15 @@ export class GetUserBlogObjectFiltersEndpoint {
       0,
       USER_BLOG_OBJECT_FILTERS_MAX,
     );
-    const facetRows = await this.postsRepo.findUserBlogObjectFacets(name, activeObjectIds);
+    const moderation = await this.moderationScope.resolve(
+      viewerAccount,
+      governanceObjectIdFromHeader,
+    );
+    const facetRows = await this.postsRepo.findUserBlogObjectFacets(
+      name,
+      moderation,
+      activeObjectIds,
+    );
     if (facetRows.length === 0) {
       return { items: [] };
     }

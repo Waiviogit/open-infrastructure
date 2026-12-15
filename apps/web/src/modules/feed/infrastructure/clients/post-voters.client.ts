@@ -16,6 +16,7 @@ export type FetchPostVotersParams = {
 
 export async function fetchPostVoters(
   params: FetchPostVotersParams,
+  viewer?: string | null,
 ): Promise<PostVotersPageApi | null> {
   const search = new URLSearchParams({
     direction: params.direction,
@@ -32,5 +33,9 @@ export async function fetchPostVoters(
   }
 
   const path = `/query/v1/posts/${encodeURIComponent(params.author)}/${encodeURIComponent(params.permlink)}/voters?${search.toString()}`;
-  return queryApiFetchLive<PostVotersPageApi>(path);
+  const headers: Record<string, string> = {};
+  if (viewer != null && viewer.trim() !== '') {
+    headers['X-Viewer'] = viewer.trim();
+  }
+  return queryApiFetchLive<PostVotersPageApi>(path, { headers });
 }

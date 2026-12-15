@@ -14,10 +14,17 @@ export interface UserProfileView {
   is_following: boolean;
   /** Bell flag on that subscription; false when not following or bell is null. */
   viewer_bell: boolean;
+  /** True when `X-Viewer` has muted this account (`user_account_mutes`). */
+  muted_by_viewer: boolean;
+  /** True when a governance moderator has muted this account and it is not whitelisted. */
+  muted_by_governance: boolean;
 }
 
 /**
  * `GET /users/:name/head` — the profile without viewer fields, from the indexed account row only
  * (no live Hive metadata).
  */
-export type UserHeadView = Omit<UserProfileView, 'is_following' | 'viewer_bell'>;
+export type UserHeadView = Omit<
+  UserProfileView,
+  'is_following' | 'viewer_bell' | 'muted_by_viewer' | 'muted_by_governance'
+>;

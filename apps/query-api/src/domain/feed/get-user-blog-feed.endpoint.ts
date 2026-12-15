@@ -7,6 +7,7 @@ import {
   type FeedBranchRow,
 } from '../../repositories';
 import { GovernanceResolverService } from '../governance';
+import { ModerationScopeResolver } from '../moderation';
 import { ObjectProjectionService } from '../object-projection';
 import { decodeFeedCursor, encodeFeedCursor } from './feed-cursor';
 import { buildFeedStoryItemsFromPostPage } from './build-feed-story-items-from-post-page';
@@ -26,6 +27,7 @@ export class GetUserBlogFeedEndpoint {
     private readonly governanceResolver: GovernanceResolverService,
     private readonly objectProjection: ObjectProjectionService,
     private readonly postRewardService: PostRewardService,
+    private readonly moderationScope: ModerationScopeResolver,
   ) {}
 
   async execute(
@@ -51,8 +53,14 @@ export class GetUserBlogFeedEndpoint {
       };
     }
 
+    const moderation = await this.moderationScope.resolve(
+      viewerAccount,
+      governanceObjectIdFromHeader,
+    );
+
     const feedRows = await this.postsRepo.findUserBlogFeed(
       accountName,
+      moderation,
       cursorPayload,
       limitPlusOne,
       body.object_ids,

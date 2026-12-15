@@ -7,6 +7,7 @@ import {
   type LinkType,
 } from '@opden-data-layer/core';
 import type { ResolvedObjectView } from '@opden-data-layer/objects-domain';
+import type { ModerationScope } from '../../repositories/moderation-visibility.sql';
 import type {
   ObjectNewsFeedFilter,
   ObjectPostFeedScope,
@@ -212,13 +213,13 @@ function dedupePostRefs(refs: PostAuthorPermlinkRef[]): PostAuthorPermlinkRef[] 
 export function buildObjectPostFeedScope(params: {
   view: ResolvedObjectView;
   linkedObjectIds: string[];
-  mutedAuthors: string[];
+  moderation: ModerationScope;
   locale: string;
   viewerAccount?: string;
   viewerVotes: ViewerUpdateVotes;
   maxPinned: number;
 }): ObjectPostFeedScope {
-  const { view, linkedObjectIds, mutedAuthors, locale, viewerAccount, viewerVotes, maxPinned } =
+  const { view, linkedObjectIds, moderation, locale, viewerAccount, viewerVotes, maxPinned } =
     params;
   const newsFilter = parseNewsFeedFilter(view);
   const newsFeedMode = view.object_type === NEWSFEED_OBJECT_TYPE;
@@ -253,7 +254,7 @@ export function buildObjectPostFeedScope(params: {
     pinnedPostRefs: pins.pinnedRefs,
     viewerPinnedPostRefs: pins.viewerPinnedRefs,
     removePostRefs: pins.removeRefs,
-    mutedAuthors: [...new Set(mutedAuthors.map((a) => a.trim()).filter(Boolean))],
+    moderation,
     newsFeedAuthorsOnly: Boolean(newsFeedMode && newsFilter && newsFilter.authors.length > 0),
   };
 }

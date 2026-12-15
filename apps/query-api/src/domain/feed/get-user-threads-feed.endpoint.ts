@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import {
   AccountsCurrentRepository,
   ThreadsRepository,
-  UserAccountMutesRepository,
 } from '../../repositories';
+import { ModerationScopeResolver } from '../moderation';
 import { decodeFeedCursor } from './feed-cursor';
 import type { UserBlogFeedResponse } from './feed-story-dtos';
 import type { UserThreadsFeedBody } from './schemas/user-threads-feed.schema';
@@ -14,13 +14,14 @@ export class GetUserThreadsFeedEndpoint {
   constructor(
     private readonly threadsRepo: ThreadsRepository,
     private readonly accounts: AccountsCurrentRepository,
-    private readonly userAccountMutesRepo: UserAccountMutesRepository,
+    private readonly moderationScope: ModerationScopeResolver,
   ) {}
 
   async execute(
     profileAccountName: string,
     body: UserThreadsFeedBody,
     viewerAccount?: string,
+    governanceObjectIdFromHeader?: string,
   ): Promise<UserBlogFeedResponse | null> {
     const accountRow = await this.accounts.findByName(profileAccountName);
     if (!accountRow) {
@@ -38,15 +39,14 @@ export class GetUserThreadsFeedEndpoint {
       };
     }
 
-    const viewerTrimmed = viewerAccount?.trim() ?? '';
-    const mutedAuthors =
-      viewerTrimmed.length > 0
-        ? await this.userAccountMutesRepo.listMutedForMuters([viewerTrimmed])
-        : [];
+    const moderation = await this.moderationScope.resolve(
+      viewerAccount,
+      governanceObjectIdFromHeader,
+    );
 
     const threadRows = await this.threadsRepo.findUserThreadsFeed(
       profileAccountName,
-      mutedAuthors,
+      moderation,
       cursorPayload,
       body.sort,
       limitPlusOne,

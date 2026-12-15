@@ -18,6 +18,8 @@ function profile(overrides: Partial<UserProfileView> = {}): UserProfileView {
     wobjectsWeight: 469.18,
     is_following: false,
     viewer_bell: false,
+    muted_by_viewer: false,
+    muted_by_governance: false,
     ...overrides,
   };
 }

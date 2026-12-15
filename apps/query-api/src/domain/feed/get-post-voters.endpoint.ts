@@ -7,11 +7,13 @@ import { Post } from '@opden-data-layer/odl-db-types';
 
 import {
   AccountsCurrentRepository,
+  ModerationRepository,
   PostsRepository,
   ThreadsRepository,
   type PostVoterDbRow,
   type VoteDirection,
 } from '../../repositories';
+import { ModerationScopeResolver } from '../moderation';
 import { mapAccountToUserProfileView } from '../users/account-mapper';
 import {
   buildVoteValueContextFromPost,
@@ -56,6 +58,8 @@ export class GetPostVotersEndpoint {
     private readonly accounts: AccountsCurrentRepository,
     private readonly hiveClient: HiveClient,
     private readonly ratesCache: PostRewardRatesCache,
+    private readonly moderationScope: ModerationScopeResolver,
+    private readonly moderationRepo: ModerationRepository,
   ) {}
 
   async execute(
@@ -63,7 +67,17 @@ export class GetPostVotersEndpoint {
     permlink: string,
     query: PostVotersQuery,
     currency: SupportedCurrency,
+    viewerAccount?: string,
+    governanceObjectIdFromHeader?: string,
   ): Promise<PostVotersPageDto | null> {
+    const moderation = await this.moderationScope.resolve(
+      viewerAccount,
+      governanceObjectIdFromHeader,
+    );
+    if (await this.moderationRepo.isBlocked(author, permlink, moderation)) {
+      return null;
+    }
+
     const direction = query.direction;
     const limit = query.limit ?? VOTERS_PAGE_LIMIT;
     const cursor = decodeVotersCursor(query.cursor);

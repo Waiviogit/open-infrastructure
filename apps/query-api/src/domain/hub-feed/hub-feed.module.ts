@@ -4,6 +4,7 @@ import { ObjectsDomainModule } from '@opden-data-layer/objects-domain';
 import { RepositoriesModule } from '../../repositories';
 import { FeedModule } from '../feed/feed.module';
 import { GovernanceModule } from '../governance';
+import { ModerationModule } from '../moderation';
 import { ObjectProjectionModule } from '../object-projection';
 import { ObjectUpdatesModule } from '../object-updates/object-updates.module';
 import { GetHubActivityFeedEndpoint } from './get-hub-activity-feed.endpoint';
@@ -22,6 +23,7 @@ import { HubFeedFilterSnapshotService } from './hub-feed-filter-snapshot.service
     RepositoriesModule,
     ObjectsDomainModule,
     GovernanceModule,
+    ModerationModule,
     ObjectProjectionModule,
     FeedModule,
     ObjectUpdatesModule,

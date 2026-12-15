@@ -1,6 +1,7 @@
 import {
   buildHiveEngineDepositPayload,
   buildOslHiveEngineDepositOp,
+  buildOslPostHideOp,
   buildOslUpdateUserMetadataOp,
   buildOslUpdateUserNotificationSettingsOp,
 } from './osl-operations';
@@ -191,5 +192,44 @@ describe('osl-operations', () => {
       locale: 'en-US',
       hide_favorite_objects: true,
     });
+  });
+});
+
+describe('buildOslPostHideOp', () => {
+  it('wraps a hide of author/permlink in one post_hide event signed with the posting key', () => {
+    const op = buildOslPostHideOp({
+      id: 'osl-mainnet',
+      account: 'bob',
+      author: 'alice',
+      permlink: 'p1',
+      action: 'hide',
+    });
+
+    expect(op.type).toBe('custom_json');
+    expect(op.id).toBe('osl-mainnet');
+    expect(op.required_posting_auths).toEqual(['bob']);
+    expect(op.required_auths).toEqual([]);
+    expect(JSON.parse(op.json)).toEqual({
+      events: [
+        {
+          action: 'post_hide',
+          v: 1,
+          payload: { author: 'alice', permlink: 'p1', action: 'hide' },
+        },
+      ],
+    });
+  });
+
+  it('carries the unhide action', () => {
+    const op = buildOslPostHideOp({
+      id: 'osl-mainnet',
+      account: 'bob',
+      author: 'alice',
+      permlink: 'p1',
+      action: 'unhide',
+    });
+
+    const parsed = JSON.parse(op.json) as { events: { payload: { action: string } }[] };
+    expect(parsed.events[0]?.payload.action).toBe('unhide');
   });
 });

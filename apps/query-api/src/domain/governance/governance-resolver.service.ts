@@ -14,15 +14,36 @@ import { GOVERNANCE_SNAPSHOT_CACHE_TTL_SEC } from '../../constants/cache.constan
 import { GOVERNANCE_UPDATE_TYPES } from './governance.constants';
 import { mergeGovernanceSnapshots } from './merge-governance-snapshots';
 
-type CachedSnapshot = {
+/**
+ * Accounts whose Hive mutes and post hides apply app-wide under one governance object,
+ * with the accounts that object exempts from those mutes.
+ * @see docs/spec/content-moderation.md
+ */
+export interface GovernanceMuteGroup {
+  muters: string[];
+  whitelist: string[];
+}
+
+export interface ResolvedGovernance {
   snapshot: GovernanceSnapshot;
+  muteGroup: GovernanceMuteGroup;
+}
+
+const EMPTY_RESOLVED_GOVERNANCE: ResolvedGovernance = {
+  snapshot: DEFAULT_GOVERNANCE_SNAPSHOT,
+  muteGroup: { muters: [], whitelist: [] },
+};
+
+type CachedGovernance = {
+  snapshot: GovernanceSnapshot;
+  muteGroups: GovernanceMuteGroup[];
   expiresAt: number;
 };
 
 @Injectable()
 export class GovernanceResolverService {
   private readonly logger = new Logger(GovernanceResolverService.name);
-  private readonly snapshotCache = new Map<string, CachedSnapshot>();
+  private readonly snapshotCache = new Map<string, CachedGovernance>();
 
   constructor(
     private readonly aggregatedObjectRepo: AggregatedObjectRepository,
@@ -32,16 +53,25 @@ export class GovernanceResolverService {
   ) {}
 
   async resolve(objectId: string): Promise<GovernanceSnapshot> {
+    return (await this.resolveWithMuteGroup(objectId)).snapshot;
+  }
+
+  /**
+   * Resolved snapshot plus the muter accounts behind its `muted` list: the merged `moderators`
+   * and the moderators of every object inherited with the `muted` scope.
+   */
+  async resolveWithMuteGroup(objectId: string): Promise<ResolvedGovernance> {
     const { objects, voterWaivPowers } = await this.aggregatedObjectRepo.loadByObjectIds([objectId], {
       includeRankVoteProjection: false,
     });
     const root = objects[0];
     if (!root || root.core.object_type !== OBJECT_TYPES.GOVERNANCE) {
-      return DEFAULT_GOVERNANCE_SNAPSHOT;
+      return EMPTY_RESOLVED_GOVERNANCE;
     }
 
     const rootView = this.resolveFilteredView(root, voterWaivPowers);
     const snapshot = assembleSnapshot(rootView);
+    const inheritedMuters: string[] = [];
 
     const inheritedIds = uniqueIds(snapshot.inherits_from.map((e) => e.object_id));
     if (inheritedIds.length > 0) {
@@ -61,41 +91,64 @@ export class GovernanceResolverService {
         const childView = this.resolveFilteredView(childAgg, voterWaivPowers);
         const childSnap = assembleSnapshot(childView);
         await this.applyModeratorMutes(childSnap);
+        if (entry.scope.includes('muted')) {
+          inheritedMuters.push(...childSnap.moderators);
+        }
         mergeInheritedScopes(snapshot, childSnap, entry.scope);
       }
     }
 
     await this.applyModeratorMutes(snapshot);
     applyWhitelistToMuted(snapshot);
-    return snapshot;
+    return {
+      snapshot,
+      muteGroup: {
+        muters: dedupeStrings([...snapshot.moderators, ...inheritedMuters]),
+        whitelist: [...snapshot.whitelist],
+      },
+    };
   }
 
   /**
    * Resolves platform governance from config, optionally merges with a header-specified governance object.
    */
   async resolveMergedForObjectView(optionalHeaderObjectId?: string): Promise<GovernanceSnapshot> {
+    return (await this.resolveMergedCached(optionalHeaderObjectId)).snapshot;
+  }
+
+  /**
+   * Mute groups of the platform governance and, when given, the header governance object.
+   * Each group keeps its own whitelist, the same way the merged `muted` list is built.
+   */
+  async resolveMuteGroups(optionalHeaderObjectId?: string): Promise<GovernanceMuteGroup[]> {
+    return (await this.resolveMergedCached(optionalHeaderObjectId)).muteGroups;
+  }
+
+  private async resolveMergedCached(optionalHeaderObjectId?: string): Promise<CachedGovernance> {
     const governanceObjectId = (this.config.get<string>('governance.objectId') ?? '').trim();
     const headerId = optionalHeaderObjectId?.trim() ?? '';
     const cacheKey = `${governanceObjectId}\0${headerId}`;
     const now = Date.now();
     const cached = this.snapshotCache.get(cacheKey);
     if (cached && cached.expiresAt > now) {
-      return cached.snapshot;
+      return cached;
     }
 
     const base =
       governanceObjectId.length > 0
-        ? await this.resolve(governanceObjectId)
-        : DEFAULT_GOVERNANCE_SNAPSHOT;
+        ? await this.resolveWithMuteGroup(governanceObjectId)
+        : EMPTY_RESOLVED_GOVERNANCE;
+    const overlay = headerId.length === 0 ? null : await this.resolveWithMuteGroup(headerId);
 
-    const merged =
-      headerId.length === 0 ? base : mergeGovernanceSnapshots(await this.resolve(headerId), base);
-
-    this.snapshotCache.set(cacheKey, {
-      snapshot: merged,
+    const entry: CachedGovernance = {
+      snapshot: overlay ? mergeGovernanceSnapshots(overlay.snapshot, base.snapshot) : base.snapshot,
+      muteGroups: [base.muteGroup, ...(overlay ? [overlay.muteGroup] : [])].filter(
+        (group) => group.muters.length > 0,
+      ),
       expiresAt: now + GOVERNANCE_SNAPSHOT_CACHE_TTL_SEC * 1000,
-    });
-    return merged;
+    };
+    this.snapshotCache.set(cacheKey, entry);
+    return entry;
   }
 
   private resolveFilteredView(agg: AggregatedObject, voterWaivPowers: Map<string, number>) {

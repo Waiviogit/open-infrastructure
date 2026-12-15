@@ -4,6 +4,8 @@ import type { AccountsCurrentRepository } from '../../repositories/accounts-curr
 import type { AggregatedObjectRepository } from '../../repositories/aggregated-object.repository';
 import type { ObjectViewService } from '@opden-data-layer/objects-domain';
 import type { ObjectProjectionService } from '../object-projection';
+import type { ModerationScope } from '../../repositories/moderation-visibility.sql';
+import type { ModerationScopeResolver } from '../moderation';
 
 describe('GetUserBlogObjectFiltersEndpoint', () => {
   it('returns empty items when account is missing', async () => {
@@ -14,6 +16,7 @@ describe('GetUserBlogObjectFiltersEndpoint', () => {
       {} as AggregatedObjectRepository,
       {} as ObjectViewService,
       {} as ObjectProjectionService,
+      {} as ModerationScopeResolver,
     );
 
     const result = await endpoint.execute('missing', { objects: [] }, 'en-US');
@@ -44,17 +47,26 @@ describe('GetUserBlogObjectFiltersEndpoint', () => {
       ]),
     };
 
+    const scope: ModerationScope = {
+      viewer: 'bob',
+      muteGroups: [{ muters: ['mod1'], whitelist: [] }],
+      hiders: ['mod1', 'bob'],
+    };
+    const moderationScope = { resolve: jest.fn().mockResolvedValue(scope) };
+
     const endpoint = new GetUserBlogObjectFiltersEndpoint(
       accounts as never,
       postsRepo as never,
       aggregatedObjectRepo as never,
       objectViewService as never,
       objectProjection as never,
+      moderationScope as never,
     );
 
-    const result = await endpoint.execute('alice', { objects: [] }, 'en-US');
+    const result = await endpoint.execute('alice', { objects: [] }, 'en-US', 'gov-h', 'bob');
 
-    expect(postsRepo.findUserBlogObjectFacets).toHaveBeenCalledWith('alice', []);
+    expect(moderationScope.resolve).toHaveBeenCalledWith('bob', 'gov-h');
+    expect(postsRepo.findUserBlogObjectFacets).toHaveBeenCalledWith('alice', scope, []);
     expect(result?.items).toEqual([
       { object_id: 'waivio', name: 'Waivio', count: 5 },
       { object_id: 'no-name', name: 'no-name', count: 1 },

@@ -437,6 +437,19 @@ export const QUERY_MCP_TOOL_CATALOG: readonly QueryMcpToolCatalogEntry[] = [
     specPath: 'docs/apps/query-api/spec/user-social-lists.md',
   },
   {
+    name: 'get_user_hidden_posts',
+    description:
+      'Posts, comments and threads the account has hidden (post_hide), most recently hidden first.',
+    httpEquivalent: 'GET /query/v1/users/:name/hidden-posts',
+    specPath: 'docs/apps/query-api/spec/user-moderation-lists.md',
+  },
+  {
+    name: 'get_user_muted_accounts',
+    description: 'Accounts the user has muted (Hive follow / ignore), by name.',
+    httpEquivalent: 'GET /query/v1/users/:name/muted',
+    specPath: 'docs/apps/query-api/spec/user-moderation-lists.md',
+  },
+  {
     name: 'get_user_following',
     description: 'Accounts the user follows.',
     httpEquivalent: 'GET /query/v1/users/:name/following',

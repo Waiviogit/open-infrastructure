@@ -106,6 +106,7 @@ export interface OdlDatabase {
   messages: MessagesTable;
   message_tombstones: MessageTombstonesTable;
   message_context_exclusions: MessageContextExclusionsTable;
+  post_hides: PostHidesTable;
   activity_message_notes: ActivityMessageNotesTable;
   api_keys: ApiKeysTable;
   feed_activity_buckets: FeedActivityBucketsTable;
@@ -1699,6 +1700,21 @@ export interface MessageContextExclusionsTable {
 
 export type MessageContextExclusion = Selectable<MessageContextExclusionsTable>;
 export type NewMessageContextExclusion = Insertable<MessageContextExclusionsTable>;
+
+/**
+ * Hidden Hive content (post, comment or thread) keyed by `(author, permlink)`, one row per hider.
+ * @see docs/spec/content-moderation.md
+ */
+export interface PostHidesTable {
+  hider: string;
+  author: string;
+  permlink: string;
+  hidden_at_unix: number;
+  event_seq: bigint;
+}
+
+export type PostHide = Selectable<PostHidesTable>;
+export type NewPostHide = Insertable<PostHidesTable>;
 
 /** Private per-account notes on an activity message (query-api, JWT subject only). */
 export interface ActivityMessageNotesTable {

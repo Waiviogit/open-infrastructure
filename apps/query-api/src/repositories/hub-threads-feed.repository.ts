@@ -5,7 +5,6 @@ import type { Thread } from '@opden-data-layer/odl-db-types';
 import type { Database } from '../database';
 import { KYSELY } from '../database';
 import {
-  notInAuthorsSql,
   scoreKeysetBeforeSql,
   timeKeysetBeforeSql,
   viewerObjectIdsSql,
@@ -13,10 +12,14 @@ import {
   type ScoreKeysetCursor,
   type TimeKeysetCursor,
 } from './hub-feed-scope.sql';
+import { contentVisibleSql, type ModerationScope } from './moderation-visibility.sql';
 
 const LIVE = sql<boolean>`t.deleted = false`;
 const TIME_BEFORE = (cursor: TimeKeysetCursor | null) =>
   timeKeysetBeforeSql(sql`t.created_unix`, sql`t.author`, sql`t.permlink`, cursor);
+/** Author not muted and thread not hidden for the request's moderation scope. */
+const VISIBLE = (scope: ModerationScope) =>
+  contentVisibleSql(sql`t.author`, sql`t.permlink`, scope);
 const NEWEST_FIRST = sql`ORDER BY t.created_unix DESC, t.author DESC, t.permlink DESC`;
 
 /** Score expression for a ranked thread page (also used to build the next cursor). */
@@ -36,7 +39,7 @@ export class HubThreadsFeedRepository {
   constructor(@Inject(KYSELY) private readonly db: Kysely<Database>) {}
 
   async findNew(
-    excludedAuthors: readonly string[],
+    scope: ModerationScope,
     cursor: TimeKeysetCursor | null,
     limitPlusOne: number,
   ): Promise<Thread[]> {
@@ -44,7 +47,7 @@ export class HubThreadsFeedRepository {
       SELECT t.*
       FROM threads AS t
       WHERE ${LIVE}
-        AND ${notInAuthorsSql(sql`t.author`, excludedAuthors)}
+        AND ${VISIBLE(scope)}
         AND ${TIME_BEFORE(cursor)}
       ${NEWEST_FIRST}
       LIMIT ${limitPlusOne}
@@ -55,7 +58,7 @@ export class HubThreadsFeedRepository {
   async findRanked(
     metric: HubRankedMetric,
     windowStart: number,
-    excludedAuthors: readonly string[],
+    scope: ModerationScope,
     cursor: ScoreKeysetCursor | null,
     limitPlusOne: number,
   ): Promise<Thread[]> {
@@ -65,7 +68,7 @@ export class HubThreadsFeedRepository {
       FROM threads AS t
       WHERE ${LIVE}
         AND t.created_unix >= ${windowStart}
-        AND ${notInAuthorsSql(sql`t.author`, excludedAuthors)}
+        AND ${VISIBLE(scope)}
         AND ${scoreKeysetBeforeSql(score, sql`t.author`, sql`t.permlink`, cursor)}
       ORDER BY ${score} DESC, t.author DESC, t.permlink DESC
       LIMIT ${limitPlusOne}
@@ -78,11 +81,11 @@ export class HubThreadsFeedRepository {
    */
   async findMy(
     viewer: string,
-    excludedAuthors: readonly string[],
+    scope: ModerationScope,
     cursor: TimeKeysetCursor | null,
     limitPlusOne: number,
   ): Promise<Thread[]> {
-    const excluded = notInAuthorsSql(sql`t.author`, excludedAuthors);
+    const visible = VISIBLE(scope);
     return this.page(sql<Thread>`
       SELECT t.*
       FROM threads AS t
@@ -96,7 +99,7 @@ export class HubThreadsFeedRepository {
             WHERE t.author = us.following
               AND ${LIVE}
               AND t.bulk_message = false
-              AND ${excluded}
+              AND ${visible}
               AND ${TIME_BEFORE(cursor)}
             ${NEWEST_FIRST}
             LIMIT ${limitPlusOne}
@@ -108,7 +111,7 @@ export class HubThreadsFeedRepository {
           SELECT t.author, t.permlink
           FROM threads AS t
           WHERE ${LIVE}
-            AND ${excluded}
+            AND ${visible}
             AND ${TIME_BEFORE(cursor)}
             AND t.hashtags && ARRAY${viewerObjectIdsSql(viewer)}
           ${NEWEST_FIRST}
@@ -124,6 +127,7 @@ export class HubThreadsFeedRepository {
   /** Own non-bulk threads of one account (no mentions — matches the rail counter). */
   async findByAuthor(
     author: string,
+    scope: ModerationScope,
     cursor: TimeKeysetCursor | null,
     limitPlusOne: number,
   ): Promise<Thread[]> {
@@ -133,6 +137,7 @@ export class HubThreadsFeedRepository {
       WHERE t.author = ${author}
         AND ${LIVE}
         AND t.bulk_message = false
+        AND ${VISIBLE(scope)}
         AND ${TIME_BEFORE(cursor)}
       ${NEWEST_FIRST}
       LIMIT ${limitPlusOne}
@@ -142,7 +147,7 @@ export class HubThreadsFeedRepository {
   /** Threads whose hashtags contain one object id. */
   async findByObject(
     objectId: string,
-    excludedAuthors: readonly string[],
+    scope: ModerationScope,
     cursor: TimeKeysetCursor | null,
     limitPlusOne: number,
   ): Promise<Thread[]> {
@@ -151,7 +156,7 @@ export class HubThreadsFeedRepository {
       FROM threads AS t
       WHERE ${LIVE}
         AND t.hashtags @> ARRAY[${objectId}]::text[]
-        AND ${notInAuthorsSql(sql`t.author`, excludedAuthors)}
+        AND ${VISIBLE(scope)}
         AND ${TIME_BEFORE(cursor)}
       ${NEWEST_FIRST}
       LIMIT ${limitPlusOne}

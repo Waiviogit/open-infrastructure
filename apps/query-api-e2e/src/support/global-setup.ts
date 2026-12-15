@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { waitForPortOpen } from '@nx/node/utils';
 
 import {
+  E2E_GOVERNANCE_OBJECT_ID,
   E2E_HOST,
   E2E_JWT_SECRET,
   resolveE2ePort,
@@ -29,6 +30,7 @@ function buildServerEnv(postgresUrl: string, port: number): NodeJS.ProcessEnv {
     NODE_ENV: 'test',
     PORT: String(port),
     JWT_SECRET: E2E_JWT_SECRET,
+    GOVERNANCE_OBJECT_ID: E2E_GOVERNANCE_OBJECT_ID,
     REDIS_URI: resolveE2eRedisUri(),
     POSTGRES_HOST: url.hostname,
     POSTGRES_PORT: url.port || '5432',

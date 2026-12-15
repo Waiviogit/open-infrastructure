@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { RepositoriesModule } from '../../repositories';
+import { ModerationModule } from '../moderation';
 import { GetUserHeadEndpoint } from './get-user-head.endpoint';
 import { GetUserProfileEndpoint } from './get-user-profile.endpoint';
 import { GetUserNotificationSettingsEndpoint } from './get-user-notification-settings.endpoint';
@@ -10,7 +11,7 @@ import { WaivDieselPoolCache } from './waiv-diesel-pool.cache';
 import { WaivRewardPoolCache } from './waiv-reward-pool.cache';
 
 @Module({
-  imports: [RepositoriesModule],
+  imports: [RepositoriesModule, ModerationModule],
   providers: [
     GetUserProfileEndpoint,
     GetUserHeadEndpoint,

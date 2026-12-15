@@ -6,6 +6,7 @@ import type { McpToolDeps } from '../mcp-tool.deps';
 import { VOTERS_PAGE_LIMIT } from '../../domain/feed/feed.constants';
 import {
   jsonToolResult,
+  mcpLocaleContextFields,
   pickMcpContext,
   resolveMcpCountry,
   toolError,
@@ -19,7 +20,8 @@ const postKeyFields = {
 
 const postDiscussionSchema = z.object({
   ...postKeyFields,
-  viewer: z.string().optional().describe('Hive account name of the viewer'),
+  viewer: mcpLocaleContextFields.viewer,
+  governance_object_id: mcpLocaleContextFields.governance_object_id,
   currency: z
     .enum(SUPPORTED_CURRENCIES)
     .default('USD')
@@ -39,6 +41,8 @@ const postVotersSchema = z.object({
     .enum(SUPPORTED_CURRENCIES)
     .default('USD')
     .describe('Fiat currency for per-voter value labels'),
+  viewer: mcpLocaleContextFields.viewer,
+  governance_object_id: mcpLocaleContextFields.governance_object_id,
 });
 
 export function registerPostTools(server: McpServer, deps: McpToolDeps): void {
@@ -92,6 +96,7 @@ export function registerPostTools(server: McpServer, deps: McpToolDeps): void {
         args.permlink,
         args.viewer?.trim() || undefined,
         args.currency,
+        args.governance_object_id?.trim() || undefined,
       );
       if (!result) {
         return toolError(`Discussion not found: ${args.author}/${args.permlink}`);
@@ -148,6 +153,8 @@ export function registerPostTools(server: McpServer, deps: McpToolDeps): void {
           cursor: args.cursor,
         },
         args.currency,
+        args.viewer?.trim() || undefined,
+        args.governance_object_id?.trim() || undefined,
       );
       if (!result) {
         return toolError(`Voters not found: ${args.author}/${args.permlink}`);

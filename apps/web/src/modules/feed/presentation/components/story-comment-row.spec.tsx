@@ -10,6 +10,30 @@ import type { DiscussionCommentView } from '../../application/mappers/feed-story
 import { StoryCommentRow } from './story-comment-row';
 
 const mockLoadEditTarget = jest.fn();
+const mockModeration = {
+  pending: false,
+  error: null,
+  hidden: false,
+  authorMuted: false,
+  hide: jest.fn(),
+  muteConfirmOpen: false,
+  requestMute: jest.fn(),
+  cancelMute: jest.fn(),
+  confirmMute: jest.fn(),
+};
+
+jest.mock('@/modules/moderation', () => ({
+  useContentModeration: () => mockModeration,
+  ContentModerationFeedback: () => null,
+}));
+
+jest.mock('./story-overflow-menu', () => ({
+  StoryOverflowMenu: ({ moderation }: { moderation: { onHide: () => void } }) => (
+    <button type="button" data-testid="comment-menu" onClick={moderation.onHide}>
+      menu
+    </button>
+  ),
+}));
 
 jest.mock('@/i18n/providers/i18n-provider', () => ({
   useI18n: () => ({ t: (key: string) => key, locale: 'en-US' }),
@@ -83,6 +107,38 @@ function renderRow(currentUsername: string | null) {
     />,
   );
 }
+
+describe('StoryCommentRow moderation', () => {
+  afterEach(() => {
+    mockModeration.hidden = false;
+    mockModeration.authorMuted = false;
+    mockModeration.hide.mockClear();
+  });
+
+  it("offers Hide / Mute to a signed-in viewer on someone else's comment only", () => {
+    const other = renderRow('bob');
+    fireEvent.click(screen.getByTestId('comment-menu'));
+    expect(mockModeration.hide).toHaveBeenCalledTimes(1);
+    other.unmount();
+
+    const own = renderRow('alice');
+    expect(screen.queryByTestId('comment-menu')).toBeNull();
+    own.unmount();
+
+    renderRow(null);
+    expect(screen.queryByTestId('comment-menu')).toBeNull();
+  });
+
+  it.each(['hidden', 'authorMuted'] as const)(
+    'drops the row when the viewer made it %s',
+    (flag) => {
+      mockModeration[flag] = true;
+      const { container } = renderRow('bob');
+
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
+});
 
 describe('StoryCommentRow edit', () => {
   beforeEach(() => {

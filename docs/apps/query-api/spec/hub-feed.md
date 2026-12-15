@@ -59,7 +59,7 @@ MCP: `get_hub_feed_posts`, `get_hub_feed_threads`, `get_hub_feed_activity`, `get
 
 Sorts per tab: Posts and Threads support `trending`, `hot`, `new`; Updates supports `trending`, `new`; Activity supports `new` only (messages have no votes or comments).
 
-Viewer mutes (`user_account_mutes`) exclude authors on every filter except `author`. Activity also applies governance mutes (`resolveActivityExcludedAuthors`).
+Posts and Threads leave out hidden content and muted authors on every filter, `author` included: the viewer's own hides and mutes plus those of governance moderators ([content-moderation.md](../../../spec/content-moderation.md)). Activity applies governance mutes with its own filter (`resolveActivityExcludedAuthors`).
 
 ## What each tab shows
 

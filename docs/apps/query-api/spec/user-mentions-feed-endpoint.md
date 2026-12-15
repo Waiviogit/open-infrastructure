@@ -26,6 +26,8 @@ Path parameter `name` is the Hive account name (3–32 chars, `[a-zA-Z0-9.-]`).
 
 **404** when there is no `accounts_current` row for `name` (same as blog / threads).
 
+**Moderation:** hidden posts and muted authors are left out — the viewer's own hides and mutes plus those of governance moderators ([content-moderation.md](../../../spec/content-moderation.md)).
+
 ## Request headers (optional)
 
 | Header | Role |

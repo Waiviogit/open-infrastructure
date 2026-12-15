@@ -53,7 +53,7 @@ Rows are sorted by computed fiat `valueUsd` descending (then `voter` ascending).
 
 | Status | When |
 |--------|------|
-| 404 | Unknown post/thread or no voter data on Hive fallback |
+| 404 | Unknown post/thread, no voter data on Hive fallback, or content that is hidden / by a muted author for the request (`X-Viewer`, `X-Governance-Object-Id`; [content-moderation.md](../../../spec/content-moderation.md)) |
 
 ## Verification
 

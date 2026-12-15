@@ -93,7 +93,7 @@ flowchart LR
 | [Object status](object-status.md) | `objects_core.status` materialized from vote-winning status updates + platform governance; `protected` is update-only; query-api exposes `active` only in discover/search |
 | [WAIV post reward](waiv-post-reward.md) | Root-post WAIV fields from HE `comments` parser; reconcile + finalize in scheduler |
 | [Hive Engine swaps](hive-engine-swaps.md) | Atomic `marketpools/swapTokens` rows in `hive_engine_swaps` from HE logs |
-| [OSL parser](osl-parser.md) | Open Social Layer `custom_json` (`osl-mainnet` / `osl-testnet`); [`hive_engine_deposit`](osl-hive-engine-deposit.md) → `hive_engine_deposit_records`; [`update_user_notification_settings`](osl-user-notification-settings.md) → `user_notification_settings`; [`update_user_metadata`](osl-user-metadata.md) → `user_metadata` |
+| [OSL parser](osl-parser.md) | Open Social Layer `custom_json` (`osl-mainnet` / `osl-testnet`); [`hive_engine_deposit`](osl-hive-engine-deposit.md) → `hive_engine_deposit_records`; [`update_user_notification_settings`](osl-user-notification-settings.md) → `user_notification_settings`; [`update_user_metadata`](osl-user-metadata.md) → `user_metadata`; [`post_hide`](../../../spec/content-moderation.md) → `post_hides` |
 
 **WAIV voting weight:** [waiv-power.md](../../../spec/waiv-power.md) — `user_object_powers`, ODL-triggered create events, Hive Engine stake/delegate increments.
 

@@ -12,6 +12,11 @@ import { isReplyFeedItem, viewerIsAuthor } from '../../domain/feed-item-kind';
 import { formatRelativeFeedTime, formatReputation } from './story-utils';
 import { StoryRewardBadge } from './story-reward-badge';
 import { useLoginModal } from '@/modules/auth';
+import {
+  ContentHiddenNotice,
+  ContentModerationFeedback,
+  useContentModeration,
+} from '@/modules/moderation';
 
 import { LinkedObjectsSection } from './linked-objects-section';
 import {
@@ -64,6 +69,23 @@ export function BlogPostScreen({
 
   const isModal = variant === 'modal';
   const [commentsExpanded, setCommentsExpanded] = useState(false);
+  const moderation = useContentModeration(
+    { author: story.authorName, permlink: story.permlink },
+    currentUsername,
+  );
+  const moderationMenu = {
+    kind: isReplyFeedItem(story.parentAuthor, undefined) ? ('comment' as const) : ('post' as const),
+    pending: moderation.pending,
+    onHide: moderation.hide,
+    onMute: moderation.requestMute,
+  };
+
+  if (moderation.authorMuted) {
+    return <ContentHiddenNotice reason="muted" account={story.authorName} />;
+  }
+  if (moderation.hidden) {
+    return <ContentHiddenNotice reason="hidden" />;
+  }
 
   const shellClass = isModal
     ? 'border-0 bg-transparent p-0 shadow-none'
@@ -157,6 +179,7 @@ export function BlogPostScreen({
               editHref={editHref}
               currentUsername={currentUsername}
               isOwnPost={isOwnPost}
+              moderation={moderationMenu}
             />
           ) : null}
         </header>
@@ -221,6 +244,7 @@ export function BlogPostScreen({
               editHref={editHref}
               currentUsername={currentUsername}
               isOwnPost={isOwnPost}
+              moderation={moderationMenu}
             />
           ) : null}
         </div>
@@ -230,6 +254,7 @@ export function BlogPostScreen({
           postAuthor={story.authorName}
         />
       </footer>
+      <ContentModerationFeedback account={story.authorName} controls={moderation} />
       {commentsExpanded ? (
         <>
           <StoryCommentsSection

@@ -25,7 +25,7 @@ The first post of the [Posts feed](object-posts-feed.md) for an **anonymous** vi
 2. Else the newest post of the feed scope (linked objects, group siblings, relisted sources, link / mention matches; removed posts excluded). `source: "latest"`.
 3. Else no post.
 
-The viewer's own pins and mutes do not change it; `X-Viewer` only affects vote / reblog / favorite flags of the returned post.
+The viewer's own pins do not change it; `X-Viewer` affects vote / reblog / favorite flags of the returned post. A post that is hidden or whose author is muted — by governance moderators or by the viewer — is skipped and the next candidate is used ([content-moderation.md](../../../spec/content-moderation.md)).
 
 ## Response
 

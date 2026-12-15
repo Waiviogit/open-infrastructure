@@ -11,6 +11,8 @@ describe('resolveSignedInRouteRedirect', () => {
     ['/notifications/settings', '/'],
     ['/edit-profile', '/sign-in'],
     ['/api-keys', '/sign-in'],
+    ['/hidden-posts', '/sign-in'],
+    ['/muted-users', '/sign-in'],
   ])('sends anonymous %s to %s', (pathname, target) => {
     expect(resolveSignedInRouteRedirect(pathname)).toBe(target);
   });

@@ -38,6 +38,13 @@ const userProfileViewSchema = registry.register(
       description:
         'Bell on that subscription (`user_subscriptions.bell`); false when not following or bell is null.',
     }),
+    muted_by_viewer: z.boolean().openapi({
+      description: 'True when `X-Viewer` has muted this account (`user_account_mutes`).',
+    }),
+    muted_by_governance: z.boolean().openapi({
+      description:
+        'True when a moderator of the platform governance (merged with `X-Governance-Object-Id`) has muted this account and it is not whitelisted. Its posts are hidden for everyone.',
+    }),
   }),
 );
 
@@ -62,7 +69,7 @@ registry.registerPath({
   tags: [queryApiOpenApiTags.users],
   summary: 'Get user profile by account name',
   description:
-    'Loads `accounts_current` by `name`, maps display fields from `alias`, `profile_image`, and parsed `posting_json_metadata`. When `X-Viewer` is set, includes `is_following` and `viewer_bell` from `user_subscriptions`.',
+    'Loads `accounts_current` by `name`, maps display fields from `alias`, `profile_image`, and parsed `posting_json_metadata`. When `X-Viewer` is set, includes `is_following` and `viewer_bell` from `user_subscriptions` and `muted_by_viewer`. `muted_by_governance` follows the moderation rules in `docs/spec/content-moderation.md`.',
   request: {
     params: z.object({ name: accountNameParam }),
     headers: z.object({

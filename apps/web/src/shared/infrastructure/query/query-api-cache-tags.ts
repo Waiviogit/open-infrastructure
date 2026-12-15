@@ -72,6 +72,16 @@ export const queryApiCacheTags = {
     `query-api:object:${objectId.trim()}:channel`,
   objectChannelMessages: (objectId: string) =>
     `query-api:object:${objectId.trim()}:channel-messages`,
+  /** One post, comment or thread read by key (`GET /posts/:author/:permlink`). */
+  post: (author: string, permlink: string) =>
+    `query-api:post:${author.trim().toLowerCase()}:${permlink.trim()}`,
+  /** Every single-post read of one author: a mute or unmute changes them all. */
+  postAuthor: (author: string) => `query-api:post-author:${author.trim().toLowerCase()}`,
+  /** Settings tab "Hidden posts" (`GET /users/:name/hidden-posts`). */
+  userHiddenPosts: (accountName: string) =>
+    `query-api:user:${accountName.trim().toLowerCase()}:hidden-posts`,
+  /** Settings tab "Muted users" (`GET /users/:name/muted`). */
+  userMuted: (accountName: string) => `query-api:user:${accountName.trim().toLowerCase()}:muted`,
   userNotificationSettings: (accountName: string) =>
     `query-api:user:${accountName.trim().toLowerCase()}:notification-settings`,
   userActivityFeed: (accountName: string, filtersKey = '') => {

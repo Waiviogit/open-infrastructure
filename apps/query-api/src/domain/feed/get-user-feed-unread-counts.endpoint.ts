@@ -7,8 +7,8 @@ import {
   PostRepliesRepository,
   ProfileFeedReadCursorRepository,
   ThreadRepliesRepository,
-  UserAccountMutesRepository,
 } from '../../repositories';
+import { ModerationScopeResolver } from '../moderation';
 import type { FeedUnreadCountsResponse } from './feed-unread.schema';
 
 @Injectable()
@@ -19,7 +19,7 @@ export class GetUserFeedUnreadCountsEndpoint {
     private readonly postRepliesRepo: PostRepliesRepository,
     private readonly threadRepliesRepo: ThreadRepliesRepository,
     private readonly messagingRepo: MessagingRepository,
-    private readonly userAccountMutesRepo: UserAccountMutesRepository,
+    private readonly moderationScope: ModerationScopeResolver,
   ) {}
 
   async execute(
@@ -40,18 +40,18 @@ export class GetUserFeedUnreadCountsEndpoint {
     }
 
     const cursors = await this.readCursorRepo.getCursors(account);
-    const mutedAuthors = await this.userAccountMutesRepo.listMutedForMuters([viewer]);
+    const moderation = await this.moderationScope.resolve(viewer);
 
     const [posts, threads, messages] = await Promise.all([
       this.postRepliesRepo.countUnreadOnUserPosts(
         account,
         cursors?.posts ?? null,
-        mutedAuthors,
+        moderation,
       ),
       this.threadRepliesRepo.countUnreadOnUserThreads(
         account,
         cursors?.threads ?? null,
-        mutedAuthors,
+        moderation,
       ),
       this.messagingRepo.countTotalUnreadForViewer(viewer),
     ]);

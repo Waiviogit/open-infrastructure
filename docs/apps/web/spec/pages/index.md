@@ -30,6 +30,7 @@ Every App Router `page.tsx` under `apps/web/src/app/` maps to a **route area** f
 | `/settings` | `settings/` | [page.md](settings/page.md) | `@/i18n`, `@/theme`, `@/shell-mode` |
 | `/edit-profile` | `settings/` | [edit-profile.md](settings/edit-profile.md) | `@/modules/profile-settings` — tools hub sidebar |
 | `/api-keys` | `api-keys/` | [page.md](api-keys/page.md) | `@/modules/api-keys` — tools hub sidebar |
+| `/hidden-posts`, `/muted-users` | `hidden-posts/`, `muted-users/` | [content-moderation.md](../content-moderation.md) | `@/modules/moderation` — tools hub sidebar |
 | `/notifications` | `notifications/` | [page.md](notifications/page.md) | `@/modules/notifications` |
 | `/object-create` | `object-create/` | [page.md](object-create/page.md) | `@/modules/object-create` |
 | `/business` | `business/` | [overview.md](business/overview.md) | `@/modules/business` |

@@ -5,7 +5,8 @@ import type { MessagingRepository } from '../../repositories/messaging.repositor
 import type { PostRepliesRepository } from '../../repositories/post-replies.repository';
 import type { ProfileFeedReadCursorRepository } from '../../repositories/profile-feed-read-cursor.repository';
 import type { ThreadRepliesRepository } from '../../repositories/thread-replies.repository';
-import type { UserAccountMutesRepository } from '../../repositories/user-account-mutes.repository';
+import type { ModerationScope } from '../../repositories/moderation-visibility.sql';
+import type { ModerationScopeResolver } from '../moderation';
 import { GetUserFeedUnreadCountsEndpoint } from './get-user-feed-unread-counts.endpoint';
 
 describe('GetUserFeedUnreadCountsEndpoint', () => {
@@ -14,7 +15,7 @@ describe('GetUserFeedUnreadCountsEndpoint', () => {
   const postRepliesRepo = { countUnreadOnUserPosts: jest.fn() };
   const threadRepliesRepo = { countUnreadOnUserThreads: jest.fn() };
   const messagingRepo = { countTotalUnreadForViewer: jest.fn() };
-  const userAccountMutesRepo = { listMutedForMuters: jest.fn() };
+  const moderationScope = { resolve: jest.fn() };
 
   const endpoint = new GetUserFeedUnreadCountsEndpoint(
     accounts as unknown as AccountsCurrentRepository,
@@ -22,7 +23,7 @@ describe('GetUserFeedUnreadCountsEndpoint', () => {
     postRepliesRepo as unknown as PostRepliesRepository,
     threadRepliesRepo as unknown as ThreadRepliesRepository,
     messagingRepo as unknown as MessagingRepository,
-    userAccountMutesRepo as unknown as UserAccountMutesRepository,
+    moderationScope as unknown as ModerationScopeResolver,
   );
 
   beforeEach(() => {
@@ -47,7 +48,12 @@ describe('GetUserFeedUnreadCountsEndpoint', () => {
   it('returns unread counts for the authenticated viewer', async () => {
     accounts.findByName.mockResolvedValue({ name: 'alice' });
     readCursorRepo.getCursors.mockResolvedValue({ posts: 100, threads: 200 });
-    userAccountMutesRepo.listMutedForMuters.mockResolvedValue(['muted1']);
+    const scope: ModerationScope = {
+      viewer: 'alice',
+      muteGroups: [{ muters: ['mod1'], whitelist: [] }],
+      hiders: ['mod1', 'alice'],
+    };
+    moderationScope.resolve.mockResolvedValue(scope);
     postRepliesRepo.countUnreadOnUserPosts.mockResolvedValue(3);
     threadRepliesRepo.countUnreadOnUserThreads.mockResolvedValue(5);
     messagingRepo.countTotalUnreadForViewer.mockResolvedValue(7);
@@ -57,12 +63,12 @@ describe('GetUserFeedUnreadCountsEndpoint', () => {
     expect(postRepliesRepo.countUnreadOnUserPosts).toHaveBeenCalledWith(
       'alice',
       100,
-      ['muted1'],
+      scope,
     );
     expect(threadRepliesRepo.countUnreadOnUserThreads).toHaveBeenCalledWith(
       'alice',
       200,
-      ['muted1'],
+      scope,
     );
     expect(messagingRepo.countTotalUnreadForViewer).toHaveBeenCalledWith('alice');
     expect(result).toEqual({ posts: 3, threads: 5, messages: 7 });

@@ -68,6 +68,10 @@ Each `FeedStoryItem` may include:
 | `hasRemoveUpdate` | `true` when the object has a `remove` update for this post (any validity) |
 | `pinUpdateId` / `removeUpdateId` | That update's id, or `null`. The indexer skips a duplicate `update_create`, so clients vote on this id instead ([web spec](../../web/spec/object-post-pin-remove.md)) |
 
+## Moderation
+
+Hidden posts and posts of muted authors are left out of the feed, the pinned block included — the viewer's own hides and mutes plus those of governance moderators ([content-moderation.md](../../../spec/content-moderation.md)). A hidden pin does not take a pinned slot.
+
 ## HTTP status vs empty body
 
 | Case | Status | Body |

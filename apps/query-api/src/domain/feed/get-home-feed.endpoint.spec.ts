@@ -1,3 +1,4 @@
+import type { ModerationScope } from '../../repositories';
 import { GetHomeFeedEndpoint } from './get-home-feed.endpoint';
 import { encodeFeedCursor } from './feed-cursor';
 import { buildFeedStoryItemsFromPostPage } from './build-feed-story-items-from-post-page';
@@ -37,11 +38,12 @@ describe('GetHomeFeedEndpoint', () => {
       ]),
       findNew: jest.fn(),
     };
-    const userAccountMutesRepo = { listMutedForMuters: jest.fn().mockResolvedValue([]) };
+    const scope: ModerationScope = { viewer: 'alice', muteGroups: [], hiders: ['alice'] };
+    const moderationScope = { resolve: jest.fn().mockResolvedValue(scope) };
     const endpoint = new GetHomeFeedEndpoint(
       {} as never,
       {} as never,
-      userAccountMutesRepo as never,
+      moderationScope as never,
       {} as never,
       {} as never,
       {} as never,
@@ -52,7 +54,7 @@ describe('GetHomeFeedEndpoint', () => {
 
     const result = await endpoint.execute({ limit: 2, currency: 'USD' }, 'en-US', undefined, 'alice');
 
-    expect(hubPostsRepo.findMy).toHaveBeenCalledWith('alice', [], null, 3);
+    expect(hubPostsRepo.findMy).toHaveBeenCalledWith('alice', scope, null, 3);
     expect(buildFeedStoryItemsFromPostPage).toHaveBeenCalled();
     expect(result.hasMore).toBe(true);
     expect(result.cursor).toBe(
@@ -60,18 +62,21 @@ describe('GetHomeFeedEndpoint', () => {
     );
   });
 
-  it('loads global feed for guest without loading mutes', async () => {
+  it('loads the global feed for a guest with the governance moderation scope', async () => {
     const hubPostsRepo = {
       findMy: jest.fn(),
       findNew: jest.fn().mockResolvedValue([]),
     };
-    const userAccountMutesRepo = {
-      listMutedForMuters: jest.fn().mockResolvedValue([]),
+    const scope: ModerationScope = {
+      viewer: null,
+      muteGroups: [{ muters: ['mod1'], whitelist: [] }],
+      hiders: ['mod1'],
     };
+    const moderationScope = { resolve: jest.fn().mockResolvedValue(scope) };
     const endpoint = new GetHomeFeedEndpoint(
       {} as never,
       {} as never,
-      userAccountMutesRepo as never,
+      moderationScope as never,
       {} as never,
       {} as never,
       {} as never,
@@ -80,10 +85,10 @@ describe('GetHomeFeedEndpoint', () => {
       hubPostsRepo as never,
     );
 
-    await endpoint.execute({ limit: 20, currency: 'USD' }, 'en-US');
+    await endpoint.execute({ limit: 20, currency: 'USD' }, 'en-US', 'gov-h');
 
-    expect(userAccountMutesRepo.listMutedForMuters).not.toHaveBeenCalled();
-    expect(hubPostsRepo.findNew).toHaveBeenCalledWith([], null, 21);
+    expect(moderationScope.resolve).toHaveBeenCalledWith(undefined, 'gov-h');
+    expect(hubPostsRepo.findNew).toHaveBeenCalledWith(scope, null, 21);
     expect(hubPostsRepo.findMy).not.toHaveBeenCalled();
   });
 });

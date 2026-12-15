@@ -46,7 +46,7 @@ The same items the hub feed shows for the matching author or object filter. One 
 | `activity` | Canonical messages (`message_id = dup_group_id`) of object channels by `author` | Same messages; channel object and `linked_object_ids`, once per message | `COALESCE(original_created_at_unix, created_at_unix)` |
 | `updates` | `object_updates` by `creator` | `object_updates` by `object_id` | `created_at_unix` |
 
-Not applied here: viewer mutes (per viewer, applied by the feed itself) and object status (applied when query-api joins the viewer's follows). A counter can therefore be slightly higher than the visible items of a muted author.
+Not applied here: mutes and post hides — the viewer's and governance moderators' alike, both applied by the feed itself ([content-moderation.md](../../../spec/content-moderation.md)) — and object status (applied when query-api joins the viewer's follows). A counter can therefore be higher than the visible items of a muted author or a hidden post.
 
 ## Jobs
 

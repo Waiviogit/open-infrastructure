@@ -1,6 +1,10 @@
 import { UPDATE_TYPES } from '@opden-data-layer/core';
 import type { ResolvedObjectView } from '@opden-data-layer/objects-domain';
 
+import {
+  EMPTY_MODERATION_SCOPE,
+  type ModerationScope,
+} from '../../repositories/moderation-visibility.sql';
 import { EMPTY_VIEWER_UPDATE_VOTES } from './object-feed-pins';
 import {
   buildObjectPostFeedScope,
@@ -80,10 +84,15 @@ describe('buildObjectPostFeedScope', () => {
       },
     });
 
+    const moderation: ModerationScope = {
+      viewer: 'bob',
+      muteGroups: [{ muters: ['mod1'], whitelist: [] }],
+      hiders: ['mod1', 'bob'],
+    };
     const scope = buildObjectPostFeedScope({
       view,
       linkedObjectIds: ['obj-1', 'obj-2'],
-      mutedAuthors: ['muted1'],
+      moderation,
       locale: 'en-US',
       viewerVotes: EMPTY_VIEWER_UPDATE_VOTES,
       maxPinned: 3,
@@ -99,7 +108,7 @@ describe('buildObjectPostFeedScope', () => {
     );
     expect(scope.pinnedPostRefs).toEqual(['author1/post1']);
     expect(scope.viewerPinnedPostRefs).toEqual(['author1/post1']);
-    expect(scope.mutedAuthors).toEqual(['muted1']);
+    expect(scope.moderation).toBe(moderation);
     expect(scope.newsFeedMode).toBe(false);
   });
 
@@ -108,7 +117,7 @@ describe('buildObjectPostFeedScope', () => {
     const scope = buildObjectPostFeedScope({
       view,
       linkedObjectIds: ['obj-1'],
-      mutedAuthors: [],
+      moderation: EMPTY_MODERATION_SCOPE,
       locale: 'en-US',
       viewerVotes: EMPTY_VIEWER_UPDATE_VOTES,
       maxPinned: 3,
@@ -154,7 +163,7 @@ describe('buildObjectPostFeedScope', () => {
     const scope = buildObjectPostFeedScope({
       view,
       linkedObjectIds: ['obj-1'],
-      mutedAuthors: [],
+      moderation: EMPTY_MODERATION_SCOPE,
       locale: 'en-US',
       viewerVotes: EMPTY_VIEWER_UPDATE_VOTES,
       maxPinned: 3,
@@ -201,7 +210,7 @@ describe('buildObjectPostFeedScope', () => {
     const scope = buildObjectPostFeedScope({
       view,
       linkedObjectIds: ['obj-1'],
-      mutedAuthors: [],
+      moderation: EMPTY_MODERATION_SCOPE,
       locale: 'en-US',
       viewerVotes: EMPTY_VIEWER_UPDATE_VOTES,
       maxPinned: 3,
@@ -334,7 +343,7 @@ describe('buildObjectPostFeedScope', () => {
     const scope = buildObjectPostFeedScope({
       view,
       linkedObjectIds: ['obj-1'],
-      mutedAuthors: [],
+      moderation: EMPTY_MODERATION_SCOPE,
       locale: 'en-US',
       viewerVotes: EMPTY_VIEWER_UPDATE_VOTES,
       maxPinned: 3,
@@ -385,7 +394,7 @@ describe('buildObjectPostFeedScope', () => {
     const scope = buildObjectPostFeedScope({
       view,
       linkedObjectIds: ['obj-1'],
-      mutedAuthors: [],
+      moderation: EMPTY_MODERATION_SCOPE,
       locale: 'en-US',
       viewerVotes: EMPTY_VIEWER_UPDATE_VOTES,
       maxPinned: 3,
@@ -429,7 +438,7 @@ describe('buildObjectPostFeedScope', () => {
     const scope = buildObjectPostFeedScope({
       view,
       linkedObjectIds: ['obj-1'],
-      mutedAuthors: [],
+      moderation: EMPTY_MODERATION_SCOPE,
       locale: 'en-US',
       viewerVotes: EMPTY_VIEWER_UPDATE_VOTES,
       maxPinned: 3,

@@ -71,6 +71,7 @@ streams in behind `<Suspense>`. Two conditions, both required:
 | `/business/*` signed-in pages (manage tabs, relationships, arbitration, details, drafts) | business skeleton (`BusinessPageSkeleton`); the Market tab band in the hub layout stays mounted | a `loading.tsx` in each page's own segment (`manage/offers/{drafts,published,retired}/`, `contracts/[contractId]/`, …) — the shared `manage/{offers,requests}` segment does not change on tab switches | Market tab band and rail `OptimisticNavLink prefetchShell`; row `<Link>`s (default prefetch) |
 | `/drafts`, `/notifications/settings` (tools) | tools / settings skeleton | `drafts/loading.tsx`, `notifications/settings/loading.tsx` | `ToolsLayoutNav` links |
 | `/api-keys` (tools) | title + rows skeleton (`TitledListSkeleton`) | `api-keys/loading.tsx`; the page reads the user, keys and quota inside `<Suspense>` | `ToolsLayoutNav` links |
+| `/hidden-posts`, `/muted-users` (tools) | title + rows skeleton (`TitledListSkeleton`) | `loading.tsx` of each route; the page reads the user and the first list page inside `<Suspense>` | `ToolsLayoutNav` links |
 | `/settings` (tools) | the page itself | no request reads in the body (title via `useI18n`); `RequestTimeMetadataMarker` marks the locale-dependent `generateMetadata` | `ToolsLayoutNav` links |
 | `/editor`, `/object-create` | centered loader | `editor/loading.tsx`, `object-create/loading.tsx` (client-heavy screens) | header Write post `<Link>` |
 | `/notifications` | title + rows skeleton (`TitledListSkeleton`) | `notifications/loading.tsx` | — |

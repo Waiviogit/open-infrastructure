@@ -12,4 +12,8 @@ export type UserProfileView = {
   wobjectsWeight: number;
   is_following: boolean;
   viewer_bell: boolean;
+  /** The viewer muted this account (Hive `follow` / `ignore`). */
+  muted_by_viewer: boolean;
+  /** Muted by governance moderators: its posts are hidden from everyone. */
+  muted_by_governance: boolean;
 };

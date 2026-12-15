@@ -11,6 +11,8 @@ import { AggregatedObjectRepository } from './aggregated-object.repository';
 import { PostsRepository } from './posts.repository';
 import { UserPostDraftsRepository } from './user-post-drafts.repository';
 import { UserAccountMutesRepository } from './user-account-mutes.repository';
+import { ModerationRepository } from './moderation.repository';
+import { PostHidesRepository } from './post-hides.repository';
 import { ThreadsRepository } from './threads.repository';
 import { ObjectCategoriesRelatedRepository } from './object-categories-related.repository';
 import { ObjectCategoriesRepository } from './object-categories.repository';
@@ -65,6 +67,8 @@ import { HubFeedPresenceRepository } from './hub-feed-presence.repository';
     PostsRepository,
     UserPostDraftsRepository,
     UserAccountMutesRepository,
+    ModerationRepository,
+    PostHidesRepository,
     ThreadsRepository,
     ObjectCategoriesRelatedRepository,
     ObjectCategoriesRepository,
@@ -119,6 +123,8 @@ import { HubFeedPresenceRepository } from './hub-feed-presence.repository';
     PostsRepository,
     UserPostDraftsRepository,
     UserAccountMutesRepository,
+    ModerationRepository,
+    PostHidesRepository,
     ThreadsRepository,
     ObjectCategoriesRelatedRepository,
     ObjectCategoriesRepository,

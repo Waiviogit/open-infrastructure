@@ -5,7 +5,6 @@ import type { Database } from '../database';
 import { KYSELY } from '../database';
 import type { FeedBranchRow } from './posts.repository';
 import {
-  notInAuthorsSql,
   scoreKeysetBeforeSql,
   timeKeysetBeforeSql,
   viewerObjectIdsSql,
@@ -13,6 +12,7 @@ import {
   type ScoreKeysetCursor,
   type TimeKeysetCursor,
 } from './hub-feed-scope.sql';
+import { contentVisibleSql, type ModerationScope } from './moderation-visibility.sql';
 
 /** Ranked page row: the score travels as a string (bigint `net_rshares`). */
 export type RankedFeedBranchRow = FeedBranchRow & { score: string };
@@ -24,6 +24,9 @@ export type RankedFeedBranchRow = FeedBranchRow & { score: string };
 const ROOT = sql<boolean>`(p.depth = 0 OR p.depth IS NULL)`;
 const TIME_BEFORE = (cursor: TimeKeysetCursor | null) =>
   timeKeysetBeforeSql(sql`p.created_unix`, sql`p.author`, sql`p.permlink`, cursor);
+/** Author not muted and post not hidden for the request's moderation scope. */
+const VISIBLE = (scope: ModerationScope) =>
+  contentVisibleSql(sql`p.author`, sql`p.permlink`, scope);
 const NEWEST_FIRST = sql`ORDER BY p.created_unix DESC, p.author DESC, p.permlink DESC`;
 
 interface RawBranchRow {
@@ -44,7 +47,7 @@ export class HubPostsFeedRepository {
   constructor(@Inject(KYSELY) private readonly db: Kysely<Database>) {}
 
   async findNew(
-    excludedAuthors: readonly string[],
+    scope: ModerationScope,
     cursor: TimeKeysetCursor | null,
     limitPlusOne: number,
   ): Promise<FeedBranchRow[]> {
@@ -52,7 +55,7 @@ export class HubPostsFeedRepository {
       SELECT p.author, p.permlink, p.created_unix AS feed_at
       FROM posts AS p
       WHERE ${ROOT}
-        AND ${notInAuthorsSql(sql`p.author`, excludedAuthors)}
+        AND ${VISIBLE(scope)}
         AND ${TIME_BEFORE(cursor)}
       ${NEWEST_FIRST}
       LIMIT ${limitPlusOne}
@@ -63,7 +66,7 @@ export class HubPostsFeedRepository {
   async findRanked(
     metric: HubRankedMetric,
     windowStart: number,
-    excludedAuthors: readonly string[],
+    scope: ModerationScope,
     cursor: ScoreKeysetCursor | null,
     limitPlusOne: number,
   ): Promise<RankedFeedBranchRow[]> {
@@ -74,7 +77,7 @@ export class HubPostsFeedRepository {
         FROM posts AS p
         WHERE ${ROOT}
           AND p.created_unix >= ${windowStart}
-          AND ${notInAuthorsSql(sql`p.author`, excludedAuthors)}
+          AND ${VISIBLE(scope)}
           AND ${scoreKeysetBeforeSql(score, sql`p.author`, sql`p.permlink`, cursor)}
         ORDER BY ${score} DESC, p.author DESC, p.permlink DESC
         LIMIT ${limitPlusOne}
@@ -92,11 +95,11 @@ export class HubPostsFeedRepository {
    */
   async findMy(
     viewer: string,
-    excludedAuthors: readonly string[],
+    scope: ModerationScope,
     cursor: TimeKeysetCursor | null,
     limitPlusOne: number,
   ): Promise<FeedBranchRow[]> {
-    const excluded = notInAuthorsSql(sql`p.author`, excludedAuthors);
+    const visible = VISIBLE(scope);
     return this.timePage(sql<RawBranchRow>`
       SELECT u.author, u.permlink, u.feed_at
       FROM (
@@ -108,7 +111,7 @@ export class HubPostsFeedRepository {
             FROM posts AS p
             WHERE p.author = us.following
               AND ${ROOT}
-              AND ${excluded}
+              AND ${visible}
               AND ${TIME_BEFORE(cursor)}
             ${NEWEST_FIRST}
             LIMIT ${limitPlusOne}
@@ -120,7 +123,7 @@ export class HubPostsFeedRepository {
           SELECT p.author, p.permlink, p.created_unix AS feed_at
           FROM posts AS p
           WHERE ${ROOT}
-            AND ${excluded}
+            AND ${visible}
             AND ${TIME_BEFORE(cursor)}
             AND EXISTS (
               SELECT 1
@@ -141,6 +144,7 @@ export class HubPostsFeedRepository {
   /** Own root posts of one account (no reblogs — matches the rail counter). */
   async findByAuthor(
     author: string,
+    scope: ModerationScope,
     cursor: TimeKeysetCursor | null,
     limitPlusOne: number,
   ): Promise<FeedBranchRow[]> {
@@ -149,6 +153,7 @@ export class HubPostsFeedRepository {
       FROM posts AS p
       WHERE p.author = ${author}
         AND ${ROOT}
+        AND ${VISIBLE(scope)}
         AND ${TIME_BEFORE(cursor)}
       ${NEWEST_FIRST}
       LIMIT ${limitPlusOne}
@@ -158,7 +163,7 @@ export class HubPostsFeedRepository {
   /** Root posts linked to one object through `post_objects`. */
   async findByObject(
     objectId: string,
-    excludedAuthors: readonly string[],
+    scope: ModerationScope,
     cursor: TimeKeysetCursor | null,
     limitPlusOne: number,
   ): Promise<FeedBranchRow[]> {
@@ -169,7 +174,7 @@ export class HubPostsFeedRepository {
         ON p.author = po.author AND p.permlink = po.permlink
       WHERE po.object_id = ${objectId}
         AND ${ROOT}
-        AND ${notInAuthorsSql(sql`p.author`, excludedAuthors)}
+        AND ${VISIBLE(scope)}
         AND ${TIME_BEFORE(cursor)}
       ${NEWEST_FIRST}
       LIMIT ${limitPlusOne}

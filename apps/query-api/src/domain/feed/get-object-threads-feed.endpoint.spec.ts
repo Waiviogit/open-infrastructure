@@ -4,12 +4,16 @@ import { Thread } from '@opden-data-layer/odl-db-types';
 import { AccountsCurrentRepository } from '../../repositories/accounts-current.repository';
 import { ObjectsCoreRepository } from '../../repositories/objects-core.repository';
 import { ThreadsRepository } from '../../repositories/threads.repository';
-import { UserAccountMutesRepository } from '../../repositories/user-account-mutes.repository';
+import {
+  EMPTY_MODERATION_SCOPE,
+  type ModerationScope,
+} from '../../repositories/moderation-visibility.sql';
 
 import { encodeFeedCursor } from './feed-cursor';
 import { GetObjectThreadsFeedEndpoint } from './get-object-threads-feed.endpoint';
 import * as threadFeedHydrator from './thread-feed-hydrator';
 import type { GovernanceResolverService } from '../governance';
+import type { ModerationScopeResolver } from '../moderation';
 
 jest.mock('./thread-feed-hydrator', () => ({
   hydrateThreadFeedPage: jest.fn(),
@@ -50,11 +54,17 @@ function threadRow(author: string, permlink: string, created_unix: number): Thre
   };
 }
 
+const VIEWER_SCOPE: ModerationScope = {
+  viewer: 'viewer',
+  muteGroups: [{ muters: ['mod1'], whitelist: [] }],
+  hiders: ['mod1', 'viewer'],
+};
+
 describe('GetObjectThreadsFeedEndpoint', () => {
   let threadsRepo: jest.Mocked<Pick<ThreadsRepository, 'findObjectThreadsFeed'>>;
   let objectsCoreRepo: jest.Mocked<Pick<ObjectsCoreRepository, 'findByObjectIdForPage'>>;
   let accounts: jest.Mocked<Pick<AccountsCurrentRepository, 'findByNames'>>;
-  let userAccountMutesRepo: jest.Mocked<Pick<UserAccountMutesRepository, 'listMutedForMuters'>>;
+  let moderationScope: jest.Mocked<Pick<ModerationScopeResolver, 'resolve'>>;
   let governanceResolver: jest.Mocked<
     Pick<GovernanceResolverService, 'resolveMergedForObjectView'>
   >;
@@ -68,9 +78,7 @@ describe('GetObjectThreadsFeedEndpoint', () => {
       findByObjectIdForPage: jest.fn().mockResolvedValue({ object_id: 'waivio', object_type: 'hashtag' }),
     };
     accounts = { findByNames: jest.fn() };
-    userAccountMutesRepo = {
-      listMutedForMuters: jest.fn().mockResolvedValue([]),
-    };
+    moderationScope = { resolve: jest.fn().mockResolvedValue(EMPTY_MODERATION_SCOPE) };
     governanceResolver = {
       resolveMergedForObjectView: jest
         .fn()
@@ -85,7 +93,7 @@ describe('GetObjectThreadsFeedEndpoint', () => {
       threadsRepo as unknown as ThreadsRepository,
       objectsCoreRepo as unknown as ObjectsCoreRepository,
       accounts as unknown as AccountsCurrentRepository,
-      userAccountMutesRepo as unknown as UserAccountMutesRepository,
+      moderationScope as unknown as ModerationScopeResolver,
       governanceResolver as unknown as GovernanceResolverService,
     );
   });
@@ -112,8 +120,8 @@ describe('GetObjectThreadsFeedEndpoint', () => {
     expect(threadsRepo.findObjectThreadsFeed).not.toHaveBeenCalled();
   });
 
-  it('loads muted authors for viewer and queries by object id', async () => {
-    userAccountMutesRepo.listMutedForMuters.mockResolvedValue(['muted-user']);
+  it('resolves the moderation scope of the viewer and queries by object id', async () => {
+    moderationScope.resolve.mockResolvedValue(VIEWER_SCOPE);
     const rows = [threadRow('alice', 't-1', 100)];
     threadsRepo.findObjectThreadsFeed.mockResolvedValue(rows);
     hydrateThreadFeedPageMock.mockResolvedValue({
@@ -128,10 +136,10 @@ describe('GetObjectThreadsFeedEndpoint', () => {
       'viewer',
     );
 
-    expect(userAccountMutesRepo.listMutedForMuters).toHaveBeenCalledWith(['viewer']);
+    expect(moderationScope.resolve).toHaveBeenCalledWith('viewer', undefined);
     expect(threadsRepo.findObjectThreadsFeed).toHaveBeenCalledWith(
       'waivio',
-      ['muted-user'],
+      VIEWER_SCOPE,
       null,
       'latest',
       21,
@@ -153,7 +161,7 @@ describe('GetObjectThreadsFeedEndpoint', () => {
     );
     expect(threadsRepo.findObjectThreadsFeed).toHaveBeenCalledWith(
       'waivio',
-      [],
+      EMPTY_MODERATION_SCOPE,
       { feedAt: 100, author: 'alice', permlink: 't-1' },
       'oldest',
       11,
@@ -161,12 +169,12 @@ describe('GetObjectThreadsFeedEndpoint', () => {
     );
   });
 
-  it('uses header governance authors as the allowlist and keeps viewer mutes only', async () => {
+  it('uses header governance authors as the allowlist and the header moderation scope', async () => {
     governanceResolver.resolveMergedForObjectView.mockResolvedValue({
       ...DEFAULT_GOVERNANCE_SNAPSHOT,
       authors: ['alice'],
     });
-    userAccountMutesRepo.listMutedForMuters.mockResolvedValue(['muted-user']);
+    moderationScope.resolve.mockResolvedValue(VIEWER_SCOPE);
 
     await endpoint.execute(
       'waivio',
@@ -176,9 +184,10 @@ describe('GetObjectThreadsFeedEndpoint', () => {
     );
 
     expect(governanceResolver.resolveMergedForObjectView).toHaveBeenCalledWith('gov-h');
+    expect(moderationScope.resolve).toHaveBeenCalledWith('viewer', 'gov-h');
     expect(threadsRepo.findObjectThreadsFeed).toHaveBeenCalledWith(
       'waivio',
-      ['muted-user'],
+      VIEWER_SCOPE,
       null,
       'latest',
       21,

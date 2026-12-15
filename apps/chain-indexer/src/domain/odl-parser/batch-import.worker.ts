@@ -43,6 +43,7 @@ import { MessageCreateHandler } from '../osl-parser/handlers/message-create.hand
 import { MessageUpdateHandler } from '../osl-parser/handlers/message-update.handler';
 import { MessageDeleteHandler } from '../osl-parser/handlers/message-delete.handler';
 import { MessageContextExcludeHandler } from '../osl-parser/handlers/message-context-exclude.handler';
+import { PostHideHandler } from '../osl-parser/handlers/post-hide.handler';
 import { ShopDeselectHandler } from './handlers/shop-deselect.handler';
 import {
   BATCH_IMPORT_AUTHOR_REQUIRED_FROM_BLOCK,
@@ -136,6 +137,7 @@ export class BatchImportWorker implements OnModuleInit, OnModuleDestroy {
     private readonly messageUpdateHandler: MessageUpdateHandler,
     private readonly messageDeleteHandler: MessageDeleteHandler,
     private readonly messageContextExcludeHandler: MessageContextExcludeHandler,
+    private readonly postHideHandler: PostHideHandler,
     private readonly shopDeselectHandler: ShopDeselectHandler,
     @Optional() private readonly reporter?: SystemErrorReporter,
   ) {
@@ -159,6 +161,7 @@ export class BatchImportWorker implements OnModuleInit, OnModuleDestroy {
       [this.messageDeleteHandler.action]: this.messageDeleteHandler,
       [this.messageContextExcludeHandler.action]:
         this.messageContextExcludeHandler,
+      [this.postHideHandler.action]: this.postHideHandler,
       [this.shopDeselectHandler.action]: this.shopDeselectHandler,
     };
   }

@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 
 import type { Database } from '../database';
 import { KYSELY } from '../database';
+import { contentVisibleSql, type ModerationScope } from './moderation-visibility.sql';
 import { ROOT_POST_PREDICATE_POSTS } from './user-blog-post-scope';
 
 @Injectable()
@@ -15,7 +16,7 @@ export class PostRepliesRepository {
   async countUnreadOnUserPosts(
     profileName: string,
     cursorUnix: number | null,
-    mutedAuthors: readonly string[],
+    moderation: ModerationScope,
   ): Promise<number> {
     const trimmed = profileName.trim();
     if (trimmed.length === 0) {
@@ -33,14 +34,13 @@ export class PostRepliesRepository {
         .select((eb) => eb.fn.countAll<number>().as('count'))
         .where(sql<boolean>`LOWER(post_replies.root_author) = LOWER(${trimmed})`)
         .where(sql<boolean>`LOWER(post_replies.author) <> LOWER(${trimmed})`)
-        .where(ROOT_POST_PREDICATE_POSTS);
+        .where(ROOT_POST_PREDICATE_POSTS)
+        .where(
+          contentVisibleSql(sql`post_replies.author`, sql`post_replies.permlink`, moderation),
+        );
 
       if (cursorUnix !== null) {
         query = query.where('post_replies.created_unix', '>', cursorUnix);
-      }
-
-      if (mutedAuthors.length > 0) {
-        query = query.where('post_replies.author', 'not in', [...mutedAuthors]);
       }
 
       const row = await query.executeTakeFirst();

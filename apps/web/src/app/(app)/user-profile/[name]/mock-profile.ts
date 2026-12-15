@@ -15,6 +15,8 @@ const DEMO_PROFILE_SHELL_USER: UserProfileShellUser = {
   avatarUrl: 'https://images.hive.blog/u/demo/avatar/small',
   isFollowing: false,
   viewerBell: false,
+  mutedByViewer: false,
+  mutedByGovernance: false,
 };
 
 /** Returns a stub profile only for the `demo` account (case-insensitive). */

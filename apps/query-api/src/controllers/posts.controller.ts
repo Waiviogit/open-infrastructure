@@ -82,12 +82,16 @@ export class PostsController {
     @Param('permlink') permlink: string,
     @Query(new ZodQueryPipe(postVotersQuerySchema)) query: PostVotersQuery,
     @ReqCurrency() currency: SupportedCurrency,
+    @ReqViewer() viewer: string | undefined,
+    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
   ): Promise<PostVotersPageDto> {
     const result = await this.getPostVoters.execute(
       author,
       permlink,
       query,
       currency,
+      viewer,
+      governanceObjectIdFromHeader,
     );
     if (!result) {
       throw new NotFoundException(`Voters not found: ${author}/${permlink}`);
@@ -102,12 +106,14 @@ export class PostsController {
     @Param('permlink') permlink: string,
     @ReqViewer() viewer: string | undefined,
     @ReqCurrency() currency: SupportedCurrency,
+    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
   ): Promise<PostDiscussionResponseDto> {
     const result = await this.getPostDiscussion.execute(
       author,
       permlink,
       viewer,
       currency,
+      governanceObjectIdFromHeader,
     );
     if (!result) {
       throw new NotFoundException(`Discussion not found: ${author}/${permlink}`);

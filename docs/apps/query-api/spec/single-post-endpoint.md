@@ -40,6 +40,7 @@ Unlike `POST /query/v1/users/{name}/blog`, this endpoint does **not** cap tagged
 |------|------|
 | 200 | JSON `SinglePostView`: feed-shaped fields plus `body`, raw `jsonMetadata` (string), `parentAuthor` and `parentPermlink` (used to re-broadcast an edit: `/editor` for root posts, the inline comment / thread editor otherwise); `feedAt` equals `createdAt`; `rebloggedBy` is always `null` (no feed-branch context). |
 | 404 | No row in `posts` for `{author, permlink}`. |
+| 404 | The post is hidden, or its author is muted, for the request (`X-Viewer`, `X-Governance-Object-Id`) — checked before the database read and before the Hive fallback ([content-moderation.md](../../../spec/content-moderation.md)). |
 
 ## URL collision (web)
 

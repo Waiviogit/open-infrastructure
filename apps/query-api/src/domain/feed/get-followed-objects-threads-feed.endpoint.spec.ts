@@ -1,6 +1,7 @@
 import { DEFAULT_GOVERNANCE_SNAPSHOT } from '@opden-data-layer/objects-domain';
 import type { Thread } from '@opden-data-layer/odl-db-types';
 
+import { EMPTY_MODERATION_SCOPE, type ModerationScope } from '../../repositories';
 import type { ProjectedObject } from '../object-projection/projected-object.types';
 import { encodeFeedCursor } from './feed-cursor';
 import type { FeedStoryItemDto } from './feed-story-dtos';
@@ -43,14 +44,14 @@ function projected(objectId: string): ProjectedObject {
 describe('GetFollowedObjectsThreadsFeedEndpoint', () => {
   const threadsRepo = { findFollowedObjectsThreadsFeed: jest.fn() };
   const accounts = { findByName: jest.fn() };
-  const userAccountMutesRepo = { listMutedForMuters: jest.fn() };
+  const moderationScope = { resolve: jest.fn() };
   const userObjectFollowsRepo = { findFollowedActiveObjectIdsAmong: jest.fn() };
   const governanceResolver = { resolveMergedForObjectView: jest.fn() };
 
   const endpoint = new GetFollowedObjectsThreadsFeedEndpoint(
     threadsRepo as never,
     accounts as never,
-    userAccountMutesRepo as never,
+    moderationScope as never,
     userObjectFollowsRepo as never,
     governanceResolver as never,
     {} as never,
@@ -61,7 +62,7 @@ describe('GetFollowedObjectsThreadsFeedEndpoint', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     accounts.findByName.mockResolvedValue({ name: 'alice' });
-    userAccountMutesRepo.listMutedForMuters.mockResolvedValue(['spammer']);
+    moderationScope.resolve.mockResolvedValue(EMPTY_MODERATION_SCOPE);
     threadsRepo.findFollowedObjectsThreadsFeed.mockResolvedValue([]);
     userObjectFollowsRepo.findFollowedActiveObjectIdsAmong.mockResolvedValue([]);
     governanceResolver.resolveMergedForObjectView.mockResolvedValue(DEFAULT_GOVERNANCE_SNAPSHOT);
@@ -85,25 +86,24 @@ describe('GetFollowedObjectsThreadsFeedEndpoint', () => {
     expect(threadsRepo.findFollowedObjectsThreadsFeed).not.toHaveBeenCalled();
   });
 
-  it('reads follows of the profile and applies viewer mutes and cursor', async () => {
+  it('reads follows of the profile and applies the moderation scope of the viewer and cursor', async () => {
     const cursor = encodeFeedCursor({ feedAt: 50, author: 'bob', permlink: 'p1' });
+    const scope: ModerationScope = {
+      viewer: 'carol',
+      muteGroups: [{ muters: ['mod1'], whitelist: [] }],
+      hiders: ['mod1', 'carol'],
+    };
+    moderationScope.resolve.mockResolvedValue(scope);
 
-    await endpoint.execute('alice', { limit: 10, cursor }, 'en-US', undefined, 'carol');
+    await endpoint.execute('alice', { limit: 10, cursor }, 'en-US', 'gov-h', 'carol');
 
-    expect(userAccountMutesRepo.listMutedForMuters).toHaveBeenCalledWith(['carol']);
+    expect(moderationScope.resolve).toHaveBeenCalledWith('carol', 'gov-h');
     expect(threadsRepo.findFollowedObjectsThreadsFeed).toHaveBeenCalledWith(
       'alice',
-      ['spammer'],
+      scope,
       { feedAt: 50, author: 'bob', permlink: 'p1' },
       11,
     );
-  });
-
-  it('skips mute lookup for guests', async () => {
-    await endpoint.execute('alice', { limit: 10 }, 'en-US');
-
-    expect(userAccountMutesRepo.listMutedForMuters).not.toHaveBeenCalled();
-    expect(threadsRepo.findFollowedObjectsThreadsFeed).toHaveBeenCalledWith('alice', [], null, 11);
   });
 
   it('attaches only followed objects tagged in each thread', async () => {

@@ -30,5 +30,7 @@ export function mapViewToShellUser(view: UserProfileView): UserProfileShellUser 
     avatarUrl: view.avatarUrl,
     isFollowing: view.is_following,
     viewerBell: view.viewer_bell,
+    mutedByViewer: view.muted_by_viewer,
+    mutedByGovernance: view.muted_by_governance,
   };
 }

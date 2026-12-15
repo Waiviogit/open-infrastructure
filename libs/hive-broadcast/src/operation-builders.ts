@@ -128,7 +128,29 @@ export function buildHiveFollowOp(
 }
 
 /**
+ * Standard Hive account mute (`custom_json` id `follow`, `what: ["ignore"]`).
+ * The mute also drops an existing follow. It is cleared by {@link buildHiveUnfollowOp}
+ * (`what: []`) or by following the account again.
+ */
+export function buildHiveMuteOp(
+  follower: string,
+  following: string,
+): CustomJsonOp {
+  const json = JSON.stringify([
+    'follow',
+    { follower, following, what: ['ignore'] as const },
+  ]);
+  return buildCustomJsonOp({
+    required_auths: [],
+    required_posting_auths: [follower],
+    id: HIVE_FOLLOW_CUSTOM_JSON_ID,
+    json,
+  });
+}
+
+/**
  * Standard Hive account unfollow (`custom_json` id `follow`, `what: []`).
+ * The same operation clears a mute.
  */
 export function buildHiveUnfollowOp(
   follower: string,

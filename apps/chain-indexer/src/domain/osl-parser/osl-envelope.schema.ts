@@ -292,6 +292,23 @@ export const messageContextExcludePayloadSchema = z
   })
   .strict();
 
+/** Hive permlink length limit. */
+const HIVE_PERMLINK_MAX_LENGTH = 256;
+
+/**
+ * Hide or unhide Hive content (post, comment or thread) for the signer.
+ * @see docs/spec/content-moderation.md
+ */
+export const postHidePayloadSchema = z
+  .object({
+    author: hiveAccountSchema,
+    permlink: z.string().min(1).max(HIVE_PERMLINK_MAX_LENGTH),
+    action: z.enum(['hide', 'unhide']),
+  })
+  .strict();
+
+export type PostHidePayload = z.infer<typeof postHidePayloadSchema>;
+
 const oslMessagingActions = [
   'channel_create',
   'channel_alias_register',
@@ -312,6 +329,7 @@ const oslEventSchema = z.object({
     'hive_engine_deposit',
     'update_user_notification_settings',
     'update_user_metadata',
+    'post_hide',
     ...oslMessagingActions,
   ]),
   v: z.number().int().min(1),

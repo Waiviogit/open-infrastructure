@@ -43,6 +43,7 @@ import { PlacesModule } from '../domain/places';
 // import { ActivityNotesModule } from '../domain/activity-notes';
 // import { ActivityMessageNotesController } from './activity-message-notes.controller';
 import { HubFeedModule } from '../domain/hub-feed';
+import { ModerationModule } from '../domain/moderation';
 import { HubFeedController } from './hub-feed.controller';
 import { HubFeedFiltersController } from './hub-feed-filters.controller';
 import { SystemAlertsIngestModule } from '../domain/system-alerts-ingest';
@@ -56,6 +57,7 @@ import { RateLimitController } from './rate-limit.controller';
     InstacartModule,
     ObjectUpdatesModule,
     UsersModule,
+    ModerationModule,
     FeedModule,
     DraftsModule,
     AuthModule,

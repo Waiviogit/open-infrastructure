@@ -4,6 +4,7 @@ import type {
   ObjectPostFeedScope,
   PostAuthorPermlinkRef,
 } from './object-post-feed-scope.types';
+import { contentVisibleSql } from './moderation-visibility.sql';
 import { ROOT_POST_PREDICATE_P } from './user-blog-post-scope';
 
 function sqlStringList(values: readonly string[]): RawBuilder<unknown> {
@@ -19,13 +20,6 @@ function postRefsNotInExcluded(refs: readonly PostAuthorPermlinkRef[]): RawBuild
   }
   const tuples = refs.map((r) => sql`(${r.author}, ${r.permlink})`);
   return sql`(p.author, p.permlink) NOT IN (${sql.join(tuples, sql`, `)})`;
-}
-
-function authorNotMuted(mutedAuthors: readonly string[]): RawBuilder<boolean> {
-  if (mutedAuthors.length === 0) {
-    return sql`TRUE`;
-  }
-  return sql`p.author NOT IN (${sql.join(mutedAuthors.map((a) => sql`${a}`), sql`, `)})`;
 }
 
 function postMatchesLanguages(languages: readonly string[]): RawBuilder<boolean> {
@@ -179,7 +173,7 @@ export function buildObjectPostFeedWhereClause(scope: ObjectPostFeedScope): RawB
     buildRootPostPredicate(scope),
     matchClause,
     postRefsNotInExcluded(scope.excludedPostRefs),
-    authorNotMuted(scope.mutedAuthors),
+    contentVisibleSql(sql`p.author`, sql`p.permlink`, scope.moderation),
     postMatchesLanguages(scope.languages),
   ];
 

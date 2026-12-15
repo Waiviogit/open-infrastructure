@@ -1,3 +1,7 @@
+'use client';
+
+import { useModerationSession } from '@/modules/moderation';
+
 import type { FeedTab } from '../../domain/feed-tab';
 import type { FeedStoryView } from '../../application/dto/feed-story.dto';
 import type { ObjectPostReviewContext } from '../hooks/use-object-post-review';
@@ -20,9 +24,12 @@ export function FeedList({
   onBroadcastRevalidate,
   objectReview,
 }: FeedListProps) {
+  // Posts the viewer hid or whose author they muted on this page leave every list at once.
+  const visibleItems = useModerationSession(currentUsername).filterVisible(items);
+
   return (
     <ul className="flex list-none flex-col gap-card-padding p-0">
-      {items.map((story) => (
+      {visibleItems.map((story) => (
         <li key={story.id} className="relative">
           <StoryContainer
             story={story}

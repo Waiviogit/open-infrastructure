@@ -8,7 +8,6 @@ import {
   HubThreadsFeedRepository,
   ObjectsCoreRepository,
   ThreadsRepository,
-  UserAccountMutesRepository,
 } from '../../repositories';
 import { FEED_TAGGED_OBJECT_DISPLAY_LIMIT } from '../feed/feed.constants';
 import type { UserBlogFeedResponse } from '../feed/feed-story-dtos';
@@ -16,6 +15,7 @@ import { attachFollowedThreadObjectChips } from '../feed/followed-thread-object-
 import { projectFeedObjectsById } from '../feed/project-feed-objects';
 import { hydrateThreadFeedPage } from '../feed/thread-feed-hydrator';
 import { GovernanceResolverService } from '../governance';
+import { ModerationScopeResolver } from '../moderation';
 import { ObjectProjectionService } from '../object-projection';
 import {
   decodeHubFeedCursor,
@@ -26,7 +26,6 @@ import {
 import { assertNeverHubFeedFilter, hubFeedFilterKey } from './hub-feed-filter';
 import { hubFeedWindowStart, nowUnixSec } from './hub-feed-window';
 import { HubFeedViewerRequiredError } from './hub-feed-viewer-required.error';
-import { resolveHubFeedExcludedAuthors } from './resolve-hub-feed-excluded-authors';
 import type { HubThreadsFeedBody } from './schemas/hub-feed.schema';
 
 const EMPTY_PAGE: UserBlogFeedResponse = { items: [], cursor: null, hasMore: false };
@@ -44,7 +43,7 @@ export class GetHubThreadsFeedEndpoint {
     private readonly hubThreadsRepo: HubThreadsFeedRepository,
     private readonly threadsRepo: ThreadsRepository,
     private readonly accounts: AccountsCurrentRepository,
-    private readonly userAccountMutesRepo: UserAccountMutesRepository,
+    private readonly moderationScope: ModerationScopeResolver,
     private readonly objectsCoreRepo: ObjectsCoreRepository,
     private readonly governanceResolver: GovernanceResolverService,
     private readonly aggregatedObjectRepo: AggregatedObjectRepository,
@@ -63,7 +62,7 @@ export class GetHubThreadsFeedEndpoint {
       throw new HubFeedViewerRequiredError();
     }
 
-    const loaded = await this.loadRows(body, viewer);
+    const loaded = await this.loadRows(body, viewer, governanceObjectIdFromHeader);
     if (!loaded) {
       return EMPTY_PAGE;
     }
@@ -93,11 +92,15 @@ export class GetHubThreadsFeedEndpoint {
     };
   }
 
-  private async loadRows(body: HubThreadsFeedBody, viewer: string): Promise<LoadedPage> {
+  private async loadRows(
+    body: HubThreadsFeedBody,
+    viewer: string,
+    governanceObjectIdFromHeader: string | undefined,
+  ): Promise<LoadedPage> {
     const filter = body.filter;
     const key = hubFeedFilterKey(filter);
     const limitPlusOne = body.limit + 1;
-    const excluded = await resolveHubFeedExcludedAuthors(this.userAccountMutesRepo, viewer);
+    const scope = await this.moderationScope.resolve(viewer, governanceObjectIdFromHeader);
 
     if (filter.kind === 'trending' || filter.kind === 'hot') {
       const cursor = body.cursor ? decodeHubFeedCursor(body.cursor, key, hubScoreCursorSchema) : null;
@@ -106,7 +109,7 @@ export class GetHubThreadsFeedEndpoint {
       }
       const windowStart = cursor?.windowStart ?? hubFeedWindowStart(nowUnixSec());
       const metric = filter.kind === 'trending' ? 'net_rshares' : 'children';
-      const rows = await this.hubThreadsRepo.findRanked(metric, windowStart, excluded, cursor, limitPlusOne);
+      const rows = await this.hubThreadsRepo.findRanked(metric, windowStart, scope, cursor, limitPlusOne);
       return {
         rows,
         cursorOf: (last) => ({
@@ -130,14 +133,14 @@ export class GetHubThreadsFeedEndpoint {
 
     switch (filter.kind) {
       case 'new':
-        return { rows: await this.hubThreadsRepo.findNew(excluded, cursor, limitPlusOne), cursorOf };
+        return { rows: await this.hubThreadsRepo.findNew(scope, cursor, limitPlusOne), cursorOf };
       case 'my':
-        return { rows: await this.hubThreadsRepo.findMy(viewer, excluded, cursor, limitPlusOne), cursorOf };
+        return { rows: await this.hubThreadsRepo.findMy(viewer, scope, cursor, limitPlusOne), cursorOf };
       case 'author':
-        return { rows: await this.hubThreadsRepo.findByAuthor(filter.account, cursor, limitPlusOne), cursorOf };
+        return { rows: await this.hubThreadsRepo.findByAuthor(filter.account, scope, cursor, limitPlusOne), cursorOf };
       case 'object':
         return {
-          rows: await this.hubThreadsRepo.findByObject(filter.object_id, excluded, cursor, limitPlusOne),
+          rows: await this.hubThreadsRepo.findByObject(filter.object_id, scope, cursor, limitPlusOne),
           cursorOf,
         };
       default:

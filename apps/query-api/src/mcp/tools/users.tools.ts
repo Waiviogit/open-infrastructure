@@ -19,10 +19,12 @@ import {
   hiveAdvancedReportBodySchema,
   hiveWalletExemptionBodySchema,
 } from '../../domain/wallet/schemas/hive-advanced-report.schema';
+import { moderationListQuerySchema } from '../../domain/moderation';
 import { catalogDescription } from '../mcp-tool-catalog';
 import type { McpToolDeps } from '../mcp-tool.deps';
 import {
   jsonToolResult,
+  mcpLocaleContextFields,
   pickMcpContext,
   resolveMcpCountry,
   toolError,
@@ -74,7 +76,8 @@ const userThreadsFeedMcpSchema = z.object({
   cursor: z.string().optional(),
   sort: z.enum(['latest', 'oldest']).default('latest'),
   currency: z.enum(SUPPORTED_CURRENCIES).default('USD'),
-  viewer: z.string().optional().describe('Hive account name of the viewer'),
+  viewer: mcpLocaleContextFields.viewer,
+  governance_object_id: mcpLocaleContextFields.governance_object_id,
 });
 
 const userActivityMcpSchema = userActivityBodyFieldsSchema.extend({
@@ -88,11 +91,16 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
       description: catalogDescription('get_user_profile'),
       inputSchema: z.object({
         ...accountField,
-        viewer: z.string().optional().describe('Hive account name of the viewer'),
+        viewer: mcpLocaleContextFields.viewer,
+        governance_object_id: mcpLocaleContextFields.governance_object_id,
       }),
     },
     async (args) => {
-      const result = await deps.getUserProfile.execute(args.account, args.viewer);
+      const result = await deps.getUserProfile.execute(
+        args.account,
+        args.viewer,
+        args.governance_object_id?.trim() || undefined,
+      );
       if (!result) {
         return toolError(`User not found: ${args.account}`);
       }
@@ -228,11 +236,12 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
       inputSchema: userThreadsFeedMcpSchema,
     },
     async (args) => {
-      const { account, limit, cursor, sort, currency, viewer } = args;
+      const { account, limit, cursor, sort, currency, viewer, governance_object_id } = args;
       const result = await deps.getUserThreadsFeed.execute(
         account,
         { limit, cursor, sort, currency },
         viewer,
+        governance_object_id?.trim() || undefined,
       );
       if (!result) {
         return toolError(`User not found: ${account}`);
@@ -248,11 +257,12 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
       inputSchema: userThreadsFeedMcpSchema,
     },
     async (args) => {
-      const { account, limit, cursor, sort, currency, viewer } = args;
+      const { account, limit, cursor, sort, currency, viewer, governance_object_id } = args;
       const result = await deps.getUserCommentsFeed.execute(
         account,
         { limit, cursor, sort, currency },
         viewer,
+        governance_object_id?.trim() || undefined,
       );
       if (!result) {
         return toolError(`User not found: ${account}`);
@@ -624,6 +634,30 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
         return toolError(`User not found: ${account}`);
       }
       return jsonToolResult(result);
+    },
+  );
+
+  server.registerTool(
+    'get_user_hidden_posts',
+    {
+      description: catalogDescription('get_user_hidden_posts'),
+      inputSchema: moderationListQuerySchema.extend({ ...accountField }),
+    },
+    async (args) => {
+      const { account, limit, cursor } = args;
+      return jsonToolResult(await deps.getUserHiddenPosts.execute(account, { limit, cursor }));
+    },
+  );
+
+  server.registerTool(
+    'get_user_muted_accounts',
+    {
+      description: catalogDescription('get_user_muted_accounts'),
+      inputSchema: moderationListQuerySchema.extend({ ...accountField }),
+    },
+    async (args) => {
+      const { account, limit, cursor } = args;
+      return jsonToolResult(await deps.getUserMutedAccounts.execute(account, { limit, cursor }));
     },
   );
 

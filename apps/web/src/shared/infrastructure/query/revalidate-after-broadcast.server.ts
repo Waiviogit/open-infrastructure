@@ -183,6 +183,42 @@ export async function revalidateMessagingAfterBroadcast(
   revalidatePath(userProfilePath(name), 'layout');
 }
 
+/**
+ * After the signed-in account hid / unhid a post or muted / unmuted an account. Resets the actor's
+ * own feeds and settings lists plus the caches of the target (its post, or the author's profile and
+ * feeds). Other viewers' feeds are left to expire: a personal action must not drop everyone's cache.
+ */
+export async function revalidateModerationAfterBroadcast(target: {
+  author: string;
+  permlink?: string;
+}): Promise<void> {
+  const user = await getRequestUser();
+  if (!user) {
+    return;
+  }
+  const actor = user.username.trim().toLowerCase();
+  const author = target.author.trim().toLowerCase();
+  if (author.length === 0) {
+    return;
+  }
+  updateTag(queryApiCacheTags.userHiddenPosts(actor));
+  updateTag(queryApiCacheTags.userMuted(actor));
+  updateTag(queryApiCacheTags.homeFeed(actor));
+  updateTag(queryApiCacheTags.userMentionsFeed(actor));
+  updateTag(queryApiCacheTags.userBlogFeed(author));
+  updateTag(queryApiCacheTags.userThreadsFeed(author));
+  updateTag(queryApiCacheTags.userCommentsFeed(author));
+  const permlink = target.permlink?.trim();
+  if (permlink && permlink.length > 0) {
+    updateTag(queryApiCacheTags.post(author, permlink));
+  } else {
+    updateTag(queryApiCacheTags.postAuthor(author));
+    updateTag(queryApiCacheTags.userProfile(author));
+  }
+  revalidatePath(userProfilePath(author), 'layout');
+  revalidatePath('/', 'page');
+}
+
 /** Notification settings after OSL update_user_notification_settings broadcast. */
 export async function revalidateNotificationSettingsAfterBroadcast(
   accountName: string,

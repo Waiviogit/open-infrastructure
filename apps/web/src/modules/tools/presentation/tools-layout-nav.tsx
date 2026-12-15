@@ -32,6 +32,16 @@ const NAV_ITEMS: { id: ToolsNavId; href: string; labelKey: MessageKey }[] = [
     labelKey: 'api_keys',
   },
   {
+    id: 'hidden-posts',
+    href: '/hidden-posts',
+    labelKey: 'hidden_posts',
+  },
+  {
+    id: 'muted-users',
+    href: '/muted-users',
+    labelKey: 'muted_users',
+  },
+  {
     id: 'settings',
     href: '/settings',
     labelKey: 'settings',

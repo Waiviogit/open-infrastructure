@@ -8,6 +8,7 @@ import type { Post } from '@opden-data-layer/odl-db-types';
 import {
   AggregatedObjectRepository,
   AccountsCurrentRepository,
+  ModerationRepository,
   PostsRepository,
   type PostVoteSummary,
 } from '../../repositories';
@@ -16,6 +17,7 @@ import { parsePostingMetadata } from '../users/parse-posting-metadata';
 import { resolveAvatarUrlFromHiveMetadata } from '../users/resolve-avatar-url-from-hive-metadata';
 import { AffiliateLinksEnricher, flattenAffiliateTargets } from '../affiliate';
 import { GovernanceResolverService } from '../governance';
+import { ModerationScopeResolver } from '../moderation';
 import { buildLinkedObjectSummaries } from './feed-object-summaries';
 import { mapHiveContentToSinglePostView } from './map-hive-content-to-single-post.dto';
 import { ObjectProjectionService, emptyRankVoteProjection } from '../object-projection';
@@ -43,6 +45,8 @@ export class GetPostByKeyEndpoint {
     private readonly hiveClient: HiveClient,
     private readonly postRewardService: PostRewardService,
     private readonly affiliateLinks: AffiliateLinksEnricher,
+    private readonly moderationScope: ModerationScopeResolver,
+    private readonly moderationRepo: ModerationRepository,
   ) {}
 
   async execute(
@@ -54,6 +58,14 @@ export class GetPostByKeyEndpoint {
     currency: SupportedCurrency = 'USD',
     countryCode: string | null = null,
   ): Promise<SinglePostViewDto | null> {
+    const moderation = await this.moderationScope.resolve(
+      viewerAccount,
+      governanceObjectIdFromHeader,
+    );
+    if (await this.moderationRepo.isBlocked(author, permlink, moderation)) {
+      return null;
+    }
+
     const key = { author, permlink };
     const viewerTrimmed = viewerAccount?.trim() ?? '';
     const [postRows, postObjects, voteMap, viewerReblogKeys] = await Promise.all([

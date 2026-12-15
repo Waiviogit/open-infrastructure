@@ -7,6 +7,9 @@ export const E2E_HOST = '127.0.0.1';
 export const E2E_DEFAULT_PORT = 7990;
 export const E2E_DEFAULT_REDIS_URI = 'redis://127.0.0.1:56379';
 export const E2E_JWT_SECRET = 'query-api-e2e-only';
+/** Platform governance object of the server under test; seeded by `prepare-test-db.ts`. */
+export const E2E_GOVERNANCE_OBJECT_ID = 'e2e-governance';
+export const E2E_GOVERNANCE_MODERATOR = 'e2e-mod1';
 
 export function resolveE2ePort(): number {
   const raw = process.env['QUERY_API_E2E_PORT'];

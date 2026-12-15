@@ -219,6 +219,8 @@ export type {
   NewMessageTombstone,
   MessageContextExclusion,
   NewMessageContextExclusion,
+  PostHide,
+  NewPostHide,
   ActivityMessageNote,
   NewActivityMessageNote,
   ActivityMessageNoteUpdate,

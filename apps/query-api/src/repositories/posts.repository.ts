@@ -13,6 +13,11 @@ import {
 } from './user-blog-post-scope';
 import { buildObjectPostFeedWhereClause } from './object-post-feed-scope';
 import type { ObjectPostFeedScope } from './object-post-feed-scope.types';
+import {
+  authorNotMutedSql,
+  contentVisibleSql,
+  type ModerationScope,
+} from './moderation-visibility.sql';
 
 export interface FeedBranchRow {
   author: string;
@@ -58,12 +63,19 @@ export class PostsRepository {
    */
   async findUserBlogFeed(
     account: string,
+    moderation: ModerationScope,
     cursor: { feedAt: number; author: string; permlink: string } | null,
     limitPlusOne: number,
     objectIds: readonly string[] = [],
   ): Promise<FeedBranchRow[]> {
-    const own = await this.loadOwnPostsBranch(account, cursor, limitPlusOne, objectIds);
-    const reblogs = await this.loadReblogsBranch(account, cursor, limitPlusOne, objectIds);
+    const own = await this.loadOwnPostsBranch(account, moderation, cursor, limitPlusOne, objectIds);
+    const reblogs = await this.loadReblogsBranch(
+      account,
+      moderation,
+      cursor,
+      limitPlusOne,
+      objectIds,
+    );
     return mergeFeedBranches(own, reblogs, limitPlusOne);
   }
 
@@ -73,8 +85,11 @@ export class PostsRepository {
    */
   async findUserBlogObjectFacets(
     account: string,
+    moderation: ModerationScope,
     activeObjectIds: readonly string[] = [],
   ): Promise<UserBlogObjectFacetRow[]> {
+    const postVisible = contentVisibleSql(sql`p.author`, sql`p.permlink`, moderation);
+    const rebloggerNotMuted = authorNotMutedSql(sql`r.account`, moderation);
     const uniqueActive = [...new Set(activeObjectIds.map((id) => id.trim()).filter(Boolean))];
     const activeCount = uniqueActive.length;
 
@@ -106,12 +121,15 @@ export class PostsRepository {
           FROM posts p
           WHERE p.author = ${account}
             AND ${ROOT_POST_PREDICATE_P}
+            AND ${postVisible}
           UNION
           SELECT p.author, p.permlink
           FROM post_reblogged_users r
           INNER JOIN posts p ON r.author = p.author AND r.permlink = p.permlink
           WHERE r.account = ${account}
             AND ${ROOT_POST_PREDICATE_P}
+            AND ${postVisible}
+            AND ${rebloggerNotMuted}
         ),
         scoped_posts AS (
           SELECT ubp.author, ubp.permlink
@@ -144,11 +162,11 @@ export class PostsRepository {
   /**
    * Posts that @mention `profileAccount` (indexed in post_mentions), newest first.
    * Excludes posts authored by `profileAccount` (no self-authored rows, including self-mentions).
-   * Optional `mutedAuthors`: exclude posts whose author is muted by the viewer.
+   * `moderation`: excludes hidden posts and posts of muted authors.
    */
   async findMentionsFeed(
     profileAccount: string,
-    mutedAuthors: string[],
+    moderation: ModerationScope,
     cursor: { feedAt: number; author: string; permlink: string } | null,
     limitPlusOne: number,
   ): Promise<FeedBranchRow[]> {
@@ -158,11 +176,8 @@ export class PostsRepository {
         join.onRef('m.author', '=', 'p.author').onRef('m.permlink', '=', 'p.permlink'),
       )
       .where(sql<boolean>`LOWER(m.account) = LOWER(${profileAccount})`)
-      .where(sql<boolean>`LOWER(p.author) <> LOWER(${profileAccount})`);
-
-    if (mutedAuthors.length > 0) {
-      qb = qb.where('p.author', 'not in', mutedAuthors);
-    }
+      .where(sql<boolean>`LOWER(p.author) <> LOWER(${profileAccount})`)
+      .where(contentVisibleSql(sql`p.author`, sql`p.permlink`, moderation));
 
     if (cursor) {
       qb = qb.where(
@@ -193,6 +208,7 @@ export class PostsRepository {
 
   private async loadOwnPostsBranch(
     account: string,
+    moderation: ModerationScope,
     cursor: { feedAt: number; author: string; permlink: string } | null,
     limitPlusOne: number,
     objectIds: readonly string[] = [],
@@ -201,6 +217,7 @@ export class PostsRepository {
       .selectFrom('posts')
       .where('author', '=', account)
       .where(ROOT_POST_PREDICATE_POSTS)
+      .where(contentVisibleSql(sql`posts.author`, sql`posts.permlink`, moderation))
       .select([
         'author',
         'permlink',
@@ -237,6 +254,7 @@ export class PostsRepository {
 
   private async loadReblogsBranch(
     account: string,
+    moderation: ModerationScope,
     cursor: { feedAt: number; author: string; permlink: string } | null,
     limitPlusOne: number,
     objectIds: readonly string[] = [],
@@ -248,6 +266,8 @@ export class PostsRepository {
       )
       .where('r.account', '=', account)
       .where(ROOT_POST_PREDICATE_P)
+      .where(contentVisibleSql(sql`p.author`, sql`p.permlink`, moderation))
+      .where(authorNotMutedSql(sql`r.account`, moderation))
       .select([
         sql<string>`p.author`.as('author'),
         sql<string>`p.permlink`.as('permlink'),
@@ -528,9 +548,10 @@ export class PostsRepository {
     }
   }
 
-  /** Feed rows for explicit post keys (pinned prepend). */
+  /** Feed rows for explicit post keys (pinned prepend); moderated posts are left out. */
   async findPostsFeedRowsByKeys(
     keys: { author: string; permlink: string }[],
+    moderation: ModerationScope,
   ): Promise<FeedBranchRow[]> {
     if (keys.length === 0) {
       return [];
@@ -547,6 +568,7 @@ export class PostsRepository {
           ),
         )
         .where(ROOT_POST_PREDICATE_P)
+        .where(contentVisibleSql(sql`p.author`, sql`p.permlink`, moderation))
         .select([
           sql<string>`p.author`.as('author'),
           sql<string>`p.permlink`.as('permlink'),

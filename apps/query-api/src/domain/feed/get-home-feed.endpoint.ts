@@ -5,10 +5,10 @@ import {
   AccountsCurrentRepository,
   HubPostsFeedRepository,
   PostsRepository,
-  UserAccountMutesRepository,
   type FeedBranchRow,
 } from '../../repositories';
 import { GovernanceResolverService } from '../governance';
+import { ModerationScopeResolver } from '../moderation';
 import { ObjectProjectionService } from '../object-projection';
 import { decodeFeedCursor, encodeFeedCursor } from './feed-cursor';
 import { buildFeedStoryItemsFromPostPage } from './build-feed-story-items-from-post-page';
@@ -21,7 +21,7 @@ export class GetHomeFeedEndpoint {
   constructor(
     private readonly postsRepo: PostsRepository,
     private readonly accounts: AccountsCurrentRepository,
-    private readonly userAccountMutesRepo: UserAccountMutesRepository,
+    private readonly moderationScope: ModerationScopeResolver,
     private readonly aggregatedObjectRepo: AggregatedObjectRepository,
     private readonly objectViewService: ObjectViewService,
     private readonly governanceResolver: GovernanceResolverService,
@@ -47,16 +47,14 @@ export class GetHomeFeedEndpoint {
       };
     }
 
-    const viewerTrimmed = viewerAccount?.trim() ?? '';
-    const mutedAuthors =
-      viewerTrimmed.length > 0
-        ? await this.userAccountMutesRepo.listMutedForMuters([viewerTrimmed])
-        : [];
+    const moderation = await this.moderationScope.resolve(
+      viewerAccount,
+      governanceObjectIdFromHeader,
+    );
 
-    const feedRows =
-      viewerTrimmed.length > 0
-        ? await this.hubPostsRepo.findMy(viewerTrimmed, mutedAuthors, cursorPayload, limitPlusOne)
-        : await this.hubPostsRepo.findNew([], cursorPayload, limitPlusOne);
+    const feedRows = moderation.viewer
+      ? await this.hubPostsRepo.findMy(moderation.viewer, moderation, cursorPayload, limitPlusOne)
+      : await this.hubPostsRepo.findNew(moderation, cursorPayload, limitPlusOne);
 
     const hasMore = feedRows.length > limit;
     const pageRows: FeedBranchRow[] = hasMore ? feedRows.slice(0, limit) : feedRows;

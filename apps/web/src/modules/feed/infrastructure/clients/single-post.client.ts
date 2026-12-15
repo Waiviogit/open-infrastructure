@@ -6,6 +6,7 @@ import {
   queryApiFetchOutcome,
   type QueryApiFetchOutcome,
 } from '@/modules/user-profile/infrastructure/clients/query-api.client';
+import { queryApiCacheTags } from '@/shared/infrastructure/query/query-api-cache-tags';
 
 import { DEFAULT_FEED_CURRENCY } from '../../domain/feed-currency';
 
@@ -37,6 +38,7 @@ export async function fetchSinglePost(
   return queryApiFetch(singlePostPath(author, permlink), {
     headers: singlePostHeaders(init),
     forwardClientIp: true,
+    cacheTags: [queryApiCacheTags.post(author, permlink), queryApiCacheTags.postAuthor(author)],
   });
 }
 

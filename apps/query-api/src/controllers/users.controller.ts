@@ -38,6 +38,14 @@ import {
   type UserNotificationSettingsView,
 } from '../domain/users';
 import { CountryResolverService } from '../domain/geoip';
+import {
+  GetUserHiddenPostsEndpoint,
+  GetUserMutedAccountsEndpoint,
+  moderationListQuerySchema,
+  type HiddenPostsPageDto,
+  type ModerationListQuery,
+  type MutedAccountsPageDto,
+} from '../domain/moderation';
 import { ReqClientIp } from '../http/client-ip.decorator';
 import { ReqGovernanceObjectId } from '../http/governance-object-id.decorator';
 import { ReqLocale } from '../http/locale-header.decorator';
@@ -148,6 +156,8 @@ export class UsersController {
     private readonly getFollowedObjectsMessages: GetFollowedObjectsMessagesEndpoint,
     private readonly getFollowedObjectsThreads: GetFollowedObjectsThreadsFeedEndpoint,
     private readonly getFollowedObjectsUpdates: GetFollowedObjectsUpdatesFeedEndpoint,
+    private readonly getUserHiddenPosts: GetUserHiddenPostsEndpoint,
+    private readonly getUserMutedAccounts: GetUserMutedAccountsEndpoint,
     private readonly countryResolver: CountryResolverService,
   ) {}
 
@@ -458,12 +468,29 @@ export class UsersController {
   async getProfile(
     @Param('name') name: string,
     @ReqViewer() viewer: string | undefined,
+    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
   ): Promise<UserProfileView> {
-    const view = await this.getUserProfile.execute(name, viewer);
+    const view = await this.getUserProfile.execute(name, viewer, governanceObjectIdFromHeader);
     if (!view) {
       throw new NotFoundException(`User not found: ${name}`);
     }
     return view;
+  }
+
+  @Get(':name/hidden-posts')
+  async getHiddenPosts(
+    @Param('name') name: string,
+    @Query(new ZodQueryPipe(moderationListQuerySchema)) query: ModerationListQuery,
+  ): Promise<HiddenPostsPageDto> {
+    return this.getUserHiddenPosts.execute(name, query);
+  }
+
+  @Get(':name/muted')
+  async getMutedAccounts(
+    @Param('name') name: string,
+    @Query(new ZodQueryPipe(moderationListQuerySchema)) query: ModerationListQuery,
+  ): Promise<MutedAccountsPageDto> {
+    return this.getUserMutedAccounts.execute(name, query);
   }
 
   @Get(':name/head')

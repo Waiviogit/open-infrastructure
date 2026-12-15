@@ -18,6 +18,7 @@ import { MessageCreateHandler } from './handlers/message-create.handler';
 import { MessageUpdateHandler } from './handlers/message-update.handler';
 import { MessageDeleteHandler } from './handlers/message-delete.handler';
 import { MessageContextExcludeHandler } from './handlers/message-context-exclude.handler';
+import { PostHideHandler } from './handlers/post-hide.handler';
 
 @Injectable()
 export class OslCustomJsonParser {
@@ -38,6 +39,7 @@ export class OslCustomJsonParser {
     private readonly messageUpdateHandler: MessageUpdateHandler,
     private readonly messageDeleteHandler: MessageDeleteHandler,
     private readonly messageContextExcludeHandler: MessageContextExcludeHandler,
+    private readonly postHideHandler: PostHideHandler,
     private readonly governanceCache: GovernanceCacheService,
   ) {
     this.handlerMap = {
@@ -54,6 +56,7 @@ export class OslCustomJsonParser {
       [this.messageUpdateHandler.action]: this.messageUpdateHandler,
       [this.messageDeleteHandler.action]: this.messageDeleteHandler,
       [this.messageContextExcludeHandler.action]: this.messageContextExcludeHandler,
+      [this.postHideHandler.action]: this.postHideHandler,
     };
   }
 

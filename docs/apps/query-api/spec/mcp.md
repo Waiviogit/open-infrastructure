@@ -84,6 +84,8 @@ Set `QUERY_API_DOCS_ROOT` to repo root in dev if `odl-query://routing` cannot re
 | `get_user_mentions` | `POST .../mentions` | [user-mentions-feed-endpoint.md](user-mentions-feed-endpoint.md) |
 | `get_user_threads` | `POST .../threads` | [user-threads-feed-endpoint.md](user-threads-feed-endpoint.md) |
 | `get_user_comments` | `POST .../comments` | [user-comments-feed-endpoint.md](user-comments-feed-endpoint.md) |
+| `get_user_hidden_posts` | `GET .../hidden-posts` | [user-moderation-lists.md](user-moderation-lists.md) |
+| `get_user_muted_accounts` | `GET .../muted` | [user-moderation-lists.md](user-moderation-lists.md) |
 | `get_user_followers` | `GET .../followers` | [user-social-lists.md](user-social-lists.md) |
 | `get_user_following` | `GET .../following` | [user-social-lists.md](user-social-lists.md) |
 | `get_user_following_objects` | `GET .../following-objects` | [user-social-lists.md](user-social-lists.md) |

@@ -45,6 +45,7 @@ import { OblRepository } from './obl.repository';
 import { OblOfferLinksRepository } from './obl-offer-links.repository';
 import { ChannelsRepository } from './channels.repository';
 import { MessagesRepository } from './messages.repository';
+import { PostHidesRepository } from './post-hides.repository';
 
 @Module({
   providers: [
@@ -89,6 +90,7 @@ import { MessagesRepository } from './messages.repository';
     OblOfferLinksRepository,
     ChannelsRepository,
     MessagesRepository,
+    PostHidesRepository,
   ],
   exports: [
     ObjectsCoreRepository,
@@ -133,6 +135,7 @@ import { MessagesRepository } from './messages.repository';
     OblOfferLinksRepository,
     ChannelsRepository,
     MessagesRepository,
+    PostHidesRepository,
   ],
 })
 export class RepositoriesModule {}

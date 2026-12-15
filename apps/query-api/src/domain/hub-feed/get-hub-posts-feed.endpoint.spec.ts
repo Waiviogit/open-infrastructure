@@ -1,3 +1,4 @@
+import { EMPTY_MODERATION_SCOPE, type ModerationScope } from '../../repositories';
 import { GetHubPostsFeedEndpoint } from './get-hub-posts-feed.endpoint';
 import {
   decodeHubFeedCursor,
@@ -22,7 +23,13 @@ const row = (permlink: string, feedAt: number, score?: string) => ({
   ...(score ? { score } : {}),
 });
 
-function setup(muted: string[] = []) {
+const VIEWER_SCOPE: ModerationScope = {
+  viewer: 'viewer',
+  muteGroups: [{ muters: ['mod1'], whitelist: [] }],
+  hiders: ['mod1', 'viewer'],
+};
+
+function setup(scope: ModerationScope = EMPTY_MODERATION_SCOPE) {
   const hubPostsRepo = {
     findNew: jest.fn().mockResolvedValue([row('p1', 300), row('p2', 200), row('p3', 100)]),
     findRanked: jest
@@ -32,26 +39,26 @@ function setup(muted: string[] = []) {
     findByAuthor: jest.fn().mockResolvedValue([]),
     findByObject: jest.fn().mockResolvedValue([]),
   };
-  const mutes = { listMutedForMuters: jest.fn().mockResolvedValue(muted) };
+  const moderationScope = { resolve: jest.fn().mockResolvedValue(scope) };
   const endpoint = new GetHubPostsFeedEndpoint(
     hubPostsRepo as never,
     {} as never,
     {} as never,
-    mutes as never,
+    moderationScope as never,
     {} as never,
     {} as never,
     {} as never,
     {} as never,
     {} as never,
   );
-  return { endpoint, hubPostsRepo };
+  return { endpoint, hubPostsRepo, moderationScope };
 }
 
 const body = (raw: Record<string, unknown>) => hubPostsFeedBodySchema.parse(raw);
 
 describe('GetHubPostsFeedEndpoint', () => {
-  it('routes each filter to its repository method with viewer mutes', async () => {
-    const { endpoint, hubPostsRepo } = setup(['spam']);
+  it('routes each filter to its repository method with the moderation scope', async () => {
+    const { endpoint, hubPostsRepo } = setup(VIEWER_SCOPE);
 
     await endpoint.execute(body({ filter: { kind: 'my' } }), 'en-US', undefined, 'viewer');
     await endpoint.execute(
@@ -67,9 +74,17 @@ describe('GetHubPostsFeedEndpoint', () => {
       'viewer',
     );
 
-    expect(hubPostsRepo.findMy).toHaveBeenCalledWith('viewer', ['spam'], null, 21);
-    expect(hubPostsRepo.findByAuthor).toHaveBeenCalledWith('bob', null, 21);
-    expect(hubPostsRepo.findByObject).toHaveBeenCalledWith('obj', ['spam'], null, 21);
+    expect(hubPostsRepo.findMy).toHaveBeenCalledWith('viewer', VIEWER_SCOPE, null, 21);
+    expect(hubPostsRepo.findByAuthor).toHaveBeenCalledWith('bob', VIEWER_SCOPE, null, 21);
+    expect(hubPostsRepo.findByObject).toHaveBeenCalledWith('obj', VIEWER_SCOPE, null, 21);
+  });
+
+  it('resolves the moderation scope from the viewer and the governance header', async () => {
+    const { endpoint, moderationScope } = setup();
+
+    await endpoint.execute(body({}), 'en-US', 'gov-hdr', ' viewer ');
+
+    expect(moderationScope.resolve).toHaveBeenCalledWith('viewer', 'gov-hdr');
   });
 
   it('requires a viewer for my feed', async () => {
@@ -99,7 +114,13 @@ describe('GetHubPostsFeedEndpoint', () => {
     const first = await endpoint.execute(body({ limit: 2, filter: { kind: 'hot' } }), 'en-US');
     const cursor = decodeHubFeedCursor(first.cursor ?? '', 'hot', hubScoreCursorSchema);
     expect(cursor).toMatchObject({ score: '800', author: 'alice', permlink: 'p2' });
-    expect(hubPostsRepo.findRanked).toHaveBeenCalledWith('children', cursor?.windowStart, [], null, 3);
+    expect(hubPostsRepo.findRanked).toHaveBeenCalledWith(
+      'children',
+      cursor?.windowStart,
+      EMPTY_MODERATION_SCOPE,
+      null,
+      3,
+    );
 
     await endpoint.execute(
       body({ limit: 2, filter: { kind: 'hot' }, cursor: first.cursor }),
@@ -108,7 +129,7 @@ describe('GetHubPostsFeedEndpoint', () => {
     expect(hubPostsRepo.findRanked).toHaveBeenLastCalledWith(
       'children',
       cursor?.windowStart,
-      [],
+      EMPTY_MODERATION_SCOPE,
       cursor,
       3,
     );

@@ -44,4 +44,10 @@ Query `currency` (optional, default `USD`) — see [post reward](post-reward.md)
 ## v1 gaps vs legacy Waivio
 
 - No Mongo `mergeSteemCommentsWithDB` enrichment
-- No hidden/muted comment filtering
+
+## Moderation
+
+Headers `X-Viewer` and `X-Governance-Object-Id` set the moderation scope ([content-moderation.md](../../../spec/content-moderation.md)):
+
+- a hidden root, or a root whose author is muted, gives `404` before Hive is called;
+- a hidden comment, or a comment of a muted author, is removed together with all its replies.

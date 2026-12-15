@@ -30,6 +30,8 @@ const SIGNED_IN_ROUTES: readonly SignedInRoute[] = [
   { prefix: '/notifications', redirectTo: HOME_PATH },
   { prefix: '/edit-profile', redirectTo: SIGN_IN_PATH },
   { prefix: '/api-keys', redirectTo: SIGN_IN_PATH },
+  { prefix: '/hidden-posts', redirectTo: SIGN_IN_PATH },
+  { prefix: '/muted-users', redirectTo: SIGN_IN_PATH },
 ];
 
 function matchesPrefix(pathname: string, prefix: string): boolean {

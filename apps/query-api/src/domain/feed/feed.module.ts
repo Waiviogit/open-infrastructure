@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ObjectsDomainModule } from '@opden-data-layer/objects-domain';
 import { AffiliateModule } from '../affiliate';
 import { GovernanceModule } from '../governance';
+import { ModerationModule } from '../moderation';
 import { ObjectProjectionModule } from '../object-projection';
 import { RepositoriesModule } from '../../repositories';
 import { GetPostByKeyEndpoint } from './get-post-by-key.endpoint';
@@ -30,6 +31,7 @@ import { MarkProfileFeedReadEndpoint } from './mark-profile-feed-read.endpoint';
     RepositoriesModule,
     ObjectsDomainModule,
     GovernanceModule,
+    ModerationModule,
     ObjectProjectionModule,
     AffiliateModule,
   ],

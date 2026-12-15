@@ -45,5 +45,7 @@ export function mapAccountToUserProfileView(
     wobjectsWeight: row.wobjects_weight ?? 0,
     is_following: false,
     viewer_bell: false,
+    muted_by_viewer: false,
+    muted_by_governance: false,
   };
 }

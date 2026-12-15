@@ -92,7 +92,7 @@ Canonical event order is determined by `event_seq` — a packed BIGINT encoding 
 - **Action**: Index post event.
 - **Expect**: Parsed posts dataset stores linkage to `obj-1` and `product`.
 
-### AC-I14: Muted post author is not persisted in posts dataset
+### AC-I14: Post of a muted author is stored and filtered at read time
 - **Setup**: Post author P is in muted list of effective moderator set at post block time.
 - **Action**: Index post event from P.
 - **Expect**: Parsed post and linkage are stored; muted filtering is applied in query phase.

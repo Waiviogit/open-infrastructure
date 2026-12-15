@@ -118,6 +118,7 @@ Details: [architecture overview](../architecture/overview.md).
 | Doc | Description |
 |-----|-------------|
 | [social-account-ingestion.md](social-account-ingestion.md) | Follow/mute/reblog ingestion; `accounts_current` |
+| [content-moderation.md](content-moderation.md) | Hide post (`post_hide`, `post_hides`) and mute account; whose actions count; read-time filters |
 | [hive-account-authority.md](hive-account-authority.md) | Hive `account_auths` delegation, nested recursion (depth 2), owner→active |
 | [monetization.md](monetization.md) | Plan tiers, entitlement mapping, gateway enforcement |
 | [rate-limiting.md](rate-limiting.md) | query-api request limits per account (API key / access token) or IP; tiers, headers, codes, modes |

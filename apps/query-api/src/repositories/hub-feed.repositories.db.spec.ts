@@ -13,6 +13,7 @@ import { HubPostsFeedRepository } from './hub-posts-feed.repository';
 import { HubThreadsFeedRepository } from './hub-threads-feed.repository';
 import { HubUpdatesFeedRepository } from './hub-updates-feed.repository';
 import { MessagingRepository } from './messaging.repository';
+import { EMPTY_MODERATION_SCOPE, type ModerationScope } from './moderation-visibility.sql';
 
 const describeDb = process.env.POSTGRES_TEST_URL ? describe : describe.skip;
 
@@ -80,6 +81,15 @@ async function favoriteObject(trx: Trx, account: string, objectId: string): Prom
     .insertInto('object_favorite')
     .values({ account, object_id: objectId, event_seq: BigInt(1), created_at: new Date() })
     .execute();
+}
+
+/** The viewer's own mutes only: no governance moderators. */
+function viewerScope(viewer: string): ModerationScope {
+  return { viewer, muteGroups: [], hiders: [viewer] };
+}
+
+async function muteAccount(trx: Trx, muter: string, muted: string): Promise<void> {
+  await trx.insertInto('user_account_mutes').values({ muter, muted }).execute();
 }
 
 async function insertPost(
@@ -240,7 +250,7 @@ describeDb('hub feed repositories (db)', () => {
   });
 
   describe('HubPostsFeedRepository', () => {
-    it('new: root posts newest first, skips replies and excluded authors, pages by keyset', async () => {
+    it('new: root posts newest first, skips replies and muted authors, pages by keyset', async () => {
       await withRollback(db, async (trx) => {
         const repo = new HubPostsFeedRepository(asDb(trx));
         await insertPost(trx, { author: 'hubf-alice', permlink: 'a1', created: 100 });
@@ -248,11 +258,13 @@ describeDb('hub feed repositories (db)', () => {
         await insertPost(trx, { author: 'hubf-carol', permlink: 'c1', created: 200 });
         await insertPost(trx, { author: 'hubf-alice', permlink: 'reply', created: 400, depth: 1 });
         await insertPost(trx, { author: 'hubf-spam', permlink: 's1', created: 500 });
+        await muteAccount(trx, 'hubf-viewer', 'hubf-spam');
+        const scope = viewerScope('hubf-viewer');
 
-        const first = await repo.findNew(['hubf-spam'], null, 2);
+        const first = await repo.findNew(scope, null, 2);
         expect(first.map((r) => r.permlink)).toEqual(['b1', 'c1']);
 
-        const second = await repo.findNew(['hubf-spam'], { feedAt: 200, author: 'hubf-carol', permlink: 'c1' }, 2);
+        const second = await repo.findNew(scope, { feedAt: 200, author: 'hubf-carol', permlink: 'c1' }, 2);
         expect(second.map((r) => r.permlink)).toEqual(['a1']);
       });
     });
@@ -265,14 +277,20 @@ describeDb('hub feed repositories (db)', () => {
         await insertPost(trx, { author: 'b', permlink: 'high', created: 1_000, netRshares: 500, children: 1 });
         await insertPost(trx, { author: 'c', permlink: 'mid', created: 1_000, netRshares: 50, children: 4 });
 
-        const trending = await repo.findRanked('net_rshares', 100, [], null, LIMIT);
+        const trending = await repo.findRanked('net_rshares', 100, EMPTY_MODERATION_SCOPE, null, LIMIT);
         expect(trending.map((r) => r.permlink)).toEqual(['high', 'mid', 'low']);
         expect(trending[0].score).toBe('500');
 
-        const page2 = await repo.findRanked('net_rshares', 100, [], { score: '500', author: 'b', permlink: 'high' }, LIMIT);
+        const page2 = await repo.findRanked(
+          'net_rshares',
+          100,
+          EMPTY_MODERATION_SCOPE,
+          { score: '500', author: 'b', permlink: 'high' },
+          LIMIT,
+        );
         expect(page2.map((r) => r.permlink)).toEqual(['mid', 'low']);
 
-        const hot = await repo.findRanked('children', 100, [], null, LIMIT);
+        const hot = await repo.findRanked('children', 100, EMPTY_MODERATION_SCOPE, null, LIMIT);
         expect(hot.map((r) => r.permlink)).toEqual(['low', 'mid', 'high']);
       });
     });
@@ -293,10 +311,11 @@ describeDb('hub feed repositories (db)', () => {
         await insertPost(trx, { author: 'hubf-zed', permlink: 'on-gone', created: 200, objects: ['hubf-obj-gone'] });
         await insertPost(trx, { author: 'hubf-zed', permlink: 'unrelated', created: 100 });
 
-        const rows = await repo.findMy('hubf-viewer', [], null, LIMIT);
+        const rows = await repo.findMy('hubf-viewer', EMPTY_MODERATION_SCOPE, null, LIMIT);
         expect(rows.map((r) => r.permlink)).toEqual(['by-alice', 'on-follow', 'on-fav']);
 
-        const muted = await repo.findMy('hubf-viewer', ['hubf-zed'], null, LIMIT);
+        await muteAccount(trx, 'hubf-viewer', 'hubf-zed');
+        const muted = await repo.findMy('hubf-viewer', viewerScope('hubf-viewer'), null, LIMIT);
         expect(muted.map((r) => r.permlink)).toEqual(['by-alice']);
       });
     });
@@ -309,9 +328,14 @@ describeDb('hub feed repositories (db)', () => {
         await insertPost(trx, { author: 'hubf-bob', permlink: 'p2', created: 200, objects: ['hubf-obj-a'] });
         await insertPost(trx, { author: 'hubf-alice', permlink: 'p3', created: 300 });
 
-        expect((await repo.findByAuthor('hubf-alice', null, LIMIT)).map((r) => r.permlink)).toEqual(['p3', 'p1']);
-        expect((await repo.findByObject('hubf-obj-a', [], null, LIMIT)).map((r) => r.permlink)).toEqual(['p2', 'p1']);
-        expect((await repo.findByObject('hubf-obj-a', ['hubf-bob'], null, LIMIT)).map((r) => r.permlink)).toEqual(['p1']);
+        await muteAccount(trx, 'hubf-viewer', 'hubf-bob');
+        const none = EMPTY_MODERATION_SCOPE;
+
+        expect((await repo.findByAuthor('hubf-alice', none, null, LIMIT)).map((r) => r.permlink)).toEqual(['p3', 'p1']);
+        expect((await repo.findByObject('hubf-obj-a', none, null, LIMIT)).map((r) => r.permlink)).toEqual(['p2', 'p1']);
+        expect(
+          (await repo.findByObject('hubf-obj-a', viewerScope('hubf-viewer'), null, LIMIT)).map((r) => r.permlink),
+        ).toEqual(['p1']);
       });
     });
   });
@@ -328,7 +352,7 @@ describeDb('hub feed repositories (db)', () => {
         await insertThread(trx, { author: 'hubf-zed', permlink: 't-tag', created: 200, hashtags: ['hubf-obj-a'] });
         await insertThread(trx, { author: 'hubf-zed', permlink: 't-other', created: 100, hashtags: ['other'] });
 
-        const rows = await repo.findMy('hubf-viewer', [], null, LIMIT);
+        const rows = await repo.findMy('hubf-viewer', EMPTY_MODERATION_SCOPE, null, LIMIT);
         expect(rows.map((r) => r.permlink)).toEqual(['t-own', 't-tag']);
       });
     });
@@ -340,9 +364,14 @@ describeDb('hub feed repositories (db)', () => {
         await insertThread(trx, { author: 'hubf-bob', permlink: 't2', created: 1_000, hashtags: ['hubf-obj-a'], netRshares: null });
         await insertThread(trx, { author: 'hubf-alice', permlink: 't3', created: 1_000, netRshares: 99, bulk: true });
 
-        expect((await repo.findRanked('net_rshares', 500, [], null, LIMIT)).map((r) => r.permlink)).toEqual(['t3', 't1', 't2']);
-        expect((await repo.findByAuthor('hubf-alice', null, LIMIT)).map((r) => r.permlink)).toEqual(['t1']);
-        expect((await repo.findByObject('hubf-obj-a', ['hubf-bob'], null, LIMIT)).map((r) => r.permlink)).toEqual(['t1']);
+        await muteAccount(trx, 'hubf-viewer', 'hubf-bob');
+        const none = EMPTY_MODERATION_SCOPE;
+
+        expect((await repo.findRanked('net_rshares', 500, none, null, LIMIT)).map((r) => r.permlink)).toEqual(['t3', 't1', 't2']);
+        expect((await repo.findByAuthor('hubf-alice', none, null, LIMIT)).map((r) => r.permlink)).toEqual(['t1']);
+        expect(
+          (await repo.findByObject('hubf-obj-a', viewerScope('hubf-viewer'), null, LIMIT)).map((r) => r.permlink),
+        ).toEqual(['t1']);
       });
     });
   });

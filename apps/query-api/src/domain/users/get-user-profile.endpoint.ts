@@ -1,6 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-import { AccountsCurrentRepository, UserSubscriptionsRepository } from '../../repositories';
+import {
+  AccountsCurrentRepository,
+  ModerationRepository,
+  UserAccountMutesRepository,
+  UserSubscriptionsRepository,
+} from '../../repositories';
+import { ModerationScopeResolver } from '../moderation';
 import { mapAccountToUserProfileView } from './account-mapper';
 import { HiveAccountsCache } from './hive-accounts.cache';
 import type { UserProfileView } from './user-profile.types';
@@ -16,11 +22,15 @@ export class GetUserProfileEndpoint {
     private readonly accounts: AccountsCurrentRepository,
     private readonly subscriptions: UserSubscriptionsRepository,
     private readonly hiveAccounts: HiveAccountsCache,
+    private readonly mutes: UserAccountMutesRepository,
+    private readonly moderationScope: ModerationScopeResolver,
+    private readonly moderationRepo: ModerationRepository,
   ) {}
 
   async execute(
     accountName: string,
     viewerAccount?: string | null,
+    governanceObjectIdFromHeader?: string,
   ): Promise<UserProfileView | null> {
     const viewer = viewerAccount?.trim() || null;
     const [row, viewerFollow] = await Promise.all([
@@ -45,10 +55,18 @@ export class GetUserProfileEndpoint {
       );
     }
 
+    const governanceScope = await this.moderationScope.resolve(null, governanceObjectIdFromHeader);
+    const [mutedByViewer, mutedByGovernance] = await Promise.all([
+      viewer ? this.mutes.muteExists(viewer, row.name) : Promise.resolve(false),
+      this.moderationRepo.isAuthorMuted(row.name, governanceScope),
+    ]);
+
     return {
       ...mapAccountToUserProfileView(row, chainPostingJsonMetadata),
       is_following: viewerFollow != null,
       viewer_bell: viewerFollow?.bell === true,
+      muted_by_viewer: mutedByViewer,
+      muted_by_governance: mutedByGovernance,
     };
   }
 }

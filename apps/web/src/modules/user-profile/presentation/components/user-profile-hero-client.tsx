@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { useOdlCustomJsonId } from '@/config/odl-network-provider';
 import { useLoginModal } from '@/modules/auth/presentation';
+import { MuteAccountConfirmModal, useModerationBroadcast } from '@/modules/moderation';
 import {
   broadcastUserFollowBell,
   broadcastUserFollowToggle,
@@ -46,11 +47,51 @@ export function UserProfileHeroClient({
   const [viewerBell, setViewerBell] = useState(initialUser.viewerBell);
   const [followPending, setFollowPending] = useState(false);
   const [bellPending, setBellPending] = useState(false);
+  const [isMuted, setIsMuted] = useState(initialUser.mutedByViewer);
+  const [muteConfirmOpen, setMuteConfirmOpen] = useState(false);
 
   useEffect(() => {
     setIsFollowing(initialUser.isFollowing);
     setViewerBell(initialUser.viewerBell);
-  }, [initialUser.isFollowing, initialUser.viewerBell]);
+    setIsMuted(initialUser.mutedByViewer);
+  }, [initialUser.isFollowing, initialUser.mutedByViewer, initialUser.viewerBell]);
+
+  const revalidateSocial = useCallback(async () => {
+    await revalidateUserSocialAfterBroadcast(accountName);
+    if (viewerUsername) {
+      await revalidateUserSocialAfterBroadcast(viewerUsername);
+    }
+  }, [accountName, viewerUsername]);
+  const moderation = useModerationBroadcast(viewerUsername, { revalidate: revalidateSocial });
+  const runModeration = moderation.run;
+
+  /** A Hive mute replaces the follow, so the follow and bell state go with it. */
+  const setMuted = useCallback(
+    async (mute: boolean) => {
+      const done = await runModeration({ kind: mute ? 'mute' : 'unmute', account: accountName });
+      if (!done) {
+        return;
+      }
+      setIsMuted(mute);
+      if (mute) {
+        setIsFollowing(false);
+        setViewerBell(false);
+      }
+    },
+    [accountName, runModeration],
+  );
+
+  const onMuteClick = useCallback(() => {
+    if (!viewerUsername) {
+      openLogin();
+      return;
+    }
+    if (isMuted) {
+      void setMuted(false);
+      return;
+    }
+    setMuteConfirmOpen(true);
+  }, [isMuted, openLogin, setMuted, viewerUsername]);
 
   const isSameUser =
     viewerUsername != null && viewerUsername.toLowerCase() === accountName.toLowerCase();
@@ -135,22 +176,38 @@ export function UserProfileHeroClient({
   const coverImage = initialUser.coverImageUrl;
 
   return (
-    <UserHero
-      user={initialUser}
-      username={accountName}
-      sidebar={sidebar}
-      isSameUser={isSameUser}
-      isGuest={isGuest}
-      isFollowing={isFollowing}
-      isBell={viewerBell}
-      hasCover={hasCover}
-      coverImage={coverImage}
-      pending={pending}
-      onFollowClick={onFollowClick}
-      onBellToggle={onBellToggle}
-      followPending={followPending}
-      pathname={pathname}
-      search={search}
-    />
+    <>
+      <UserHero
+        user={initialUser}
+        username={accountName}
+        sidebar={sidebar}
+        isSameUser={isSameUser}
+        isGuest={isGuest}
+        isFollowing={isFollowing}
+        isBell={viewerBell}
+        hasCover={hasCover}
+        coverImage={coverImage}
+        pending={pending}
+        onFollowClick={onFollowClick}
+        onBellToggle={onBellToggle}
+        followPending={followPending}
+        isMuted={isMuted}
+        onMuteClick={onMuteClick}
+        mutePending={moderation.pending}
+        muteError={moderation.error}
+        pathname={pathname}
+        search={search}
+      />
+      <MuteAccountConfirmModal
+        open={muteConfirmOpen}
+        account={accountName}
+        pending={moderation.pending}
+        onClose={() => setMuteConfirmOpen(false)}
+        onConfirm={() => {
+          setMuteConfirmOpen(false);
+          void setMuted(true);
+        }}
+      />
+    </>
   );
 }

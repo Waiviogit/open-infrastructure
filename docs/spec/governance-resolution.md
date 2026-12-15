@@ -108,6 +108,8 @@ Remove every account that appears in `whitelist` from the aggregated `muted` set
 
 Whitelisted accounts are never present in the resolved `muted` set, regardless of who muted them.
 
+Post, thread and comment reads in query-api do not load this set. They take the **muters** of each governance object in effect — its merged `moderators` plus the moderators of objects inherited with scope `muted` — and its `whitelist`, and filter by them inside the feed query. The same muters decide whose post hides apply to every viewer. See [content-moderation.md](content-moderation.md).
+
 ### Output snapshot
 
 ```typescript
@@ -225,7 +227,7 @@ Data domain (object curation):
 
 Social domain (content moderation):
 
-- `moderators` — their mutes form the resolved `muted` set; no effect on object data curation
+- `moderators` — their mutes form the resolved `muted` set and their post hides (`post_hide`) apply to every viewer; no effect on object data curation
 - `authors` — activity allowlist for object feeds. It is opt-in per request (`authors_only`) and never filters by default. See §14.
 
 Role effects are domain-scoped and must not leak across domains.

@@ -3,15 +3,25 @@
  */
 import { fireEvent, render, screen } from '@testing-library/react';
 
-import { StoryOverflowMenu, type StoryObjectReviewMenu } from './story-overflow-menu';
+import {
+  StoryOverflowMenu,
+  type StoryModerationMenu,
+  type StoryObjectReviewMenu,
+} from './story-overflow-menu';
+
+const mockOpenLogin = jest.fn();
 
 jest.mock('@/i18n/providers/i18n-provider', () => ({
   useI18n: () => ({ t: (key: string) => key, locale: 'en-US' }),
 }));
 
 jest.mock('@/modules/auth', () => ({
-  useLoginModal: () => ({ openLogin: jest.fn() }),
+  useLoginModal: () => ({ openLogin: mockOpenLogin }),
 }));
+
+function moderationMenu(overrides: Partial<StoryModerationMenu> = {}): StoryModerationMenu {
+  return { kind: 'post', pending: false, onHide: jest.fn(), onMute: jest.fn(), ...overrides };
+}
 
 function openMenu() {
   fireEvent.click(
@@ -27,6 +37,7 @@ describe('StoryOverflowMenu edit entry', () => {
         editHref="/editor?author=alice&permlink=p"
         currentUsername="alice"
         isOwnPost
+        moderation={moderationMenu()}
       />,
     );
     openMenu();
@@ -45,6 +56,7 @@ describe('StoryOverflowMenu edit entry', () => {
         onEditInline={onEditInline}
         currentUsername="alice"
         isOwnPost
+        moderation={moderationMenu()}
       />,
     );
     openMenu();
@@ -65,6 +77,7 @@ describe('StoryOverflowMenu edit entry', () => {
         onEditInline={jest.fn()}
         currentUsername="alice"
         isOwnPost={false}
+        moderation={moderationMenu()}
       />,
     );
     openMenu();
@@ -90,7 +103,13 @@ describe('StoryOverflowMenu object review entries', () => {
 
   it('shows no Pin / Remove outside the object Posts feed', () => {
     render(
-      <StoryOverflowMenu authorName="bob" editHref={null} currentUsername="alice" isOwnPost={false} />,
+      <StoryOverflowMenu
+        authorName="bob"
+        editHref={null}
+        currentUsername="alice"
+        isOwnPost={false}
+        moderation={moderationMenu()}
+      />,
     );
     openMenu();
 
@@ -106,6 +125,7 @@ describe('StoryOverflowMenu object review entries', () => {
         editHref={null}
         currentUsername="alice"
         isOwnPost={false}
+        moderation={moderationMenu()}
         objectReview={objectReview}
       />,
     );
@@ -126,6 +146,7 @@ describe('StoryOverflowMenu object review entries', () => {
         editHref="/editor?author=alice&permlink=p"
         currentUsername="alice"
         isOwnPost
+        moderation={moderationMenu()}
         objectReview={objectReview}
       />,
     );
@@ -144,6 +165,7 @@ describe('StoryOverflowMenu object review entries', () => {
         editHref={null}
         currentUsername={null}
         isOwnPost={false}
+        moderation={moderationMenu()}
         objectReview={objectReview}
       />,
     );
@@ -151,5 +173,109 @@ describe('StoryOverflowMenu object review entries', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'object_post_menu_pin' }));
 
     expect(objectReview.onPin).not.toHaveBeenCalled();
+  });
+});
+
+describe('StoryOverflowMenu moderation entries', () => {
+  const HIDE = 'feed_story_menu_hide';
+  const MUTE = 'feed_story_menu_mute_account';
+
+  beforeEach(() => {
+    mockOpenLogin.mockClear();
+  });
+
+  it("hides and mutes on someone else's post", () => {
+    const moderation = moderationMenu();
+    render(
+      <StoryOverflowMenu
+        authorName="alice"
+        editHref={null}
+        currentUsername="bob"
+        isOwnPost={false}
+        moderation={moderation}
+      />,
+    );
+    openMenu();
+    expect(screen.getByRole('menuitem', { name: HIDE })).toBeEnabled();
+    expect(screen.getByRole('menuitem', { name: MUTE })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: HIDE }));
+    expect(moderation.onHide).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: MUTE }));
+    expect(moderation.onMute).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no Hide or Mute on the own post', () => {
+    render(
+      <StoryOverflowMenu
+        authorName="alice"
+        editHref="/editor?author=alice&permlink=p"
+        currentUsername="alice"
+        isOwnPost
+        moderation={moderationMenu()}
+      />,
+    );
+    openMenu();
+
+    expect(screen.queryByRole('menuitem', { name: HIDE })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: MUTE })).toBeNull();
+  });
+
+  it('sends a guest to sign in instead of acting', () => {
+    const moderation = moderationMenu();
+    render(
+      <StoryOverflowMenu
+        authorName="alice"
+        editHref={null}
+        currentUsername={null}
+        isOwnPost={false}
+        moderation={moderation}
+      />,
+    );
+    openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: HIDE }));
+
+    expect(mockOpenLogin).toHaveBeenCalledTimes(1);
+    expect(moderation.onHide).not.toHaveBeenCalled();
+  });
+
+  it('blocks both entries while a broadcast is pending', () => {
+    const moderation = moderationMenu({ pending: true });
+    render(
+      <StoryOverflowMenu
+        authorName="alice"
+        editHref={null}
+        currentUsername="bob"
+        isOwnPost={false}
+        moderation={moderation}
+      />,
+    );
+    openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: HIDE }));
+
+    expect(screen.getByRole('menuitem', { name: MUTE })).toBeDisabled();
+    expect(moderation.onHide).not.toHaveBeenCalled();
+  });
+
+  it('lists only "Hide comment" and "Mute" in the compact comment menu', () => {
+    render(
+      <StoryOverflowMenu
+        compact
+        authorName="alice"
+        editHref={null}
+        currentUsername="bob"
+        isOwnPost={false}
+        moderation={moderationMenu({ kind: 'comment' })}
+      />,
+    );
+    openMenu();
+
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'feed_story_menu_hide_comment',
+      MUTE,
+    ]);
   });
 });

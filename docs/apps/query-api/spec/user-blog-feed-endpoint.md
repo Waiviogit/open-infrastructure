@@ -96,6 +96,10 @@ Opaque **base64url** JSON: `{ feedAt: number, author: string, permlink: string }
 |--------|------|
 | `404` | No row in `accounts_current` for `name`. |
 
+## Moderation
+
+Own posts and reblogs are filtered alike: hidden posts and muted authors are left out for the request scope (`X-Viewer`, governance moderators), so the blog of a muted account is empty and a reblog of a hidden post is skipped. The object filter facets count the same set. See [content-moderation.md](../../../spec/content-moderation.md).
+
 ## OpenAPI
 
 Registered in `openapi/feed.openapi.ts`; Swagger UI: `/query/v1/docs` on the running server.
