@@ -6,7 +6,7 @@ type: overview
 status: active
 scope: agent-wallet
 tags: [agent-wallet, has, mcp, overview]
-updated_at: 2026-11-12
+updated_at: 2026-12-15
 related:
   - docs/apps/knowledge-api/spec/overview.md
 ---
@@ -18,7 +18,7 @@ Local NestJS app: loads Hive accounts from a registry (`accounts.json` or env), 
 ## Agent first visit
 
 1. Skill: [hive-has-agent-wallet](https://github.com/Waiviogit/skills/blob/master/odl/hive-has-agent-wallet/SKILL.md) (`npx skills add https://github.com/Waiviogit/skills`)
-2. Download `agent-wallet.js` from [GitHub Releases](https://github.com/Waiviogit/open-infrastructure/releases) (or `pnpm nx serve agent-wallet` from monorepo checkout)
+2. Install the portable archive `agent-wallet-portable.tar.gz` from [GitHub Releases](https://github.com/Waiviogit/open-infrastructure/releases) — commands are in the skill (or `pnpm nx serve agent-wallet` from monorepo checkout)
 3. Read bearer token from `~/.odl/agent-wallet.token`
 4. Register agent-wallet as an MCP server — [mcp-client-setup.md](mcp-client-setup.md) (preferred). Raw JSON-RPC is the fallback — [hive-has-agent-wallet skill](https://github.com/Waiviogit/skills/blob/master/odl/hive-has-agent-wallet/SKILL.md).
 
@@ -26,10 +26,12 @@ Local NestJS app: loads Hive accounts from a registry (`accounts.json` or env), 
 
 | Channel | Use when |
 |---------|----------|
-| **GitHub Release** (`agent-wallet.js`) | Default for end users and sidecar agents without a repo checkout |
+| **GitHub Release** (`agent-wallet-portable.tar.gz` + `SHA256SUMS`) | Default for end users and sidecar agents without a repo checkout |
 | **Monorepo** (`pnpm nx serve agent-wallet`) | Local development or agent already has a checkout |
 
-CI publishes a **portable archive** (`agent-wallet-portable.tar.gz`: `main.js`, pruned `package.json`, lockfile, install scripts) via [release-agent-wallet workflow](../../../.github/workflows/release-agent-wallet.yml) on tag `agent-wallet-v*`. Run `install.sh` / `install.ps1` on the target machine to install native production deps (`@hiveio/dhive`, `secp256k1`).
+CI publishes a **portable archive** (`agent-wallet-portable.tar.gz`: `main.js`, pruned `package.json`, lockfile, install scripts, `SHA256SUMS`) and a standalone `SHA256SUMS` via [release-agent-wallet workflow](../../../.github/workflows/release-agent-wallet.yml) on tag `agent-wallet-v*`. There is no single-file `agent-wallet.js` asset. The archive is flat (no top-level folder), so it is unpacked into its own directory. Run `install.sh` / `install.ps1` on the target machine to install the production deps from the pruned `package.json` (`@hiveio/dhive`, `secp256k1`, …).
+
+The asset names and the install commands are a contract with the `hive-has-agent-wallet` and `platform-renew` skills: change them together. The workflow's smoke step installs from the packed archive with the same commands as the release notes.
 
 **Do not** add `agent-wallet` to server `docker-compose.*.yml` files. It is a per-user localhost daemon with HAS session secrets — hosting it behind nginx would expose signing to the network and break the `127.0.0.1`-only security model.
 

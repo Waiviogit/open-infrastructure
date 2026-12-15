@@ -72,17 +72,31 @@ jobs:
       - name: Verify bundle dependencies
         run: pnpm check:bundle-deps -- --app agent-wallet
 
-      - name: Smoke portable install in empty directory
+      - name: Pack portable archive
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cp dist/apps/agent-wallet/main.js release/main.js
+          cp dist/apps/agent-wallet/package.json release/package.json
+          cp dist/apps/agent-wallet/pnpm-lock.yaml release/pnpm-lock.yaml
+          cp apps/agent-wallet/scripts/install-prod-deps.sh release/install.sh
+          cp apps/agent-wallet/scripts/install-prod-deps.ps1 release/install.ps1
+          chmod +x release/install.sh
+          (cd release && sha256sum main.js package.json pnpm-lock.yaml install.sh install.ps1 > SHA256SUMS)
+          tar czf release/agent-wallet-portable.tar.gz -C release main.js package.json pnpm-lock.yaml install.sh install.ps1 SHA256SUMS
+
+      # Same commands as the release notes and the hive-has-agent-wallet skill.
+      - name: Smoke portable install from the packed archive
         run: |
           set -euo pipefail
           SMOKE_DIR="$(mktemp -d)"
-          cp dist/apps/agent-wallet/main.js "$SMOKE_DIR/main.js"
-          cp dist/apps/agent-wallet/package.json "$SMOKE_DIR/package.json"
-          cp dist/apps/agent-wallet/pnpm-lock.yaml "$SMOKE_DIR/pnpm-lock.yaml"
-          cp apps/agent-wallet/scripts/install-prod-deps.sh "$SMOKE_DIR/install.sh"
-          chmod +x "$SMOKE_DIR/install.sh"
+          cp release/agent-wallet-portable.tar.gz release/SHA256SUMS "$SMOKE_DIR/"
           cd "$SMOKE_DIR"
-          ./install.sh
+          mkdir -p agent-wallet-portable
+          tar xzf agent-wallet-portable.tar.gz -C agent-wallet-portable
+          cd agent-wallet-portable
+          sha256sum -c ../SHA256SUMS
+          bash install.sh
           AGENT_WALLET_BEARER_TOKEN=ci-smoke-token-min-16-chars \
           AGENT_WALLET_NO_PERSIST=true \
           AGENT_WALLET_DATA_DIR="$SMOKE_DIR/data" \
@@ -106,16 +120,10 @@ jobs:
           fi
           echo 'portable smoke run: OK'
 
-      - name: Prepare release assets
+      - name: Write release notes
         run: |
           set -euo pipefail
-          mkdir -p release
-          cp dist/apps/agent-wallet/main.js release/main.js
-          cp dist/apps/agent-wallet/package.json release/package.json
-          cp dist/apps/agent-wallet/pnpm-lock.yaml release/pnpm-lock.yaml
-          cp apps/agent-wallet/scripts/install-prod-deps.sh release/install.sh
-          cp apps/agent-wallet/scripts/install-prod-deps.ps1 release/install.ps1
-          (cd release && sha256sum main.js package.json pnpm-lock.yaml install.sh install.ps1 > SHA256SUMS)
+          BASE="https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.tag }}"
           cat > release-notes.md <<EOF
           ## agent-wallet ${{ steps.version.outputs.version }}
 
@@ -125,19 +133,25 @@ jobs:
 
           ### Install
 
+          The archive is flat (no top-level folder), so unpack it into its own directory.
+
           \`\`\`bash
-          curl -LO https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.tag }}/agent-wallet-portable.tar.gz
-          tar xzf agent-wallet-portable.tar.gz
+          curl -LO $BASE/agent-wallet-portable.tar.gz
+          curl -LO $BASE/SHA256SUMS
+          mkdir -p agent-wallet-portable
+          tar xzf agent-wallet-portable.tar.gz -C agent-wallet-portable
           cd agent-wallet-portable
-          ./install.sh
+          sha256sum -c ../SHA256SUMS
+          bash install.sh
           node main.js
           \`\`\`
+
+          Windows (PowerShell) commands are in the hive-has-agent-wallet skill.
 
           Bearer token is written to \`~/.odl/agent-wallet.token\` on first start.
 
           Skills: [hive-has-agent-wallet](https://github.com/Waiviogit/skills/blob/master/odl/hive-has-agent-wallet/SKILL.md), [ipfs-image-upload](https://github.com/Waiviogit/skills/blob/master/odl/ipfs-image-upload/SKILL.md)
           EOF
-          tar czf release/agent-wallet-portable.tar.gz -C release main.js package.json pnpm-lock.yaml install.sh install.ps1 SHA256SUMS
 
       - name: Create GitHub release
         env:
