@@ -1,9 +1,9 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useCallback, useState, useTransition } from 'react';
 
 import { useI18n } from '@/i18n/providers/i18n-provider';
-import { useSyncedPaginatedList } from '@/shared/presentation';
+import { useInfiniteScroll, useSyncedPaginatedList } from '@/shared/presentation';
 
 import type {
   PaginatedFollowingObjectsView,
@@ -23,6 +23,13 @@ export type UserSocialObjectsListProps = {
   loadMoreAction: LoadMoreUserSocialObjectsFn;
 };
 
+type ObjectRow = PaginatedFollowingObjectsView['items'][number];
+
+function appendUnique(prev: ObjectRow[], next: ObjectRow[]): ObjectRow[] {
+  const seen = new Set(prev.map((row) => row.object_id));
+  return [...prev, ...next.filter((row) => !seen.has(row.object_id))];
+}
+
 export function UserSocialObjectsList({
   profileAccountName,
   initialPage,
@@ -34,6 +41,43 @@ export function UserSocialObjectsList({
   const { t } = useI18n();
   const { items, setItems, hasMore, setHasMore } = useSyncedPaginatedList(initialPage);
   const [pending, startTransition] = useTransition();
+  const [loadError, setLoadError] = useState(false);
+
+  const onLoadMore = useCallback(() => {
+    if (!hasMore || pending) {
+      return;
+    }
+    setLoadError(false);
+    startTransition(async () => {
+      try {
+        const next = await loadMoreAction(profileAccountName, sort, locale, items.length);
+        const known = new Set(items.map((o) => o.object_id));
+        const addsRows = next.items.some((o) => !known.has(o.object_id));
+        setItems((prev) => appendUnique(prev, next.items));
+        // A page without new rows ends pagination even when the server still reports more.
+        setHasMore(addsRows && next.hasMore);
+      } catch {
+        setLoadError(true);
+      }
+    });
+  }, [
+    hasMore,
+    pending,
+    loadMoreAction,
+    profileAccountName,
+    sort,
+    locale,
+    items,
+    setHasMore,
+    setItems,
+  ]);
+
+  // A failed page pauses auto-loading; the visible button below is the manual retry.
+  const { sentinelRef } = useInfiniteScroll({
+    hasMore: hasMore && !loadError,
+    isLoading: pending,
+    onLoadMore,
+  });
 
   return (
     <section
@@ -61,25 +105,19 @@ export function UserSocialObjectsList({
             ))}
           </ul>
           {hasMore ? (
-            <div className="mt-4 flex justify-center">
+            <div className="mt-4 flex flex-col items-center gap-2">
+              <div ref={sentinelRef} aria-hidden className="h-1 w-full" />
               <button
                 type="button"
                 disabled={pending}
-                className="rounded-btn border border-border bg-surface-control px-4 py-2 text-body-sm font-weight-label text-fg hover:bg-surface-control-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
-                onClick={() => {
-                  startTransition(async () => {
-                    const next = await loadMoreAction(
-                      profileAccountName,
-                      sort,
-                      locale,
-                      items.length,
-                    );
-                    setItems((prev) => [...prev, ...next.items]);
-                    setHasMore(next.hasMore);
-                  });
-                }}
+                className={
+                  loadError
+                    ? 'rounded-btn border border-border bg-surface-control px-4 py-2 text-body-sm font-weight-label text-fg hover:bg-surface-control-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50'
+                    : 'sr-only'
+                }
+                onClick={onLoadMore}
               >
-                {pending ? t('drafts_loading') : t('drafts_load_more')}
+                {t('load_more')}
               </button>
             </div>
           ) : null}

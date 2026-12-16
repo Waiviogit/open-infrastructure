@@ -6,7 +6,7 @@ type: spec
 status: active
 scope: web
 tags: [web, page, user-profile, social]
-updated_at: 2026-06-10
+updated_at: 2026-12-16
 related:
   - docs/apps/web/spec/overview.md
   - docs/apps/web/spec/pages/user-profile/profile-shell.md
@@ -49,14 +49,15 @@ Shared UI: `UserSocialAccountList` from `@/modules/user-social`.
 ## Behavior
 
 - Initial page: RSC fetch with `USER_SOCIAL_PAGE_SIZE`, viewer username (`X-Viewer`) for follow state. Row buttons always show the **viewer's** follow state, never the profile owner's; guests see **Follow** → login modal.
-- Client list: `useSyncedPaginatedList` + infinite scroll; `key={sort}` on sort change.
+- Client lists (`UserSocialAccountList`, `UserSocialObjectsList`): `useSyncedPaginatedList` + `useInfiniteScroll` (sentinel + `sr-only` keyboard button, no visible Load more); `key={sort}` on sort change.
+- Following-objects: a page that adds no new rows ends pagination; a failed page pauses auto-loading and shows a visible **Load more** button as the retry.
 - Hero counts: `(profile)/layout.tsx` loads following-objects total for badge sync.
 
 ## Verification
 
 | Command | Purpose |
 |---------|---------|
-| `pnpm nx test web --testPathPattern=user-social` | Sort parsing, list helpers |
+| `pnpm nx test web --testPathPatterns=user-social` | DTO parsing, following-objects infinite scroll |
 | Manual | Follow/unfollow from list; counts refresh after trx confirmation; on another user's lists rows show your own state |
 
 ## Related code paths
@@ -65,3 +66,4 @@ Shared UI: `UserSocialAccountList` from `@/modules/user-social`.
 |------|------|
 | `apps/web/src/app/(app)/user-profile/[name]/(profile)/(main)/followers/page.tsx` | Followers route |
 | `apps/web/src/modules/user-social/presentation/components/user-social-account-list.tsx` | Shared list component |
+| `apps/web/src/modules/user-social/presentation/components/user-social-objects-list.tsx` | Following-objects list |
