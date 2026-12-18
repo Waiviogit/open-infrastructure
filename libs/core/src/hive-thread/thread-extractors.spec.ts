@@ -22,8 +22,8 @@ describe('thread-extractors', () => {
   });
 
   it('extractMentions strips @', () => {
-    expect(extractMentions('Hi @alice.cc and @bob')).toEqual([
-      'alice.cc',
+    expect(extractMentions('Hi @alice.dev and @bob')).toEqual([
+      'alice.dev',
       'bob',
     ]);
   });
@@ -32,6 +32,16 @@ describe('thread-extractors', () => {
     expect(extractMentions(`@bob @${'a'.repeat(17)} @${'b'.repeat(3000)}`)).toEqual([
       'bob',
     ]);
+  });
+
+  it('extractMentions drops trailing punctuation and lowercases', () => {
+    expect(
+      extractMentions('Thanks @brujita18. and @holos-lotus., cc @Brujita18 @Alice-'),
+    ).toEqual(['brujita18', 'holos-lotus', 'alice']);
+  });
+
+  it('extractMentions skips names a Hive account cannot have', () => {
+    expect(extractMentions('@ab @foo_bar @1abc @abc.de @bob')).toEqual(['bob']);
   });
 
   it('extractLinks finds http(s) urls', () => {

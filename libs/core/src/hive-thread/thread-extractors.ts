@@ -1,9 +1,11 @@
-import { HIVE_ACCOUNT_NAME_MAX_LENGTH } from '@opden-data-layer/common';
+import { isHiveAccountName } from '@opden-data-layer/common';
 import { OBJECT_PATH_BODY_RE } from '../post-objects/comment-post-object-candidates';
 import { parseJsonMetadata } from './json-metadata.util';
 
 const HASHTAG_BODY_RE = /#([\w-]+)/g;
 const MENTION_RE = /@([\w.-]+)/g;
+/** Sentence punctuation after a mention (`@bob.`, `@bob-`); a Hive name never ends with `.` or `-`. */
+const MENTION_TRAILING_RE = /[.-]+$/;
 /** A link ends at whitespace or at a character that closes it in Markdown or HTML. */
 const URL_RE = /https?:\/\/[^\s<>"'`[\]]+/g;
 const URL_WITH_HOST_RE = /^https?:\/\/[^/]/;
@@ -54,6 +56,10 @@ export function extractHashtagsFromMetadata(jsonMetadata: string): string[] {
   return uniqueStrings(list);
 }
 
+/**
+ * Hive accounts mentioned with `@name`, lowercased (Hive names are lowercase) and without trailing
+ * punctuation. Candidates that are not valid Hive account names are skipped.
+ */
 export function extractMentions(body: string): string[] {
   if (!body) {
     return [];
@@ -62,8 +68,8 @@ export function extractMentions(body: string): string[] {
   let m: RegExpExecArray | null;
   const re = new RegExp(MENTION_RE);
   while ((m = re.exec(body)) !== null) {
-    const name = m[1];
-    if (name && name.length <= HIVE_ACCOUNT_NAME_MAX_LENGTH) {
+    const name = m[1]?.toLowerCase().replace(MENTION_TRAILING_RE, '');
+    if (name && isHiveAccountName(name)) {
       out.push(name);
     }
   }

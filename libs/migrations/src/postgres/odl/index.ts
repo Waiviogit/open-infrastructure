@@ -83,6 +83,7 @@ import * as m00082 from './00082_api_keys';
 import * as m00083 from './00083_batch_import_queue';
 import * as m00084 from './00084_obl_offer_link_index';
 import * as m00085 from './00085_post_hides';
+import * as m00086 from './00086_post_mentions_normalize';
 import type { Migration } from 'kysely';
 
 /** Ordered migrations for OdlMigrationProvider. Schema matches @opden-data-layer/odl-db-types OdlDatabase and docs/spec/data-model/schema.sql */
@@ -181,4 +182,5 @@ export const MIGRATIONS: Record<string, Migration> = {
   '00083_batch_import_queue': { up: m00083.up, down: m00083.down },
   '00084_obl_offer_link_index': { up: m00084.up, down: m00084.down },
   '00085_post_hides': { up: m00085.up, down: m00085.down },
+  '00086_post_mentions_normalize': { up: m00086.up, down: m00086.down },
 };
