@@ -6,7 +6,7 @@ type: spec
 status: active
 scope: cross-cutting
 tags: [monitoring, system-alerts, errors]
-updated_at: 2026-12-09
+updated_at: 2026-12-18
 related:
   - docs/spec/system-alerts.md
 ---
@@ -56,7 +56,8 @@ CI: `pnpm check:system-alerts-wiring` (steps 2–3). Exempt: `agent-wallet` (run
 | `apps/query-api` OpenAI, Instacart IDP, Google Places | key rejected / rate limited |
 | `apps/knowledge-api` skills refresh | GitHub token rejected; refresh failure (`warn`) |
 | `libs/hive-processor`, `libs/hive-engine-processor` | no block for 5 min → `stuck-loop`; a Redis error reading the cursor is re-thrown (no silent rewind to the start block) |
-| `apps/chain-indexer` workers (account sync, post sync, object categories, related categories, tag categories) | task failing past max attempts |
+| `apps/chain-indexer` workers (account sync, post sync, object categories, related categories, tag categories) | task failing past max attempts; post sync drops a task whose data Postgres rejects (`Post sync dropped`) |
+| `apps/chain-indexer` `HiveMainParser`, `HiveEngineCompositeParser` | operation handler / sub-parser failed and the block moved on without it (`Hive operation dropped`, `Hive Engine block part dropped`) |
 | `apps/scheduler` worker | job failed permanently, worker round failed |
 | `apps/notifications` stream consumer | reads failing 2 min, batch dropped after retries |
 | `apps/stack-watchdog` | compose pull/up failed (`error`), image prune failed (`warn`) |

@@ -16,6 +16,7 @@ import { PostReblogPendingRepository } from '../../repositories/post-reblog-pend
 import { PostsRepository } from '../../repositories/posts.repository';
 import { PostUpsertService } from '../hive-comment/post-upsert.service';
 import { hivePayoutFieldsFromContent } from './hive-payout-from-content';
+import { isPermanentDbError } from './permanent-db-error';
 
 const DEFAULT_POST_SYNC_INTERVAL_MS = 30_000;
 const DEFAULT_POST_SYNC_BATCH_SIZE = 50;
@@ -115,22 +116,7 @@ export class HivePostSyncWorker implements OnModuleInit, OnModuleDestroy {
         }
         await this.applyPendingReblogs(author, permlink);
       } catch (error: unknown) {
-        this.logger.error(
-          `ensurePostFromHiveForVoteSync failed ${author}/${permlink}: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
-        );
-        if (task.attempts >= maxAttempts) {
-          void this.reporter?.report({
-            severity: 'error',
-            category: 'job',
-            title: 'Post sync keeps failing',
-            lines: [`${author}/${permlink} failed ${task.attempts} attempts; still retrying.`],
-            error,
-            context: { post: `${author}/${permlink}` },
-          });
-        }
-        await this.postSyncQueueRepository.resetAttempt(author, permlink);
+        await this.handleFailure(task, maxAttempts, 'ensurePostFromHiveForVoteSync', error);
         return;
       }
     } else {
@@ -152,13 +138,53 @@ export class HivePostSyncWorker implements OnModuleInit, OnModuleDestroy {
       }
       await this.postSyncQueueRepository.deleteOne(author, permlink);
     } catch (error: unknown) {
-      this.logger.error(
-        `Hive getActiveVotes failed ${author}/${permlink}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
-      await this.postSyncQueueRepository.resetAttempt(author, permlink);
+      await this.handleFailure(task, maxAttempts, 'vote sync', error);
     }
+  }
+
+  /**
+   * Hive or connection errors are retried until they pass. An error where Postgres rejects the data
+   * (e.g. a key over the btree limit) fails the same way every time, so after `maxAttempts` the row
+   * is dropped; pending reblogs stay for the next time a vote enqueues the post.
+   */
+  private async handleFailure(
+    task: PostSyncQueueRow,
+    maxAttempts: number,
+    stage: string,
+    error: unknown,
+  ): Promise<void> {
+    const { author, permlink, attempts } = task;
+    const post = `${author}/${permlink}`;
+    this.logger.error(
+      `Post sync ${stage} failed ${post} (attempt ${attempts}): ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
+    if (attempts < maxAttempts) {
+      await this.postSyncQueueRepository.resetAttempt(author, permlink);
+      return;
+    }
+    if (isPermanentDbError(error)) {
+      void this.reporter?.report({
+        severity: 'error',
+        category: 'job',
+        title: 'Post sync dropped',
+        lines: [`${post} dropped after ${attempts} attempts: Postgres rejects its data.`],
+        error,
+        context: { post },
+      });
+      await this.postSyncQueueRepository.deleteOne(author, permlink);
+      return;
+    }
+    void this.reporter?.report({
+      severity: 'error',
+      category: 'job',
+      title: 'Post sync keeps failing',
+      lines: [`${post} failed ${attempts} attempts; still retrying.`],
+      error,
+      context: { post },
+    });
+    await this.postSyncQueueRepository.resetAttempt(author, permlink);
   }
 
   private async applyPendingReblogs(author: string, permlink: string): Promise<void> {

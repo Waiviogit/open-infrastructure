@@ -6,7 +6,7 @@ type: spec
 status: active
 scope: chain-indexer
 tags: [chain-indexer, hive-ingestion]
-updated_at: 2026-09-11
+updated_at: 2026-12-18
 related:
   - docs/apps/chain-indexer/spec/overview.md
   - docs/apps/chain-indexer/spec/odl-pipeline.md
@@ -71,6 +71,8 @@ So the cursor always moves forward by one height per loop iteration.
 | `recover_account` | Owner authority replacement |
 | `vote` | Vote indexing |
 | `delegate_vesting_shares` | HP delegations → `user_delegations`; see [hive-delegations](hive-delegations.md) |
+
+A handler error is logged and the block moves on without that operation, and the parser reports `Hive operation dropped` (block, trx, operation type) to the ops bot. Only `BlockRetryRequiredError` fails the block so it is parsed again. `HiveEngineCompositeParser` does the same per sub-parser and reports `Hive Engine block part dropped`.
 
 ### 3.4 ODL `custom_json` id
 

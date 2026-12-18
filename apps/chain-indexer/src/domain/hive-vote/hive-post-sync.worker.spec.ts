@@ -35,6 +35,7 @@ function createWorker(deps: {
   ensurePostFromHiveForVoteSync?: jest.Mock;
   getActiveVotes?: jest.Mock;
   getContent?: jest.Mock;
+  report?: jest.Mock;
 }) {
   const deleteOne = deps.deleteOne ?? jest.fn().mockResolvedValue(undefined);
   const resetAttempt = deps.resetAttempt ?? jest.fn().mockResolvedValue(undefined);
@@ -83,6 +84,7 @@ function createWorker(deps: {
     } as never,
     { ensurePostFromHiveForVoteSync } as never,
     { getActiveVotes, getContent } as never,
+    deps.report ? ({ report: deps.report } as never) : undefined,
   );
 
   return {
@@ -189,6 +191,91 @@ describe('HivePostSyncWorker', () => {
     await worker.runPostSyncBatch();
 
     expect(resetAttempt).toHaveBeenCalledWith('alice', 'p');
+  });
+
+  describe('failures past max attempts', () => {
+    const pgError = (code: string, message: string) => Object.assign(new Error(message), { code });
+    const btreeLimit = pgError(
+      '54000',
+      'index row size 3048 exceeds btree version 4 maximum 2704 for index "post_links_pkey"',
+    );
+
+    it('drops the row when Postgres rejects the post data, keeping pending reblogs', async () => {
+      const report = jest.fn().mockResolvedValue(undefined);
+      const { worker, deleteOne, deleteByPost, resetAttempt } = createWorker({
+        configGet: jest.fn((key: string, def: number) => def),
+        claimBatch: jest.fn().mockResolvedValue([row({ needs_post_create: true, attempts: 5 })]),
+        ensurePostFromHiveForVoteSync: jest.fn().mockRejectedValue(btreeLimit),
+        report,
+      });
+
+      await worker.runPostSyncBatch();
+
+      expect(deleteOne).toHaveBeenCalledWith('alice', 'p');
+      expect(deleteByPost).not.toHaveBeenCalled();
+      expect(resetAttempt).not.toHaveBeenCalled();
+      expect(report).toHaveBeenCalledWith(
+        expect.objectContaining({
+          severity: 'error',
+          title: 'Post sync dropped',
+          context: { post: 'alice/p' },
+        }),
+      );
+    });
+
+    it('retries a data error while attempts remain', async () => {
+      const report = jest.fn().mockResolvedValue(undefined);
+      const { worker, deleteOne, resetAttempt } = createWorker({
+        configGet: jest.fn((key: string, def: number) => def),
+        claimBatch: jest.fn().mockResolvedValue([row({ needs_post_create: true, attempts: 2 })]),
+        ensurePostFromHiveForVoteSync: jest.fn().mockRejectedValue(btreeLimit),
+        report,
+      });
+
+      await worker.runPostSyncBatch();
+
+      expect(resetAttempt).toHaveBeenCalledWith('alice', 'p');
+      expect(deleteOne).not.toHaveBeenCalled();
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    it('keeps retrying a Hive error and reports it', async () => {
+      const report = jest.fn().mockResolvedValue(undefined);
+      const { worker, deleteOne, resetAttempt } = createWorker({
+        configGet: jest.fn((key: string, def: number) => def),
+        claimBatch: jest.fn().mockResolvedValue([row({ needs_post_create: false, attempts: 9 })]),
+        getActiveVotes: jest.fn().mockRejectedValue(new Error('rpc down')),
+        report,
+      });
+
+      await worker.runPostSyncBatch();
+
+      expect(resetAttempt).toHaveBeenCalledWith('alice', 'p');
+      expect(deleteOne).not.toHaveBeenCalled();
+      expect(report).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Post sync keeps failing' }),
+      );
+    });
+
+    it('drops the row when the vote sync write is rejected', async () => {
+      const report = jest.fn().mockResolvedValue(undefined);
+      const { worker, deleteOne, resetAttempt } = createWorker({
+        configGet: jest.fn((key: string, def: number) => def),
+        claimBatch: jest.fn().mockResolvedValue([row({ needs_post_create: false, attempts: 5 })]),
+        syncActiveVotesFromHive: jest
+          .fn()
+          .mockRejectedValue(pgError('22P02', 'invalid input syntax for type bigint')),
+        report,
+      });
+
+      await worker.runPostSyncBatch();
+
+      expect(deleteOne).toHaveBeenCalledWith('alice', 'p');
+      expect(resetAttempt).not.toHaveBeenCalled();
+      expect(report).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Post sync dropped' }),
+      );
+    });
   });
 
   it('drains pending reblogs with the stored block time after ready', async () => {

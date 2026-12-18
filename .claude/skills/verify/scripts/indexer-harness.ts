@@ -27,7 +27,7 @@ import {
   RedisClientModule,
 } from '@opden-data-layer/clients';
 import { BLOCK_PARSER } from '@opden-data-layer/hive-processor';
-import { SystemAlertsModule } from '@opden-data-layer/system-alerts';
+import { SystemAlertsModule, SystemErrorReporter } from '@opden-data-layer/system-alerts';
 
 const REPO = path.resolve(__dirname, '../../../..');
 const SRC = path.join(REPO, 'apps/chain-indexer/src');
@@ -40,6 +40,8 @@ const { NotificationAdapterModule } = require(`${SRC}/domain/notification-adapte
 const { OblTokenTransferParser } = require(`${SRC}/domain/hive-engine-parser/parsers/obl-token-transfer.parser`);
 const { HiveEngineCompositeParser } = require(`${SRC}/domain/hive-engine-parser/hive-engine-composite.parser`);
 const { HIVE_ENGINE_SUB_PARSERS } = require(`${SRC}/domain/hive-engine-parser/hive-engine-sub-parser.interface`);
+
+const ALERT_FLUSH_TIMEOUT_MS = 2_000;
 
 /** Notification stream written by NotificationAdapterModule. */
 const NOTIFICATION_STREAM_KEY = 'chain-indexer:notifications:stream';
@@ -223,6 +225,8 @@ async function main(): Promise<void> {
   try {
     await run(harness);
   } finally {
+    // Alerts are sent without awaiting (as in production); let in-flight ones reach the test Redis.
+    await app.get(SystemErrorReporter).flush(ALERT_FLUSH_TIMEOUT_MS);
     redis.disconnect();
     await app.close();
   }

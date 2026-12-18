@@ -1,6 +1,7 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { HiveEngineBlock } from '@opden-data-layer/clients';
 import type { HiveEngineBlockParserInterface } from '@opden-data-layer/hive-engine-processor';
+import { SystemErrorReporter } from '@opden-data-layer/system-alerts';
 import {
   HIVE_ENGINE_SUB_PARSERS,
   type HiveEngineSubParser,
@@ -18,6 +19,7 @@ export class HiveEngineCompositeParser implements HiveEngineBlockParserInterface
   constructor(
     @Inject(HIVE_ENGINE_SUB_PARSERS)
     private readonly parsers: HiveEngineSubParser[],
+    @Optional() private readonly reporter?: SystemErrorReporter,
   ) {}
 
   async parseBlock(block: HiveEngineBlock): Promise<void> {
@@ -25,9 +27,19 @@ export class HiveEngineCompositeParser implements HiveEngineBlockParserInterface
       try {
         await parser.parseBlock(block);
       } catch (e) {
+        const parserName = parser.constructor.name;
         this.logger.error(
-          `${parser.constructor.name} failed on block ${block.blockNumber}: ${(e as Error).message}`,
+          `${parserName} failed on block ${block.blockNumber}: ${(e as Error).message}`,
         );
+        // The block moves on without this sub-parser's work.
+        void this.reporter?.report({
+          severity: 'error',
+          category: 'job',
+          title: 'Hive Engine block part dropped',
+          lines: [`${parserName} failed on block ${block.blockNumber}; its work for the block was skipped.`],
+          error: e,
+          context: { parser: parserName, block: String(block.blockNumber) },
+        });
       }
     }
   }

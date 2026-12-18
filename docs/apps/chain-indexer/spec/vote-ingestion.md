@@ -6,7 +6,7 @@ type: spec
 status: active
 scope: chain-indexer
 tags: [chain-indexer, vote-ingestion]
-updated_at: 2026-06-10
+updated_at: 2026-12-18
 related:
   - docs/apps/chain-indexer/spec/overview.md
   - docs/apps/chain-indexer/spec/hive-ingestion.md
@@ -47,7 +47,7 @@ On conflict, `needs_post_create` is merged with **OR** (once `true`, it stays `t
 1. **Valid vote payload** — Parsed with Zod; invalid payloads are logged and skipped.
 2. **`post_active_votes` and FK** — Rows reference `posts (author, permlink)`. If the post **does not** exist locally, the indexer **cannot** insert a vote row yet; it still **enqueues** the pair with `needs_post_create = true`. After `HivePostSyncWorker` creates the post from Hive (`getContent` / `ensurePostFromHiveForVoteSync`), votes are reconciled from `get_active_votes`.
 3. **Post exists** — Non-zero `weight`: upsert `(weight, percent)` with `rshares` left `null` until the worker fills them from Hive. `weight === 0`: delete the voter row (unvote) and still enqueue so `net_votes` / rshares can be refreshed from the API.
-4. **Worker** — Claims batches (`FOR UPDATE SKIP LOCKED`), optionally materializes the post when `needs_post_create`, drains any `post_reblog_pending` rows for that pair (see [social parsers](social-parsers.md) § Reblog), then calls `get_active_votes`, syncs `post_active_votes`, and deletes the queue row. Transient Hive errors reset `last_attempt_at` for retry; repeated “post unknown on Hive” beyond `POST_SYNC_MAX_ATTEMPTS` drops the queue row **and** matching pending reblogs.
+4. **Worker** — Claims batches (`FOR UPDATE SKIP LOCKED`), optionally materializes the post when `needs_post_create`, drains any `post_reblog_pending` rows for that pair (see [social parsers](social-parsers.md) § Reblog), then calls `get_active_votes`, syncs `post_active_votes`, and deletes the queue row. Transient Hive errors reset `last_attempt_at` for retry; past `POST_SYNC_MAX_ATTEMPTS` they keep retrying and report `Post sync keeps failing`. Repeated “post unknown on Hive” beyond `POST_SYNC_MAX_ATTEMPTS` drops the queue row **and** matching pending reblogs. An error where Postgres rejects the data (SQLSTATE class 22, 23 or 54, e.g. a key over the btree limit) fails the same way on every retry: past `POST_SYNC_MAX_ATTEMPTS` the queue row is dropped with a `Post sync dropped` alert, pending reblogs stay for the next vote that enqueues the post.
 
 ## Notifications
 
@@ -74,6 +74,6 @@ Self-votes emit `my_vote` (unchanged). See [notification event catalog](../../no
 |-----|---------|---------|
 | `POST_SYNC_INTERVAL_MS` | `30000` | Interval between worker ticks (`postSync.intervalMs` via `ConfigService`, registered in `onModuleInit`) |
 | `POST_SYNC_BATCH_SIZE` | `50` | Rows claimed per tick |
-| `POST_SYNC_MAX_ATTEMPTS` | `5` | Max claims before giving up on a missing Hive post |
+| `POST_SYNC_MAX_ATTEMPTS` | `5` | Max claims before giving up on a missing Hive post or a data error, and before a failing task is reported |
 
 **Code:** `VoteHiveService`, `HivePostSyncWorker`, `PostSyncQueueRepository`; `post_sync_queue` is created in migration `00001_odl_schema.ts`.
