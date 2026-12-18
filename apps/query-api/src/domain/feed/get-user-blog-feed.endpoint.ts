@@ -6,7 +6,7 @@ import {
   PostsRepository,
   type FeedBranchRow,
 } from '../../repositories';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { ModerationScopeResolver } from '../moderation';
 import { ObjectProjectionService } from '../object-projection';
 import { decodeFeedCursor, encodeFeedCursor } from './feed-cursor';
@@ -34,7 +34,7 @@ export class GetUserBlogFeedEndpoint {
     accountName: string,
     body: UserBlogFeedBody,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
   ): Promise<UserBlogFeedResponse | null> {
     const accountRow = await this.accounts.findByName(accountName);
@@ -55,7 +55,7 @@ export class GetUserBlogFeedEndpoint {
 
     const moderation = await this.moderationScope.resolve(
       viewerAccount,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
 
     const feedRows = await this.postsRepo.findUserBlogFeed(
@@ -89,7 +89,7 @@ export class GetUserBlogFeedEndpoint {
       },
       pageRows,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
       body.currency,
     );

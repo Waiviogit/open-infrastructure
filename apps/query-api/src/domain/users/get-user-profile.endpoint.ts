@@ -10,6 +10,7 @@ import { ModerationScopeResolver } from '../moderation';
 import { mapAccountToUserProfileView } from './account-mapper';
 import { HiveAccountsCache } from './hive-accounts.cache';
 import type { UserProfileView } from './user-profile.types';
+import type { GovernanceOverlay } from '../governance';
 
 export { parsePostingMetadata } from './parse-posting-metadata';
 export type { UserProfileView } from './user-profile.types';
@@ -30,7 +31,7 @@ export class GetUserProfileEndpoint {
   async execute(
     accountName: string,
     viewerAccount?: string | null,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
   ): Promise<UserProfileView | null> {
     const viewer = viewerAccount?.trim() || null;
     const [row, viewerFollow] = await Promise.all([
@@ -55,7 +56,7 @@ export class GetUserProfileEndpoint {
       );
     }
 
-    const governanceScope = await this.moderationScope.resolve(null, governanceObjectIdFromHeader);
+    const governanceScope = await this.moderationScope.resolve(null, governanceOverlay);
     const [mutedByViewer, mutedByGovernance] = await Promise.all([
       viewer ? this.mutes.muteExists(viewer, row.name) : Promise.resolve(false),
       this.moderationRepo.isAuthorMuted(row.name, governanceScope),

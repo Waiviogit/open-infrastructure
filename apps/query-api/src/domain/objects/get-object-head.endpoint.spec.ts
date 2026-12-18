@@ -35,7 +35,11 @@ function projected(fields: Record<string, unknown>): ProjectedObject {
   };
 }
 
-function makeEndpoint(opts: { objects: unknown[]; views?: ResolvedObjectView[]; projected?: ProjectedObject }) {
+function makeEndpoint(opts: {
+  objects: unknown[];
+  views?: ResolvedObjectView[];
+  projected?: ProjectedObject;
+}) {
   const repo = {
     loadByObjectIds: jest.fn().mockResolvedValue({
       objects: opts.objects,
@@ -73,7 +77,11 @@ describe('GetObjectHeadEndpoint', () => {
   it('loads page-visible statuses without rank projection and resolves only hero update types', async () => {
     const { endpoint, repo, viewService } = makeEndpoint({ objects: [{ core: { object_id: 'hive' } }] });
 
-    await endpoint.execute({ objectId: 'hive', locale: 'ko-KR', governanceObjectIdFromHeader: 'gov' });
+    await endpoint.execute({
+      objectId: 'hive',
+      locale: 'ko-KR',
+      governanceOverlay: { objectId: 'gov' },
+    });
 
     expect(repo.loadByObjectIds).toHaveBeenCalledWith(['hive'], {
       includeRankVoteProjection: false,

@@ -10,6 +10,7 @@ import type { ObjectProjectionService } from '../object-projection';
 import type { ObjectUpdateFeedItemsBuilder } from './object-update-feed-items.builder';
 import type { ObjectUpdateFeedItemDto } from './schemas/object-updates-feed.schema';
 import type { FollowedObjectUpdateFeedItemDto } from './schemas/followed-objects-updates-feed.schema';
+import type { GovernanceOverlay } from '../governance';
 
 export type ObjectUpdatesFeedPageDeps = {
   objectOwnershipRepo: ObjectOwnershipRepository;
@@ -22,7 +23,7 @@ export type ObjectUpdatesFeedPageDeps = {
 export type ObjectUpdatesFeedPageContext = {
   locale: string;
   governance: Parameters<ObjectUpdateFeedItemsBuilder['buildForObject']>[2];
-  governanceObjectIdFromHeader: string | undefined;
+  governanceOverlay: GovernanceOverlay | undefined;
   viewerAccount: string | undefined;
 };
 
@@ -76,7 +77,7 @@ export async function hydrateObjectUpdatesFeedPage(
       {
         locale: ctx.locale,
         governance: ctx.governance,
-        governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+        governanceOverlay: ctx.governanceOverlay,
         viewerAccount: ctx.viewerAccount,
       },
     ),

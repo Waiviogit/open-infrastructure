@@ -5,7 +5,7 @@ import {
   AggregatedObjectRepository,
   ObjectsCoreRepository,
 } from '../../repositories';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { ObjectProjectionService } from '../object-projection/object-projection.service';
 import { emptyRankVoteProjection } from '../object-projection/projected-object.types';
 import {
@@ -47,7 +47,7 @@ export class GetObjectOptionsEndpoint {
   async execute(
     objectId: string,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
   ): Promise<ObjectOptionsResponseDto | null> {
     const id = objectId.trim();
@@ -84,7 +84,7 @@ export class GetObjectOptionsEndpoint {
     }
 
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
 
     const views = this.objectViewService.resolve(objects, voterWaivPowers, {
@@ -96,7 +96,7 @@ export class GetObjectOptionsEndpoint {
 
     const projected = await this.objectProjectionService.batchProject(views, {
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       governance,
       viewerAccount,
       rankVoteProjection: emptyRankVoteProjection(),

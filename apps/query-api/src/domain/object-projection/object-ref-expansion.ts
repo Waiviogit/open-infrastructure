@@ -201,6 +201,8 @@ export async function expandObjectRefs(
     listItemsRecursiveCountService: ListItemsRecursiveCountService;
     parentObjectId: string;
     governance: GovernanceSnapshot;
+    /** `governanceOverlayCacheSegment` of the request that resolved `governance`. */
+    governanceCacheSegment: string;
     locale: string;
     contentBaseUrl: string | undefined;
     viewerAccount?: string;
@@ -213,6 +215,7 @@ export async function expandObjectRefs(
     listItemsRecursiveCountService,
     parentObjectId,
     governance,
+    governanceCacheSegment,
     locale,
     contentBaseUrl,
     viewerAccount,
@@ -263,10 +266,14 @@ export async function expandObjectRefs(
   const listRefIds = [...byId.values()]
     .filter((entry) => entry.core.object_type === 'list')
     .map((entry) => entry.core.object_id);
-  const listItemCountsById = await listItemsRecursiveCountService.countForListRefIds(
-    listRefIds,
-    { parentObjectId, governance, locale, viewerAccount },
-  );
+  const listItemCountsById =
+    await listItemsRecursiveCountService.countForListRefIds(listRefIds, {
+      parentObjectId,
+      governance,
+      governanceCacheSegment,
+      locale,
+      viewerAccount,
+    });
 
   for (const id of refIds) {
     const entry = byId.get(id);

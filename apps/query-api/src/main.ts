@@ -32,6 +32,7 @@ async function bootstrap() {
       'Accept-Language',
       'X-Locale',
       'X-Governance-Object-Id',
+      'X-Governance-Admin',
       'X-Viewer',
       'X-API-Key',
     ],

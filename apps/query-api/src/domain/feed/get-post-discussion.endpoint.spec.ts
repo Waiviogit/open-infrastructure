@@ -82,10 +82,18 @@ describe('GetPostDiscussionEndpoint', () => {
     moderationScope.resolve.mockResolvedValue(scope);
     moderationRepo.isBlocked.mockResolvedValue(true);
 
-    const result = await createEndpoint().execute('alice', 'post', undefined, 'USD', 'gov-h');
+    const result = await createEndpoint().execute(
+      'alice',
+      'post',
+      undefined,
+      'USD',
+      { objectId: 'gov-h' },
+    );
 
     expect(result).toBeNull();
-    expect(moderationScope.resolve).toHaveBeenCalledWith(undefined, 'gov-h');
+    expect(moderationScope.resolve).toHaveBeenCalledWith(undefined, {
+      objectId: 'gov-h',
+    });
     expect(moderationRepo.isBlocked).toHaveBeenCalledWith('alice', 'post', scope);
     expect(hiveClient.getState).not.toHaveBeenCalled();
   });

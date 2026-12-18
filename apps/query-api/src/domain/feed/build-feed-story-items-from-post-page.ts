@@ -9,7 +9,7 @@ import {
 } from '../../repositories';
 import { mapAccountToUserProfileView } from '../users/account-mapper';
 import type { UserProfileView } from '../users/user-profile.types';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import {
   assembleFeedObjectChipsForPost,
   groupPostObjectsByPostKey,
@@ -48,7 +48,7 @@ export async function buildFeedStoryItemsFromPostPage(
   deps: BuildFeedStoryItemsFromPostPageDeps,
   pageRows: FeedBranchRow[],
   locale: string,
-  governanceObjectIdFromHeader: string | undefined,
+  governanceOverlay: GovernanceOverlay | undefined,
   viewerAccount: string | undefined,
   currency: SupportedCurrency,
 ): Promise<FeedStoryItemDto[]> {
@@ -87,7 +87,7 @@ export async function buildFeedStoryItemsFromPostPage(
 
   const objectIds = [...new Set(postObjects.map((o) => o.object_id))];
   const governance = await governanceResolver.resolveMergedForObjectView(
-    governanceObjectIdFromHeader,
+    governanceOverlay,
   );
 
   let viewsByObjectId = new Map<string, ResolvedObjectView>();
@@ -111,7 +111,7 @@ export async function buildFeedStoryItemsFromPostPage(
 
   const batchProjectOptions = {
     locale,
-    governanceObjectIdFromHeader,
+    governanceOverlay,
     viewerAccount,
     rankVoteProjection,
     governance,

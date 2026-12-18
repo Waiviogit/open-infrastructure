@@ -7,12 +7,13 @@ import type { ProjectedObject } from '../object-projection/projected-object.type
 import { DiscoverObjectProjector } from './discover-object-projector';
 import type { DiscoverSectionsQuery } from './discover-query.schema';
 import type { DiscoverSectionsResponseDto } from './discover.types';
+import type { GovernanceOverlay } from '../governance';
 
 export interface GetDiscoverSectionsInput {
   query: DiscoverSectionsQuery;
   locale: string;
   viewerAccount?: string;
-  governanceObjectIdFromHeader?: string;
+  governanceOverlay?: GovernanceOverlay;
   countryCode?: string | null;
 }
 
@@ -96,7 +97,7 @@ export class GetDiscoverSectionsEndpoint {
     const projected = await this.projector.project([...new Set([...idsByCategory.flat(), ...otherIds])], {
       locale: input.locale,
       viewerAccount: input.viewerAccount,
-      governanceObjectIdFromHeader: input.governanceObjectIdFromHeader,
+      governanceOverlay: input.governanceOverlay,
       countryCode: input.countryCode,
     });
     const byId = new Map(projected.map((object) => [object.object_id, object]));

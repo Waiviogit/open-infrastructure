@@ -19,6 +19,8 @@ import { AggregatedObjectRepository } from '../../repositories';
 export interface ListItemsRecursiveCountOptions {
   parentObjectId: string;
   governance: GovernanceSnapshot;
+  /** `governanceOverlayCacheSegment` of the request that resolved `governance`. */
+  governanceCacheSegment: string;
   locale: string;
   viewerAccount?: string;
 }
@@ -48,7 +50,7 @@ export class ListItemsRecursiveCountService {
       return new Map();
     }
 
-    const inflightKey = `${options.parentObjectId}:${[...new Set(listRefIds)].sort().join(',')}`;
+    const inflightKey = `${options.governanceCacheSegment}:${options.parentObjectId}:${[...new Set(listRefIds)].sort().join(',')}`;
     const existing = this.inflight.get(inflightKey);
     if (existing) {
       return existing;
@@ -70,7 +72,11 @@ export class ListItemsRecursiveCountService {
     const uncached: string[] = [];
 
     for (const listRefId of listRefIds) {
-      const key = redisKey.listItemCount(options.parentObjectId, listRefId);
+      const key = redisKey.listItemCount(
+        options.governanceCacheSegment,
+        options.parentObjectId,
+        listRefId,
+      );
       try {
         const cached = await redis.get(key);
         if (cached !== null && cached !== undefined) {
@@ -95,7 +101,11 @@ export class ListItemsRecursiveCountService {
           const { count, nodes } = await this.countOneListRoot(listRefId, options);
           nodesLoaded += nodes;
           out.set(listRefId, count);
-          const key = redisKey.listItemCount(options.parentObjectId, listRefId);
+          const key = redisKey.listItemCount(
+            options.governanceCacheSegment,
+            options.parentObjectId,
+            listRefId,
+          );
           try {
             await redis.set(key, String(count), LIST_COUNT_CACHE_TTL_SEC);
           } catch (e) {

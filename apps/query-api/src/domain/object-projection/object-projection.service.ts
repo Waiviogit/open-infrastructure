@@ -9,7 +9,11 @@ import {
   ObjectFavoriteRepository,
   ObjectOwnershipRepository,
 } from '../../repositories';
-import { GovernanceResolverService } from '../governance';
+import {
+  GovernanceResolverService,
+  governanceOverlayCacheSegment,
+  type GovernanceOverlay,
+} from '../governance';
 import { expandObjectRefsWithCache } from './expand-object-refs-cached';
 import { ListItemsRecursiveCountService } from './list-items-recursive-count.service';
 import { normalizeProjectedObjectForJson } from './normalize-projected-object-for-json';
@@ -21,8 +25,11 @@ export interface ProjectOptions {
   locale: string;
   /** When true, adds `seo` via {@link ObjectSeoService}. Default false. */
   includeSeo?: boolean;
-  /** Optional `X-Governance-Object-Id` merge for governance resolution. */
-  governanceObjectIdFromHeader?: string;
+  /**
+   * Request governance overlay (`X-Governance-Object-Id`, `X-Governance-Admin`). Required key so
+   * every caller states it: ref caches are keyed by it even when `governance` is pre-resolved.
+   */
+  governanceOverlay: GovernanceOverlay | undefined;
   /** Pre-resolved governance snapshot; skips duplicate resolve when provided. */
   governance?: GovernanceSnapshot;
   /**
@@ -40,7 +47,8 @@ export interface BatchProjectOptions {
   locale: string;
   /** When true, adds `seo` per item via {@link ObjectSeoService}. Default false. */
   includeSeo?: boolean;
-  governanceObjectIdFromHeader?: string;
+  /** Same as {@link ProjectOptions.governanceOverlay}. */
+  governanceOverlay: GovernanceOverlay | undefined;
   governance?: GovernanceSnapshot;
   viewerAccount?: string;
   /** Same batch as the views (from one `loadByObjectIds`). */
@@ -69,7 +77,7 @@ export class ObjectProjectionService {
     const governance =
       options.governance ??
       (await this.governanceResolver.resolveMergedForObjectView(
-        options.governanceObjectIdFromHeader,
+        options.governanceOverlay,
       ));
 
     let isFavorited = false;
@@ -115,6 +123,9 @@ export class ObjectProjectionService {
         listItemsRecursiveCountService: this.listItemsRecursiveCountService,
         parentObjectId: view.object_id,
         governance,
+        governanceCacheSegment: governanceOverlayCacheSegment(
+          options.governanceOverlay,
+        ),
         locale: options.locale,
         contentBaseUrl,
         viewerAccount,
@@ -164,9 +175,12 @@ export class ObjectProjectionService {
     const governance =
       options.governance ??
       (await this.governanceResolver.resolveMergedForObjectView(
-        options.governanceObjectIdFromHeader,
+        options.governanceOverlay,
       ));
 
+    const governanceCacheSegment = governanceOverlayCacheSegment(
+      options.governanceOverlay,
+    );
     const objectIds = views.map((v) => v.object_id);
     let favoriteSet = new Set<string>();
     let supervisedSet = new Set<string>();
@@ -204,6 +218,7 @@ export class ObjectProjectionService {
           listItemsRecursiveCountService: this.listItemsRecursiveCountService,
           parentObjectId: view.object_id,
           governance,
+          governanceCacheSegment,
           locale: options.locale,
           contentBaseUrl,
           viewerAccount,

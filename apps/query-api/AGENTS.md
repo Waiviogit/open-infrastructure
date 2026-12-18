@@ -21,7 +21,7 @@ src/
   repositories/    RepositoriesModule + read-side repositories (no chain-indexer sync-queue repos)
   controllers/     ControllersModule + one controller per resource (no business logic)
   auth/            JWT guard, decorators, ownership guard
-  http/            request decorators (viewer header, governance object id)
+  http/            request decorators (viewer header, governance overlay)
   pipes/           ZodBodyPipe, ZodQueryPipe
   openapi/         per-resource spec fragments + registry + generate script
   mcp/             MCP Streamable HTTP (`POST /query/mcp`) + tool registrations
@@ -44,6 +44,7 @@ src/
 
 - **`GovernanceResolverService`** and shared snapshot helpers live under `domain/governance/`.
 - Do **not** duplicate governance resolution logic inside controllers or endpoints — call the service/helpers.
+- Request governance (`X-Governance-Object-Id`, `X-Governance-Admin`) travels as one `GovernanceOverlay` (`@ReqGovernanceOverlay()`, MCP `pickMcpContext`). A Redis cache of governance-resolved data keys on `governanceOverlayCacheSegment`. Spec: `docs/apps/query-api/spec/governance-headers.md`.
 
 ## OpenAPI
 
@@ -63,6 +64,7 @@ src/
   - `locale` (default `en-US`) — replaces `Accept-Language` / `X-Locale`
   - `viewer` — replaces `X-Viewer`
   - `governance_object_id` — replaces `X-Governance-Object-Id`
+  - `governance_admin` — replaces `X-Governance-Admin`
 - Reuse domain Zod schemas for tool `inputSchema` (add `.describe()` on fields; extend with `withMcpLocaleContext` in `mcp-tool.helpers.ts`).
 - Use `catalogDescription(name)` for tool `description` strings.
 - MCP is not REST — do **not** add OpenAPI fragments for `/query/mcp`.

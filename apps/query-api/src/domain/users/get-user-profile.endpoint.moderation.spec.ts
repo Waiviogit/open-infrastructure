@@ -54,13 +54,15 @@ describe('GetUserProfileEndpoint moderation flags', () => {
     mutes.muteExists.mockImplementation(async (_muter: string, muted: string) => muted === 'spam');
     moderationRepo.isAuthorMuted.mockImplementation(async (author: string) => author === 'alice');
 
-    const spam = await endpoint.execute('spam', 'bob', 'gov-h');
-    const alice = await endpoint.execute('alice', 'bob', 'gov-h');
+    const spam = await endpoint.execute('spam', 'bob', { objectId: 'gov-h' });
+    const alice = await endpoint.execute('alice', 'bob', { objectId: 'gov-h' });
 
     expect(spam).toMatchObject({ muted_by_viewer: true, muted_by_governance: false });
     expect(alice).toMatchObject({ muted_by_viewer: false, muted_by_governance: true });
     expect(mutes.muteExists).toHaveBeenCalledWith('bob', 'spam');
-    expect(moderationScope.resolve).toHaveBeenCalledWith(null, 'gov-h');
+    expect(moderationScope.resolve).toHaveBeenCalledWith(null, {
+      objectId: 'gov-h',
+    });
     expect(moderationRepo.isAuthorMuted).toHaveBeenCalledWith('alice', GOVERNANCE_SCOPE);
   });
 

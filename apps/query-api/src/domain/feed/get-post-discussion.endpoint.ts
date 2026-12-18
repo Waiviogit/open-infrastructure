@@ -30,6 +30,7 @@ import {
   toFeedAuthorProfileFallback,
   toFeedAuthorProfileFromUserProfile,
 } from './to-feed-author-profile';
+import type { GovernanceOverlay } from '../governance';
 
 @Injectable()
 export class GetPostDiscussionEndpoint {
@@ -47,11 +48,11 @@ export class GetPostDiscussionEndpoint {
     permlink: string,
     viewerAccount?: string,
     currency: SupportedCurrency = 'USD',
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
   ): Promise<PostDiscussionResponseDto | null> {
     const moderation = await this.moderationScope.resolve(
       viewerAccount,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     if (await this.moderationRepo.isBlocked(author, permlink, moderation)) {
       return null;

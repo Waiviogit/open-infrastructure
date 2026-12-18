@@ -14,7 +14,7 @@ import type { UserBlogFeedResponse } from '../feed/feed-story-dtos';
 import { attachFollowedThreadObjectChips } from '../feed/followed-thread-object-chips';
 import { projectFeedObjectsById } from '../feed/project-feed-objects';
 import { hydrateThreadFeedPage } from '../feed/thread-feed-hydrator';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { ModerationScopeResolver } from '../moderation';
 import { ObjectProjectionService } from '../object-projection';
 import {
@@ -30,7 +30,10 @@ import type { HubThreadsFeedBody } from './schemas/hub-feed.schema';
 
 const EMPTY_PAGE: UserBlogFeedResponse = { items: [], cursor: null, hasMore: false };
 
-type LoadedPage = { rows: Thread[]; cursorOf: (last: Thread) => unknown } | null;
+type LoadedPage = {
+  rows: Thread[];
+  cursorOf: (last: Thread) => unknown;
+} | null;
 
 /**
  * Hub "Threads" tab for one rail filter. Each item's `objects` lists the active objects
@@ -54,7 +57,7 @@ export class GetHubThreadsFeedEndpoint {
   async execute(
     body: HubThreadsFeedBody,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
   ): Promise<UserBlogFeedResponse> {
     const viewer = viewerAccount?.trim() ?? '';
@@ -62,7 +65,7 @@ export class GetHubThreadsFeedEndpoint {
       throw new HubFeedViewerRequiredError();
     }
 
-    const loaded = await this.loadRows(body, viewer, governanceObjectIdFromHeader);
+    const loaded = await this.loadRows(body, viewer, governanceOverlay);
     if (!loaded) {
       return EMPTY_PAGE;
     }
@@ -81,7 +84,7 @@ export class GetHubThreadsFeedEndpoint {
     const last = pageRows[pageRows.length - 1];
     const items = await this.attachObjectChips(page.items, pageRows, {
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
     });
 
@@ -95,12 +98,12 @@ export class GetHubThreadsFeedEndpoint {
   private async loadRows(
     body: HubThreadsFeedBody,
     viewer: string,
-    governanceObjectIdFromHeader: string | undefined,
+    governanceOverlay: GovernanceOverlay | undefined,
   ): Promise<LoadedPage> {
     const filter = body.filter;
     const key = hubFeedFilterKey(filter);
     const limitPlusOne = body.limit + 1;
-    const scope = await this.moderationScope.resolve(viewer, governanceObjectIdFromHeader);
+    const scope = await this.moderationScope.resolve(viewer, governanceOverlay);
 
     if (filter.kind === 'trending' || filter.kind === 'hot') {
       const cursor = body.cursor ? decodeHubFeedCursor(body.cursor, key, hubScoreCursorSchema) : null;
@@ -151,7 +154,11 @@ export class GetHubThreadsFeedEndpoint {
   private async attachObjectChips(
     items: UserBlogFeedResponse['items'],
     pageRows: readonly Thread[],
-    ctx: { locale: string; governanceObjectIdFromHeader?: string; viewerAccount?: string },
+    ctx: {
+      locale: string;
+      governanceOverlay?: GovernanceOverlay;
+      viewerAccount?: string;
+    },
   ): Promise<UserBlogFeedResponse['items']> {
     const hashtagsByItemId = new Map(
       pageRows.map((thread) => [`${thread.author}/${thread.permlink}`, thread.hashtags ?? []]),
@@ -163,7 +170,7 @@ export class GetHubThreadsFeedEndpoint {
       return items;
     }
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      ctx.governanceObjectIdFromHeader,
+      ctx.governanceOverlay,
     );
     const projectedById = await projectFeedObjectsById(
       {
@@ -175,7 +182,7 @@ export class GetHubThreadsFeedEndpoint {
       {
         locale: ctx.locale,
         governance,
-        governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+        governanceOverlay: ctx.governanceOverlay,
         viewerAccount: ctx.viewerAccount,
       },
     );

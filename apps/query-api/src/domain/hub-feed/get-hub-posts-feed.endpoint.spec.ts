@@ -82,9 +82,16 @@ describe('GetHubPostsFeedEndpoint', () => {
   it('resolves the moderation scope from the viewer and the governance header', async () => {
     const { endpoint, moderationScope } = setup();
 
-    await endpoint.execute(body({}), 'en-US', 'gov-hdr', ' viewer ');
+    await endpoint.execute(
+      body({}),
+      'en-US',
+      { objectId: 'gov-hdr' },
+      ' viewer ',
+    );
 
-    expect(moderationScope.resolve).toHaveBeenCalledWith('viewer', 'gov-hdr');
+    expect(moderationScope.resolve).toHaveBeenCalledWith('viewer', {
+      objectId: 'gov-hdr',
+    });
   });
 
   it('requires a viewer for my feed', async () => {

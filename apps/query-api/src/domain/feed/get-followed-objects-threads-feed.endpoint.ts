@@ -7,7 +7,7 @@ import {
   ThreadsRepository,
   UserObjectFollowsRepository,
 } from '../../repositories';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { ModerationScopeResolver } from '../moderation';
 import { ObjectProjectionService } from '../object-projection';
 import { decodeFeedCursor } from './feed-cursor';
@@ -41,7 +41,7 @@ export class GetFollowedObjectsThreadsFeedEndpoint {
     username: string,
     body: FollowedObjectsThreadsFeedBody,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
   ): Promise<UserBlogFeedResponse | null> {
     const name = username.trim();
@@ -60,7 +60,7 @@ export class GetFollowedObjectsThreadsFeedEndpoint {
 
     const moderation = await this.moderationScope.resolve(
       viewerAccount,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
 
     const limit = body.limit;
@@ -90,7 +90,7 @@ export class GetFollowedObjectsThreadsFeedEndpoint {
       pageHashtags,
     );
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     const projectedById = await projectFeedObjectsById(
       {
@@ -99,7 +99,7 @@ export class GetFollowedObjectsThreadsFeedEndpoint {
         objectProjection: this.objectProjection,
       },
       followedIds,
-      { locale, governance, governanceObjectIdFromHeader, viewerAccount },
+      { locale, governance, governanceOverlay, viewerAccount },
     );
 
     return {

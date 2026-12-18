@@ -6,7 +6,7 @@ type: overview
 status: active
 scope: query-api
 tags: [query-api, overview]
-updated_at: 2026-11-25
+updated_at: 2026-12-18
 related:
   - docs/README.md
   - docs/spec/objects-domain.md
@@ -87,6 +87,7 @@ The **query-api** application is the **read path**: it serves HTTP endpoints tha
 | [Object featured post](object-featured-post.md) | `GET /query/v1/objects/:id/featured-post` — top pin, else newest post (recipe Details) |
 | [Object threads feed](object-threads-feed.md) | `POST /query/v1/objects/:id/threads` (Social > Threads) |
 | [Object SEO](object-seo.md) | SEO fields on resolved objects |
+| [Governance request headers](governance-headers.md) | `X-Governance-Object-Id`, `X-Governance-Admin` — per-request governance merge and admin |
 | [MCP agent mirror](mcp.md) | `POST /query/mcp` — live data tools for agents |
 | [Affiliate links](affiliate-links.md) | Optional `affiliateLinks` + `?country=` on shop, favorites, lists, discover, object page, post objects |
 | [Instacart recipe link](instacart-recipe-link.md) | `GET …/objects/:id/instacart-link` — recipe-only Instacart URL (storefront or IDP) |

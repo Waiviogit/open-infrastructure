@@ -20,6 +20,7 @@ import type {
   ObjectRefListResponseDto,
 } from './schemas/object-ref-list.schema';
 
+import { governanceOverlayCacheSegment, type GovernanceOverlay } from '../governance';
 export type ObjectRefListUpdateType =
   | typeof UPDATE_TYPES.IS_RELATED_TO
   | typeof UPDATE_TYPES.IS_SIMILAR_TO
@@ -62,7 +63,7 @@ export class GetObjectRefListEndpoint {
     updateType: ObjectRefListUpdateType,
     query: ObjectRefListQuery,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
     countryCode: string | null = null,
   ): Promise<ObjectRefListResponseDto | null> {
@@ -77,7 +78,7 @@ export class GetObjectRefListEndpoint {
     }
 
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
 
     const { objects, voterWaivPowers } = await this.aggregatedObjectRepo.loadByObjectIds([id], {
@@ -134,6 +135,7 @@ export class GetObjectRefListEndpoint {
       listItemsRecursiveCountService: this.listItemsRecursiveCountService,
       parentObjectId: id,
       governance,
+      governanceCacheSegment: governanceOverlayCacheSegment(governanceOverlay),
       locale,
       contentBaseUrl,
       viewerAccount: viewer,
@@ -150,7 +152,7 @@ export class GetObjectRefListEndpoint {
 
     await this.affiliateLinks.enrich(flattenAffiliateTargets(items), {
       countryCode,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       governance,
     });
 

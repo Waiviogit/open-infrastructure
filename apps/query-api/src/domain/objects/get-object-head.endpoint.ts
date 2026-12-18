@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { OBJECT_PAGE_VISIBLE_STATUSES, UPDATE_TYPES } from '@opden-data-layer/core';
 import { ObjectViewService } from '@opden-data-layer/objects-domain';
 import { AggregatedObjectRepository } from '../../repositories';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { ObjectProjectionService } from '../object-projection/object-projection.service';
 import { emptyRankVoteProjection } from '../object-projection/projected-object.types';
 import type { ObjectHeadDto } from './object-head.types';
@@ -24,7 +24,7 @@ export const OBJECT_HEAD_UPDATE_TYPES = [
 export interface GetObjectHeadInput {
   objectId: string;
   locale: string;
-  governanceObjectIdFromHeader?: string;
+  governanceOverlay?: GovernanceOverlay;
 }
 
 /**
@@ -52,7 +52,7 @@ export class GetObjectHeadEndpoint {
     }
 
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      input.governanceObjectIdFromHeader,
+      input.governanceOverlay,
     );
     const [view] = this.objectViewService.resolve(objects, voterWaivPowers, {
       update_types: [...OBJECT_HEAD_UPDATE_TYPES],
@@ -67,7 +67,7 @@ export class GetObjectHeadEndpoint {
     const projected = await this.objectProjectionService.project(view, {
       locale: input.locale,
       governance,
-      governanceObjectIdFromHeader: input.governanceObjectIdFromHeader,
+      governanceOverlay: input.governanceOverlay,
       rankVoteProjection: emptyRankVoteProjection(),
     });
 

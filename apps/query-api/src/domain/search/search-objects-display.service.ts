@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ObjectViewService } from '@opden-data-layer/objects-domain';
 
 import { AggregatedObjectRepository } from '../../repositories';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { ObjectProjectionService } from '../object-projection/object-projection.service';
 import {
   mapProjectedToSearchObject,
@@ -13,7 +13,7 @@ import type { SearchObjectResult } from './search.types';
 export type SearchObjectsDisplayInput = {
   locale: string;
   viewerAccount?: string;
-  governanceObjectIdFromHeader?: string;
+  governanceOverlay?: GovernanceOverlay;
 };
 
 @Injectable()
@@ -53,7 +53,7 @@ export class SearchObjectsDisplayService {
     }
 
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      input.governanceObjectIdFromHeader,
+      input.governanceOverlay,
     );
 
     const views = this.objectViewService.resolve(ordered, voterWaivPowers, {
@@ -66,7 +66,7 @@ export class SearchObjectsDisplayService {
     const projected = await this.objectProjectionService.batchProject(views, {
       locale: input.locale,
       includeSeo: false,
-      governanceObjectIdFromHeader: input.governanceObjectIdFromHeader,
+      governanceOverlay: input.governanceOverlay,
       viewerAccount: input.viewerAccount,
       rankVoteProjection,
     });

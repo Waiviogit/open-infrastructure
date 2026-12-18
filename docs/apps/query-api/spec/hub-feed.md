@@ -29,7 +29,7 @@ The hub start page has four tabs (Posts, Threads, Activity, Updates). The left r
 | `POST` | `/query/v1/feed/updates` | `HubUpdatesFeedResponse` (items as `following-objects/updates`) |
 | `GET` | `/query/v1/feed/presence?author=` \| `?object=` | `{ tabs }`: tabs on which the account / object has any item (`feed_activity_presence`). The web keeps an author / object filter on those tabs and shows the tab default elsewhere |
 
-Headers: `X-Viewer` (required for `my`; viewer mutes and vote state), `Accept-Language` / `X-Locale`, `X-Governance-Object-Id`.
+Headers: `X-Viewer` (required for `my`; viewer mutes and vote state), `Accept-Language` / `X-Locale`, `X-Governance-Object-Id`, `X-Governance-Admin` ([governance headers](governance-headers.md)).
 
 Body (all optional; empty body = site-wide `new`):
 

@@ -16,7 +16,7 @@ import { mapAccountToUserProfileView } from '../users/account-mapper';
 import { parsePostingMetadata } from '../users/parse-posting-metadata';
 import { resolveAvatarUrlFromHiveMetadata } from '../users/resolve-avatar-url-from-hive-metadata';
 import { AffiliateLinksEnricher, flattenAffiliateTargets } from '../affiliate';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { ModerationScopeResolver } from '../moderation';
 import { buildLinkedObjectSummaries } from './feed-object-summaries';
 import { mapHiveContentToSinglePostView } from './map-hive-content-to-single-post.dto';
@@ -53,14 +53,14 @@ export class GetPostByKeyEndpoint {
     author: string,
     permlink: string,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
     currency: SupportedCurrency = 'USD',
     countryCode: string | null = null,
   ): Promise<SinglePostViewDto | null> {
     const moderation = await this.moderationScope.resolve(
       viewerAccount,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     if (await this.moderationRepo.isBlocked(author, permlink, moderation)) {
       return null;
@@ -120,7 +120,7 @@ export class GetPostByKeyEndpoint {
       postObjects,
       voteMap,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
       viewerReblogKeys.has(`${post.author}\0${post.permlink}`),
       countryCode,
@@ -170,7 +170,7 @@ export class GetPostByKeyEndpoint {
     postObjects: Awaited<ReturnType<PostsRepository['findPostObjectsByKeys']>>,
     voteMap: Map<string, PostVoteSummary>,
     locale: string,
-    governanceObjectIdFromHeader: string | undefined,
+    governanceOverlay: GovernanceOverlay | undefined,
     viewerAccount: string | undefined,
     rebloggedByViewer = false,
     countryCode: string | null = null,
@@ -191,7 +191,7 @@ export class GetPostByKeyEndpoint {
     const objectIds = [...new Set(objectsForPost.map((o) => o.object_id))];
 
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
 
     let viewsByObjectId = new Map<string, ResolvedObjectView>();
@@ -222,7 +222,7 @@ export class GetPostByKeyEndpoint {
       this.objectProjection,
       {
         locale,
-        governanceObjectIdFromHeader,
+        governanceOverlay,
         viewerAccount,
         rankVoteProjection,
       },
@@ -230,7 +230,7 @@ export class GetPostByKeyEndpoint {
 
     await this.affiliateLinks.enrich(flattenAffiliateTargets(objects), {
       countryCode,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       governance,
     });
 

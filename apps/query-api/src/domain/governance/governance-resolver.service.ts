@@ -12,7 +12,9 @@ import { AggregatedObjectRepository, UserAccountMutesRepository } from '../../re
 import { assembleSnapshot } from './assemble-snapshot';
 import { GOVERNANCE_SNAPSHOT_CACHE_TTL_SEC } from '../../constants/cache.constants';
 import { GOVERNANCE_UPDATE_TYPES } from './governance.constants';
+import type { GovernanceOverlay } from './governance-overlay';
 import { mergeGovernanceSnapshots } from './merge-governance-snapshots';
+import { withGovernanceAdmin } from './with-governance-admin';
 
 /**
  * Accounts whose Hive mutes and post hides apply app-wide under one governance object,
@@ -110,18 +112,26 @@ export class GovernanceResolverService {
   }
 
   /**
-   * Resolves platform governance from config, optionally merges with a header-specified governance object.
+   * Resolves platform governance from config, merges the overlay governance object when set and
+   * adds the overlay admin to `admins`.
+   * @see docs/apps/query-api/spec/governance-headers.md
    */
-  async resolveMergedForObjectView(optionalHeaderObjectId?: string): Promise<GovernanceSnapshot> {
-    return (await this.resolveMergedCached(optionalHeaderObjectId)).snapshot;
+  async resolveMergedForObjectView(
+    overlay?: GovernanceOverlay,
+  ): Promise<GovernanceSnapshot> {
+    const { snapshot } = await this.resolveMergedCached(overlay?.objectId);
+    return withGovernanceAdmin(snapshot, overlay?.admin);
   }
 
   /**
-   * Mute groups of the platform governance and, when given, the header governance object.
+   * Mute groups of the platform governance and, when given, the overlay governance object.
    * Each group keeps its own whitelist, the same way the merged `muted` list is built.
+   * The overlay admin is a data-curation role and never changes mute groups.
    */
-  async resolveMuteGroups(optionalHeaderObjectId?: string): Promise<GovernanceMuteGroup[]> {
-    return (await this.resolveMergedCached(optionalHeaderObjectId)).muteGroups;
+  async resolveMuteGroups(
+    overlay?: GovernanceOverlay,
+  ): Promise<GovernanceMuteGroup[]> {
+    return (await this.resolveMergedCached(overlay?.objectId)).muteGroups;
   }
 
   private async resolveMergedCached(optionalHeaderObjectId?: string): Promise<CachedGovernance> {

@@ -27,10 +27,11 @@ import {
   type ViewerLocationResponseDto,
 } from '../domain/geoip';
 import { ReqClientIp } from '../http/client-ip.decorator';
-import { ReqGovernanceObjectId } from '../http/governance-object-id.decorator';
+import { ReqGovernanceOverlay } from '../http/governance-overlay.decorator';
 import { ReqLocale } from '../http/locale-header.decorator';
 import { ReqViewer } from '../http/viewer-header.decorator';
 import { ZodQueryPipe } from '../pipes';
+import type { GovernanceOverlay } from '../domain/governance';
 
 @Controller({ path: 'discover', version: ['1', '2'] })
 export class DiscoverController {
@@ -49,14 +50,14 @@ export class DiscoverController {
     @Query(new ZodQueryPipe(discoverObjectsQuerySchema)) query: DiscoverObjectsQuery,
     @ReqLocale() locale: string,
     @ReqViewer() viewer: string | undefined,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqClientIp() clientIp: string | null,
   ): Promise<DiscoverObjectsResponseDto> {
     return this.getDiscoverObjects.execute({
       query,
       locale,
       viewerAccount: viewer,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       countryCode: this.countryResolver.resolve(clientIp, query.country),
     });
   }
@@ -94,14 +95,14 @@ export class DiscoverController {
     @Query(new ZodQueryPipe(discoverSectionsQuerySchema)) query: DiscoverSectionsQuery,
     @ReqLocale() locale: string,
     @ReqViewer() viewer: string | undefined,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqClientIp() clientIp: string | null,
   ): Promise<DiscoverSectionsResponseDto> {
     return this.getDiscoverSections.execute({
       query,
       locale,
       viewerAccount: viewer,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       countryCode: this.countryResolver.resolve(clientIp, query.country),
     });
   }

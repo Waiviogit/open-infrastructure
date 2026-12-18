@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { resolveVoterPrivilegedTier } from '@opden-data-layer/objects-domain';
 
 import { AccountsCurrentRepository, ObjectOwnershipRepository, ObjectUpdatesRepository, UpdatesFeedRepository } from '../../repositories';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { mapAccountToUserProfileView } from '../users/account-mapper';
 import {
   resolveLatestValidityVoters,
@@ -15,7 +15,7 @@ import type { UpdateVoterRowDto, UpdateVotersResponseDto } from './schemas/updat
 export type GetUpdateVotersInput = {
   objectId: string;
   updateId: string;
-  governanceObjectIdFromHeader?: string;
+  governanceOverlay?: GovernanceOverlay;
 };
 
 @Injectable()
@@ -29,7 +29,7 @@ export class GetUpdateVotersEndpoint {
   ) {}
 
   async execute(input: GetUpdateVotersInput): Promise<UpdateVotersResponseDto | null> {
-    const { objectId, updateId, governanceObjectIdFromHeader } = input;
+    const { objectId, updateId, governanceOverlay } = input;
     const rows = await this.objectUpdates.find({
       object_id: objectId,
       update_id: updateId,
@@ -39,7 +39,7 @@ export class GetUpdateVotersEndpoint {
     }
 
     const [governance, ownerships] = await Promise.all([
-      this.governanceResolver.resolveMergedForObjectView(governanceObjectIdFromHeader),
+      this.governanceResolver.resolveMergedForObjectView(governanceOverlay),
       this.objectOwnershipRepo.findByObjectId(objectId),
     ]);
 

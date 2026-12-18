@@ -17,12 +17,13 @@ import { postVotersQuerySchema } from '../domain/feed/schemas/post-voters.schema
 import { CountryResolverService } from '../domain/geoip';
 import { ReqClientIp } from '../http/client-ip.decorator';
 import { ReqCurrency } from '../http/currency-query.decorator';
-import { ReqGovernanceObjectId } from '../http/governance-object-id.decorator';
+import { ReqGovernanceOverlay } from '../http/governance-overlay.decorator';
 import { ReqLocale } from '../http/locale-header.decorator';
 import { ReqViewer } from '../http/viewer-header.decorator';
 import { ZodQueryPipe, ZodBodyPipe } from '../pipes';
 import type { PostByKeyQuery } from '../domain/feed/schemas/post-by-key-query.schema';
 import type { PostVotersQuery } from '../domain/feed/schemas/post-voters.schema';
+import type { GovernanceOverlay } from '../domain/governance';
 
 @Controller({ path: 'posts', version: '1' })
 export class PostsController {
@@ -38,13 +39,13 @@ export class PostsController {
   async getHomeFeedRoute(
     @Body(new ZodBodyPipe(homeFeedBodySchema)) body: HomeFeedBody,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<UserBlogFeedResponse> {
     return this.getHomeFeed.execute(
       body,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
     );
   }
@@ -54,7 +55,7 @@ export class PostsController {
     @Param('author') author: string,
     @Param('permlink') permlink: string,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
     @ReqCurrency() currency: SupportedCurrency,
     @Query(new ZodQueryPipe(postByKeyQuerySchema)) query: PostByKeyQuery,
@@ -64,7 +65,7 @@ export class PostsController {
       author,
       permlink,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
       currency,
       this.countryResolver.resolve(clientIp, query.country),
@@ -83,7 +84,7 @@ export class PostsController {
     @Query(new ZodQueryPipe(postVotersQuerySchema)) query: PostVotersQuery,
     @ReqCurrency() currency: SupportedCurrency,
     @ReqViewer() viewer: string | undefined,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
   ): Promise<PostVotersPageDto> {
     const result = await this.getPostVoters.execute(
       author,
@@ -91,7 +92,7 @@ export class PostsController {
       query,
       currency,
       viewer,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     if (!result) {
       throw new NotFoundException(`Voters not found: ${author}/${permlink}`);
@@ -106,14 +107,14 @@ export class PostsController {
     @Param('permlink') permlink: string,
     @ReqViewer() viewer: string | undefined,
     @ReqCurrency() currency: SupportedCurrency,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
   ): Promise<PostDiscussionResponseDto> {
     const result = await this.getPostDiscussion.execute(
       author,
       permlink,
       viewer,
       currency,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     if (!result) {
       throw new NotFoundException(`Discussion not found: ${author}/${permlink}`);

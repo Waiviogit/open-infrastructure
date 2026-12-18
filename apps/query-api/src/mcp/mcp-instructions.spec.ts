@@ -22,6 +22,7 @@ describe('QUERY_API_MCP_INSTRUCTIONS', () => {
 
   it('documents context params', () => {
     expect(QUERY_API_MCP_INSTRUCTIONS).toContain('governance_object_id');
+    expect(QUERY_API_MCP_INSTRUCTIONS).toContain('governance_admin');
     expect(QUERY_API_MCP_INSTRUCTIONS).toContain('odl-query://routing');
   });
 });

@@ -22,7 +22,7 @@ export function registerCategoryTools(server: McpServer, deps: McpToolDeps): voi
         },
         locale: ctx.locale,
         viewerAccount: ctx.viewerAccount,
-        governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+        governanceOverlay: ctx.governanceOverlay,
         countryCode: resolveMcpCountry(deps, args.country),
       });
       return jsonToolResult(result);

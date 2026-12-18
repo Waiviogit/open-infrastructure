@@ -5,6 +5,7 @@ import { objectUpdateFeedItemSchema } from './object-updates.openapi';
 import { projectedObjectOpenApiSchema } from './projected-object.schema';
 import { registry } from './registry';
 import { queryApiOpenApiTags } from './tags';
+import { governanceAdminHeader } from './governance-headers.openapi';
 
 const notFoundSchema = z.object({
   statusCode: z.literal(404),
@@ -294,6 +295,7 @@ const followedObjectsFeedHeaders = z.object({
   'accept-language': z.string().optional(),
   'x-locale': z.string().optional(),
   'x-governance-object-id': z.string().optional(),
+  'x-governance-admin': governanceAdminHeader,
   'x-viewer': z.string().optional().openapi({
     description:
       'Optional viewer account; applies viewer mutes and fills viewer vote state. Does not change whose follows are read.',

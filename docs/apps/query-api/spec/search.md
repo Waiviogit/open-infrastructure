@@ -24,7 +24,7 @@ Predictive search for the web shell header: ranked **objects** and **users**. Gl
 |--------|------|------|
 | `GET` | `/query/v1/search` | Optional `X-Viewer` for follower state on user rows and projection context |
 | `GET` | `/query/v1/search/counts` | None required (counts do not depend on viewer or locale) |
-| `POST` | `/query/v1/search/objects-by-ids` | Optional `X-Viewer`, `X-Governance-Object-Id`, locale headers (same as `GET /search`) |
+| `POST` | `/query/v1/search/objects-by-ids` | Optional `X-Viewer`, `X-Governance-Object-Id`, `X-Governance-Admin` ([governance headers](governance-headers.md)), locale headers (same as `GET /search`) |
 
 ### Query parameters — `GET /search`
 
@@ -47,6 +47,7 @@ Predictive search for the web shell header: ranked **objects** and **users**. Gl
 | `X-Locale` / `Accept-Language` | Locale for object resolution (same as other read routes). |
 | `X-Viewer` | Optional Hive account; used for `users[].is_following` and `ObjectProjectionService` authority context. It does **not** affect object ranking. |
 | `X-Governance-Object-Id` | Optional; merged into governance snapshot for resolution/projection (same as `POST /objects/resolve`). |
+| `X-Governance-Admin` | Optional account added to governance admins for this request ([governance headers](governance-headers.md)). |
 
 ## Response — `GET /search`
 

@@ -7,6 +7,7 @@ import type {
   SearchUserResult,
 } from './search.types';
 import { SearchObjectsDisplayService } from './search-objects-display.service';
+import type { GovernanceOverlay } from '../governance';
 
 /** Max user hits returned alongside object hits (profile list). */
 const USER_SEARCH_LIMIT = 5;
@@ -21,7 +22,7 @@ export interface GetSearchInput {
   /** Optional `X-Viewer` for projection + follow status. */
   viewerAccount?: string;
   /** Optional `X-Governance-Object-Id` for governance merge in resolution/projection. */
-  governanceObjectIdFromHeader?: string;
+  governanceOverlay?: GovernanceOverlay;
 }
 
 @Injectable()
@@ -50,7 +51,7 @@ export class GetSearchEndpoint {
       ? await this.searchObjectsDisplay.projectByObjectIds(objectIds, {
           locale: input.locale,
           viewerAccount: input.viewerAccount,
-          governanceObjectIdFromHeader: input.governanceObjectIdFromHeader,
+          governanceOverlay: input.governanceOverlay,
         })
       : [];
 

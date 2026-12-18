@@ -9,6 +9,7 @@ import {
 import { projectedObjectOpenApiSchema } from './projected-object.schema';
 import { registry } from './registry';
 import { queryApiOpenApiTags } from './tags';
+import { governanceAdminHeader } from './governance-headers.openapi';
 
 const notFoundSchema = z.object({
   statusCode: z.literal(404),
@@ -257,6 +258,7 @@ registry.registerPath({
       'accept-language': z.string().optional(),
       'x-locale': z.string().optional(),
       'x-governance-object-id': z.string().optional(),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional(),
     }),
   },
@@ -293,6 +295,7 @@ registry.registerPath({
       'accept-language': z.string().optional(),
       'x-locale': z.string().optional(),
       'x-governance-object-id': z.string().optional(),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional().openapi({
         description:
           'Optional Hive account of the viewer; when set, each item `votes.voted` reflects whether they have an active vote.',
@@ -341,6 +344,7 @@ registry.registerPath({
       'accept-language': z.string().optional(),
       'x-locale': z.string().optional(),
       'x-governance-object-id': z.string().optional(),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional().openapi({
         description:
           'Optional Hive account of the viewer; excludes posts authored by accounts they mute. `votes.voted` uses `post_active_votes`.',
@@ -389,6 +393,7 @@ registry.registerPath({
       'accept-language': z.string().optional(),
       'x-locale': z.string().optional(),
       'x-governance-object-id': z.string().optional(),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional().openapi({
         description:
           'Optional Hive account of the viewer; `votes.voted` uses `active_votes` from Hive.',
@@ -437,6 +442,7 @@ registry.registerPath({
       'accept-language': z.string().optional(),
       'x-locale': z.string().optional(),
       'x-governance-object-id': z.string().optional(),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional().openapi({
         description:
           'Optional Hive account of the viewer; mutes apply; vote preview uses thread_active_votes.',
@@ -507,6 +513,7 @@ registry.registerPath({
       'accept-language': z.string().optional(),
       'x-locale': z.string().optional(),
       'x-governance-object-id': z.string().optional(),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional().openapi({
         description:
           'Optional Hive account of the viewer; when set, each item `votes.voted` reflects whether they have an active vote.',
@@ -560,6 +567,7 @@ registry.registerPath({
       'accept-language': z.string().optional(),
       'x-locale': z.string().optional(),
       'x-governance-object-id': z.string().optional(),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional().openapi({
         description:
           'Optional Hive account of the viewer; mutes apply; vote preview uses thread_active_votes.',
@@ -616,6 +624,7 @@ registry.registerPath({
       'accept-language': z.string().optional(),
       'x-locale': z.string().optional(),
       'x-governance-object-id': z.string().optional(),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional().openapi({
         description:
           'When set, returns a personalized feed for this account instead of the global guest feed.',

@@ -63,9 +63,17 @@ describe('GetUserBlogObjectFiltersEndpoint', () => {
       moderationScope as never,
     );
 
-    const result = await endpoint.execute('alice', { objects: [] }, 'en-US', 'gov-h', 'bob');
+    const result = await endpoint.execute(
+      'alice',
+      { objects: [] },
+      'en-US',
+      { objectId: 'gov-h' },
+      'bob',
+    );
 
-    expect(moderationScope.resolve).toHaveBeenCalledWith('bob', 'gov-h');
+    expect(moderationScope.resolve).toHaveBeenCalledWith('bob', {
+      objectId: 'gov-h',
+    });
     expect(postsRepo.findUserBlogObjectFacets).toHaveBeenCalledWith('alice', scope, []);
     expect(result?.items).toEqual([
       { object_id: 'waivio', name: 'Waivio', count: 5 },

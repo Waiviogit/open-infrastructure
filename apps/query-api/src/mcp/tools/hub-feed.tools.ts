@@ -45,7 +45,7 @@ export function registerHubFeedTools(server: McpServer, deps: McpToolDeps): void
         deps.getHubPostsFeed.execute(
           { limit: args.limit, cursor: args.cursor, currency: args.currency, filter: args.filter },
           ctx.locale,
-          ctx.governanceObjectIdFromHeader,
+          ctx.governanceOverlay,
           ctx.viewerAccount,
         ),
       );
@@ -64,7 +64,7 @@ export function registerHubFeedTools(server: McpServer, deps: McpToolDeps): void
         deps.getHubThreadsFeed.execute(
           { limit: args.limit, cursor: args.cursor, filter: args.filter },
           ctx.locale,
-          ctx.governanceObjectIdFromHeader,
+          ctx.governanceOverlay,
           ctx.viewerAccount,
         ),
       );
@@ -82,7 +82,7 @@ export function registerHubFeedTools(server: McpServer, deps: McpToolDeps): void
       return runHubFeedTool(() =>
         deps.getHubActivityFeed.execute(
           { limit: args.limit, cursor: args.cursor, filter: args.filter },
-          ctx.governanceObjectIdFromHeader,
+          ctx.governanceOverlay,
           ctx.viewerAccount,
         ),
       );
@@ -101,7 +101,7 @@ export function registerHubFeedTools(server: McpServer, deps: McpToolDeps): void
         deps.getHubUpdatesFeed.execute(
           { limit: args.limit, cursor: args.cursor, filter: args.filter },
           ctx.locale,
-          ctx.governanceObjectIdFromHeader,
+          ctx.governanceOverlay,
           ctx.viewerAccount,
         ),
       );
@@ -137,7 +137,7 @@ export function registerHubFeedTools(server: McpServer, deps: McpToolDeps): void
         { tab: args.tab, users_limit: args.users_limit, objects_limit: args.objects_limit },
         {
           locale: ctx.locale,
-          governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+          governanceOverlay: ctx.governanceOverlay,
           viewerAccount: ctx.viewerAccount,
         },
       );
@@ -174,7 +174,7 @@ export function registerHubFeedTools(server: McpServer, deps: McpToolDeps): void
         { tab: args.tab, object_type: args.object_type, skip: args.skip, limit: args.limit },
         {
           locale: ctx.locale,
-          governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+          governanceOverlay: ctx.governanceOverlay,
           viewerAccount: ctx.viewerAccount,
         },
       );

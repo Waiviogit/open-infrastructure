@@ -481,14 +481,16 @@ describe('GetObjectByIdEndpoint', () => {
       objectId: 'o1',
       updateTypes: ['name'],
       locale: 'en-US',
-      governanceObjectIdFromHeader: 'hdr-gov',
+      governanceOverlay: { objectId: 'hdr-gov' },
     });
 
-    expect(governanceResolver.resolveMergedForObjectView).toHaveBeenCalledWith('hdr-gov');
+    expect(governanceResolver.resolveMergedForObjectView).toHaveBeenCalledWith({
+      objectId: 'hdr-gov',
+    });
     expect(projectionService.project).toHaveBeenCalledWith(
       mockView,
       expect.objectContaining({
-        governanceObjectIdFromHeader: 'hdr-gov',
+        governanceOverlay: { objectId: 'hdr-gov' },
         rankVoteProjection: expect.any(Object),
       }),
     );

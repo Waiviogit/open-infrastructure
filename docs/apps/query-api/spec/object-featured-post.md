@@ -31,7 +31,7 @@ The viewer's own pins do not change it; `X-Viewer` affects vote / reblog / favor
 
 `{ post: SinglePostView | null, source: "pinned" | "latest" | null }` — `post` has the same shape as [`GET /query/v1/posts/:author/:permlink`](single-post-endpoint.md) (full `body`). `post` and `source` are null when the object has no posts or the chosen post cannot be loaded.
 
-Query: `currency`, `country` (same as the single-post endpoint). Headers: `Accept-Language` / `X-Locale`, `X-Governance-Object-Id`, `X-Viewer`.
+Query: `currency`, `country` (same as the single-post endpoint). Headers: `Accept-Language` / `X-Locale`, `X-Governance-Object-Id`, `X-Governance-Admin` ([governance headers](governance-headers.md)), `X-Viewer`.
 
 | Case | Status |
 |------|--------|

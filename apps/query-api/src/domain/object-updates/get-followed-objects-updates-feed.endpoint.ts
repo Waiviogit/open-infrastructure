@@ -8,7 +8,7 @@ import {
   UpdatesFeedRepository,
   type UpdatesFeedJoinRow,
 } from '../../repositories';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { ObjectProjectionService } from '../object-projection';
 import { ObjectUpdateFeedItemsBuilder } from './object-update-feed-items.builder';
 import { hydrateObjectUpdatesFeedPage } from './hydrate-object-updates-feed-page';
@@ -56,7 +56,7 @@ export class GetFollowedObjectsUpdatesFeedEndpoint {
     username: string,
     body: FollowedObjectsUpdatesFeedBody,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
   ): Promise<FollowedObjectsUpdatesFeedResponseDto | null> {
     const name = username.trim();
@@ -87,7 +87,7 @@ export class GetFollowedObjectsUpdatesFeedEndpoint {
     }
 
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     const items = await hydrateObjectUpdatesFeedPage(
       {
@@ -98,7 +98,7 @@ export class GetFollowedObjectsUpdatesFeedEndpoint {
         objectProjection: this.objectProjection,
       },
       pageRows,
-      { locale, governance, governanceObjectIdFromHeader, viewerAccount },
+      { locale, governance, governanceOverlay, viewerAccount },
     );
 
     const nextCursor = hasMore ? nextRecencyCursor(pageRows) : null;

@@ -12,6 +12,7 @@ import type { UserBlogObjectFiltersQuery } from './schemas/user-blog-object-filt
 import { USER_BLOG_OBJECT_FILTERS_MAX } from './schemas/user-blog-object-filters.schema';
 import { projectedObjectDisplayName } from './user-blog-object-display-name';
 import type { UserBlogObjectFiltersResponseDto } from './user-blog-object-filters.types';
+import type { GovernanceOverlay } from '../governance';
 
 function orderedUniqueObjectIds(objectIds: readonly string[]): string[] {
   const seen = new Set<string>();
@@ -47,7 +48,7 @@ export class GetUserBlogObjectFiltersEndpoint {
     accountName: string,
     query: UserBlogObjectFiltersQuery,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
   ): Promise<UserBlogObjectFiltersResponseDto | null> {
     const name = accountName.trim();
@@ -66,7 +67,7 @@ export class GetUserBlogObjectFiltersEndpoint {
     );
     const moderation = await this.moderationScope.resolve(
       viewerAccount,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     const facetRows = await this.postsRepo.findUserBlogObjectFacets(
       name,
@@ -94,7 +95,7 @@ export class GetUserBlogObjectFiltersEndpoint {
     const projected = await this.objectProjection.batchProject(views, {
       locale,
       includeSeo: false,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
       rankVoteProjection,
     });

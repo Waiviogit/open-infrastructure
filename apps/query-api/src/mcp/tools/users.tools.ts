@@ -26,6 +26,7 @@ import {
   jsonToolResult,
   mcpLocaleContextFields,
   pickMcpContext,
+  pickMcpGovernanceOverlay,
   resolveMcpCountry,
   toolError,
   withMcpLocaleContext,
@@ -78,6 +79,7 @@ const userThreadsFeedMcpSchema = z.object({
   currency: z.enum(SUPPORTED_CURRENCIES).default('USD'),
   viewer: mcpLocaleContextFields.viewer,
   governance_object_id: mcpLocaleContextFields.governance_object_id,
+  governance_admin: mcpLocaleContextFields.governance_admin,
 });
 
 const userActivityMcpSchema = userActivityBodyFieldsSchema.extend({
@@ -93,13 +95,14 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
         ...accountField,
         viewer: mcpLocaleContextFields.viewer,
         governance_object_id: mcpLocaleContextFields.governance_object_id,
+        governance_admin: mcpLocaleContextFields.governance_admin,
       }),
     },
     async (args) => {
       const result = await deps.getUserProfile.execute(
         args.account,
         args.viewer,
-        args.governance_object_id?.trim() || undefined,
+        pickMcpGovernanceOverlay(args),
       );
       if (!result) {
         return toolError(`User not found: ${args.account}`);
@@ -173,7 +176,7 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
         account,
         { limit, cursor, currency, object_ids },
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
       );
       if (!result) {
@@ -196,7 +199,7 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
         account,
         { objects },
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
       );
       if (!result) {
@@ -219,7 +222,7 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
         account,
         { limit, cursor, currency, object_ids: [] },
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
       );
       if (!result) {
@@ -236,12 +239,12 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
       inputSchema: userThreadsFeedMcpSchema,
     },
     async (args) => {
-      const { account, limit, cursor, sort, currency, viewer, governance_object_id } = args;
+      const { account, limit, cursor, sort, currency, viewer } = args;
       const result = await deps.getUserThreadsFeed.execute(
         account,
         { limit, cursor, sort, currency },
         viewer,
-        governance_object_id?.trim() || undefined,
+        pickMcpGovernanceOverlay(args),
       );
       if (!result) {
         return toolError(`User not found: ${account}`);
@@ -257,12 +260,12 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
       inputSchema: userThreadsFeedMcpSchema,
     },
     async (args) => {
-      const { account, limit, cursor, sort, currency, viewer, governance_object_id } = args;
+      const { account, limit, cursor, sort, currency, viewer } = args;
       const result = await deps.getUserCommentsFeed.execute(
         account,
         { limit, cursor, sort, currency },
         viewer,
-        governance_object_id?.trim() || undefined,
+        pickMcpGovernanceOverlay(args),
       );
       if (!result) {
         return toolError(`User not found: ${account}`);
@@ -699,7 +702,7 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
         account,
         { sort, skip, limit },
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
       );
       if (!result) {
@@ -738,7 +741,7 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
           authors_only,
           authors_governance_object_id,
         },
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
       );
       if (!result) {
@@ -763,7 +766,7 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
         account,
         { limit, cursor },
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
       );
       if (!result) {
@@ -788,7 +791,7 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
         account,
         { limit, cursor },
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
       );
       if (!result) {
@@ -867,7 +870,7 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
         account,
         { objectType, skip, limit },
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
         resolveMcpCountry(deps, country),
       );
@@ -890,7 +893,7 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
         account,
         toUserFavoritesMapBody({ box, objectTypes, skip, limit }),
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
       );
       return jsonToolResult(result ?? { items: [], hasMore: false });
@@ -927,7 +930,7 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
         account,
         { scope, skip, limit },
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
       );
       if (!result) {
@@ -991,7 +994,7 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
         account,
         { types, categoryPath, uncategorizedOnly, other, limit, cursor, tags, rating },
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
         resolveMcpCountry(deps, country),
       );
@@ -1014,7 +1017,7 @@ export function registerUserTools(server: McpServer, deps: McpToolDeps): void {
         account,
         { types, path, cursor, sectionLimit, name, tags, rating },
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
         resolveMcpCountry(deps, country),
       );

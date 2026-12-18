@@ -18,10 +18,11 @@ import {
 import type { CategoryObjectsQuery } from './category-objects-query.schema';
 import type { ObjectRefListResponseDto } from '../objects/schemas/object-ref-list.schema';
 
+import { governanceOverlayCacheSegment, type GovernanceOverlay } from '../governance';
 export interface GetCategoryObjectsInput {
   query: CategoryObjectsQuery;
   locale: string;
-  governanceObjectIdFromHeader?: string;
+  governanceOverlay?: GovernanceOverlay;
   viewerAccount?: string;
   countryCode?: string | null;
 }
@@ -73,7 +74,7 @@ export class GetCategoryObjectsEndpoint {
     }
 
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      input.governanceObjectIdFromHeader,
+      input.governanceOverlay,
     );
     const contentBaseUrl = this.config.get<string | undefined>('ipfs.contentBaseUrl');
     const refSummariesById = await expandObjectRefs(pageIds, {
@@ -82,6 +83,9 @@ export class GetCategoryObjectsEndpoint {
       listItemsRecursiveCountService: this.listItemsRecursiveCountService,
       parentObjectId: excludeObjectId ?? '',
       governance,
+      governanceCacheSegment: governanceOverlayCacheSegment(
+        input.governanceOverlay,
+      ),
       locale: input.locale,
       contentBaseUrl,
       viewerAccount: viewer,
@@ -107,7 +111,7 @@ export class GetCategoryObjectsEndpoint {
 
     await this.affiliateLinks.enrich(flattenAffiliateTargets(items), {
       countryCode: input.countryCode ?? null,
-      governanceObjectIdFromHeader: input.governanceObjectIdFromHeader,
+      governanceOverlay: input.governanceOverlay,
       governance,
     });
 

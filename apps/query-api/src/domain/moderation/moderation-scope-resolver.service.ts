@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { ModerationScope } from '../../repositories';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { buildModerationScope } from './moderation-scope';
 
 /**
@@ -15,10 +15,10 @@ export class ModerationScopeResolver {
 
   async resolve(
     viewer: string | undefined | null,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
   ): Promise<ModerationScope> {
     const muteGroups = await this.governanceResolver.resolveMuteGroups(
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     return buildModerationScope(viewer, muteGroups);
   }

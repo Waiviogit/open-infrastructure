@@ -95,10 +95,12 @@ describe('GetUserCommentsFeedEndpoint', () => {
       'alice',
       { limit: 5, sort: 'latest', currency: 'USD' },
       'bob',
-      'gov-h',
+      { objectId: 'gov-h' },
     );
 
-    expect(moderationScope.resolve).toHaveBeenCalledWith('bob', 'gov-h');
+    expect(moderationScope.resolve).toHaveBeenCalledWith('bob', {
+      objectId: 'gov-h',
+    });
     expect(moderationRepo.findBlockedKeys).toHaveBeenCalledWith(
       [
         { author: 'alice', permlink: 'c1' },

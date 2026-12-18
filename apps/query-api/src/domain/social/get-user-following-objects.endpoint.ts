@@ -10,6 +10,7 @@ import { ObjectProjectionService } from '../object-projection';
 import { FOLLOWING_OBJECTS_CARD_UPDATE_TYPES } from './social.constants';
 import type { UserFollowingObjectsQuery } from './user-social-list.schema';
 import type { FollowingObjectItem, PaginatedFollowingObjects } from './paginated-objects.types';
+import type { GovernanceOverlay } from '../governance';
 
 function orderAggregatedByIds(objects: AggregatedObject[], objectIds: string[]): AggregatedObject[] {
   const map = new Map(objects.map((o) => [o.core.object_id, o]));
@@ -30,7 +31,7 @@ export class GetUserFollowingObjectsEndpoint {
     username: string,
     query: UserFollowingObjectsQuery,
     locale: string,
-    governanceObjectIdFromHeader: string | undefined,
+    governanceOverlay: GovernanceOverlay | undefined,
     viewerAccount: string | undefined,
   ): Promise<PaginatedFollowingObjects | null> {
     const name = username.trim();
@@ -72,7 +73,7 @@ export class GetUserFollowingObjectsEndpoint {
     const projectedList = await this.objectProjection.batchProject(views, {
       locale,
       includeSeo: false,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
       rankVoteProjection,
     });

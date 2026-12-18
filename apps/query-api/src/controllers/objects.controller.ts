@@ -106,10 +106,11 @@ import {
 import { CountryResolverService } from '../domain/geoip';
 import { ReqClientIp } from '../http/client-ip.decorator';
 import { ReqCurrency } from '../http/currency-query.decorator';
-import { ReqGovernanceObjectId } from '../http/governance-object-id.decorator';
+import { ReqGovernanceOverlay } from '../http/governance-overlay.decorator';
 import { ReqLocale } from '../http/locale-header.decorator';
 import { ReqViewer } from '../http/viewer-header.decorator';
 import { ZodBodyPipe, ZodQueryPipe } from '../pipes';
+import type { GovernanceOverlay } from '../domain/governance';
 
 @Controller({ path: 'objects', version: ['1', '2'] })
 export class ObjectsController {
@@ -145,7 +146,7 @@ export class ObjectsController {
   async getInstacartLink(
     @Param('objectId') rawObjectId: string,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqClientIp() clientIp: string | null,
     @Query(new ZodQueryPipe(instacartLinkQuerySchema)) query: InstacartLinkQuery,
   ): Promise<{ url: string }> {
@@ -154,7 +155,7 @@ export class ObjectsController {
       objectId,
       locale,
       countryCode: this.countryResolver.resolve(clientIp, query.country),
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     });
   }
 
@@ -171,10 +172,10 @@ export class ObjectsController {
   async getHead(
     @Param('objectId') rawObjectId: string,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
   ): Promise<ObjectHeadDto> {
     const objectId = decodeURIComponent(rawObjectId);
-    const head = await this.getObjectHead.execute({ objectId, locale, governanceObjectIdFromHeader });
+    const head = await this.getObjectHead.execute({ objectId, locale, governanceOverlay });
     if (!head) {
       throw new NotFoundException(`Object not found: ${objectId}`);
     }
@@ -187,14 +188,14 @@ export class ObjectsController {
     @Query(new ZodQueryPipe(relatedAlbumPreviewQuerySchema))
     query: RelatedAlbumPreviewQuery,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
   ): Promise<RelatedAlbumPreviewResponseDto> {
     const decodedId = decodeURIComponent(objectId);
     const result = await this.getObjectRelatedAlbumPreviewEndpoint.execute(
       decodedId,
       query,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     if (!result) {
       throw new NotFoundException(`Object not found: ${decodedId}`);
@@ -207,14 +208,14 @@ export class ObjectsController {
     @Param('objectId') objectId: string,
     @Query(new ZodQueryPipe(relatedAlbumListQuerySchema)) query: RelatedAlbumListQuery,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
   ): Promise<RelatedAlbumListResponseDto> {
     const decodedId = decodeURIComponent(objectId);
     const result = await this.getObjectRelatedAlbumEndpoint.execute(
       decodedId,
       query,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     if (!result) {
       throw new NotFoundException(`Object not found: ${decodedId}`);
@@ -226,14 +227,14 @@ export class ObjectsController {
   async getObjectOptionsList(
     @Param('objectId') objectId: string,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<ObjectOptionsResponseDto> {
     const decodedId = decodeURIComponent(objectId);
     const result = await this.getObjectOptions.execute(
       decodedId,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
     );
     if (!result) {
@@ -248,7 +249,7 @@ export class ObjectsController {
     @Query(new ZodQueryPipe(objectFieldReferencesSummaryQuerySchema))
     query: ObjectFieldReferencesSummaryQuery,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<ObjectFieldReferencesSummaryResponseDto> {
     const decodedId = decodeURIComponent(objectId);
@@ -256,7 +257,7 @@ export class ObjectsController {
       decodedId,
       query,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
     );
     if (!result) {
@@ -271,7 +272,7 @@ export class ObjectsController {
     @Param('referenceObjectType') referenceObjectType: string,
     @Query(new ZodQueryPipe(objectRefListQuerySchema)) query: ObjectFieldReferencesByTypeQuery,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<ObjectFieldReferencesByTypeResponseDto> {
     const decodedId = decodeURIComponent(objectId);
@@ -281,7 +282,7 @@ export class ObjectsController {
       decodedType,
       query,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
     );
     if (!result) {
@@ -295,7 +296,7 @@ export class ObjectsController {
     @Param('objectId') objectId: string,
     @Query(new ZodQueryPipe(objectRefListQuerySchema)) query: ObjectRefListQuery,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
     @ReqClientIp() clientIp: string | null,
   ): Promise<ObjectRefListResponseDto> {
@@ -304,7 +305,7 @@ export class ObjectsController {
       UPDATE_TYPES.IS_RELATED_TO,
       query,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
       clientIp,
     );
@@ -315,7 +316,7 @@ export class ObjectsController {
     @Param('objectId') objectId: string,
     @Query(new ZodQueryPipe(objectRefListQuerySchema)) query: ObjectRefListQuery,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
     @ReqClientIp() clientIp: string | null,
   ): Promise<ObjectRefListResponseDto> {
@@ -324,7 +325,7 @@ export class ObjectsController {
       UPDATE_TYPES.IS_SIMILAR_TO,
       query,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
       clientIp,
     );
@@ -335,7 +336,7 @@ export class ObjectsController {
     @Param('objectId') objectId: string,
     @Query(new ZodQueryPipe(objectRefListQuerySchema)) query: ObjectRefListQuery,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
     @ReqClientIp() clientIp: string | null,
   ): Promise<ObjectRefListResponseDto> {
@@ -344,7 +345,7 @@ export class ObjectsController {
       UPDATE_TYPES.ADD_ON,
       query,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
       clientIp,
     );
@@ -358,7 +359,7 @@ export class ObjectsController {
       | typeof UPDATE_TYPES.ADD_ON,
     query: ObjectRefListQuery,
     locale: string,
-    governanceObjectIdFromHeader: string | undefined,
+    governanceOverlay: GovernanceOverlay | undefined,
     viewer: string | undefined,
     clientIp: string | null,
   ): Promise<ObjectRefListResponseDto> {
@@ -368,7 +369,7 @@ export class ObjectsController {
       updateType,
       query,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
       this.countryResolver.resolve(clientIp, query.country),
     );
@@ -438,14 +439,14 @@ export class ObjectsController {
   async getUpdatesFeed(
     @Param('objectId') objectId: string,
     @Query(new ZodQueryPipe(objectUpdatesFeedQuerySchema)) query: ObjectUpdatesFeedQuery,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<ObjectUpdatesFeedResponseDto> {
     const decodedId = decodeURIComponent(objectId);
     const result = await this.getObjectUpdatesFeed.execute({
       objectId: decodedId,
       query,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount: viewer,
     });
     if (!result) {
@@ -458,7 +459,7 @@ export class ObjectsController {
   async getUpdateById(
     @Param('objectId') objectId: string,
     @Param('updateId') updateId: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<ObjectUpdateFeedItemDto> {
     const decodedObjectId = decodeURIComponent(objectId);
@@ -466,7 +467,7 @@ export class ObjectsController {
     const result = await this.getObjectUpdatesFeed.executeByUpdateId({
       objectId: decodedObjectId,
       updateId: decodedUpdateId,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount: viewer,
     });
     if (!result) {
@@ -481,14 +482,14 @@ export class ObjectsController {
   async getUpdateVotersList(
     @Param('objectId') objectId: string,
     @Param('updateId') updateId: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
   ): Promise<UpdateVotersResponseDto> {
     const decodedObjectId = decodeURIComponent(objectId);
     const decodedUpdateId = decodeURIComponent(updateId);
     const result = await this.getUpdateVoters.execute({
       objectId: decodedObjectId,
       updateId: decodedUpdateId,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     });
     if (!result) {
       throw new NotFoundException(
@@ -502,7 +503,7 @@ export class ObjectsController {
   async getFeaturedPost(
     @Param('objectId') rawObjectId: string,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
     @ReqCurrency() currency: SupportedCurrency,
     @Query(new ZodQueryPipe(postByKeyQuerySchema)) query: PostByKeyQuery,
@@ -512,7 +513,7 @@ export class ObjectsController {
     const result = await this.getObjectFeaturedPost.execute({
       objectId,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount: viewer,
       currency,
       countryCode: this.countryResolver.resolve(clientIp, query.country),
@@ -528,7 +529,7 @@ export class ObjectsController {
     @Param('objectId') rawObjectId: string,
     @Body(new ZodBodyPipe(objectPostsFeedBodySchema)) body: ObjectPostsFeedBody,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<UserBlogFeedResponse> {
     const objectId = decodeURIComponent(rawObjectId);
@@ -536,7 +537,7 @@ export class ObjectsController {
       objectId,
       body,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
     );
     if (!result) {
@@ -550,14 +551,14 @@ export class ObjectsController {
     @Param('objectId') rawObjectId: string,
     @Body(new ZodBodyPipe(objectThreadsFeedBodySchema)) body: ObjectThreadsFeedBody,
     @ReqViewer() viewer: string | undefined,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
   ): Promise<UserBlogFeedResponse> {
     const objectId = decodeURIComponent(rawObjectId);
     const result = await this.getObjectThreadsFeed.execute(
       objectId,
       body,
       viewer,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     if (!result) {
       throw new NotFoundException(`Object not found: ${objectId}`);
@@ -583,14 +584,14 @@ export class ObjectsController {
     @Param('objectId') rawObjectId: string,
     @Body(new ZodBodyPipe(objectActivityMessageHistoryBodySchema))
     body: ObjectActivityMessageHistoryBody,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<MessageHistoryResponseDto> {
     const objectId = decodeURIComponent(rawObjectId);
     const result = await this.getObjectChannelMessagesEndpoint.execute(
       objectId,
       body,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
     );
     if (!result) {
@@ -603,7 +604,7 @@ export class ObjectsController {
   async getObjectActivityMessageById(
     @Param('objectId') rawObjectId: string,
     @Param('messageId') rawMessageId: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<MessageDto> {
     const objectId = decodeURIComponent(rawObjectId);
@@ -611,7 +612,7 @@ export class ObjectsController {
     const result = await this.getObjectActivityMessage.execute({
       objectId,
       messageId,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount: viewer,
     });
     if (!result) {
@@ -639,7 +640,7 @@ export class ObjectsController {
   async resolve(
     @Body(new ZodBodyPipe(resolveObjectBodySchema)) body: ResolveObjectBody,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
     @ReqClientIp() clientIp: string | null,
   ): Promise<ProjectedObjectWithCounts> {
@@ -648,7 +649,7 @@ export class ObjectsController {
       updateTypes: body.update_types,
       locale,
       includeRejected: body.include_rejected,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount: viewer,
       countryCode: this.countryResolver.resolve(clientIp, body.country),
     });
@@ -662,7 +663,7 @@ export class ObjectsController {
   async resolveNested(
     @Body(new ZodBodyPipe(resolveNestedObjectsBodySchema)) body: ResolveNestedObjectsBody,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
     @ReqClientIp() clientIp: string | null,
   ): Promise<ResolveNestedObjectsResponse> {
@@ -670,7 +671,7 @@ export class ObjectsController {
       ids: body.ids,
       updateTypes: body.update_types,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount: viewer,
       countryCode: this.countryResolver.resolve(clientIp, body.country),
     });

@@ -28,7 +28,7 @@ Ports legacy Waivio `getPostsByObject` to the ODL Postgres schema. Returns the s
 | `cursor` | string | — | Opaque keyset cursor (`feedAt`, `author`, `permlink`) |
 | `currency` | enum | USD | Reward display currency |
 
-Headers: `Accept-Language` / `X-Locale`, `X-Governance-Object-Id`, `X-Viewer` (same as user blog feed).
+Headers: `Accept-Language` / `X-Locale`, `X-Governance-Object-Id`, `X-Governance-Admin` ([governance headers](governance-headers.md)), `X-Viewer` (same as user blog feed).
 
 ## Selection logic
 

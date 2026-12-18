@@ -13,10 +13,11 @@ import {
   type SearchQuery,
   type SearchResponseDto,
 } from '../domain/search';
-import { ReqGovernanceObjectId } from '../http/governance-object-id.decorator';
+import { ReqGovernanceOverlay } from '../http/governance-overlay.decorator';
 import { ReqLocale } from '../http/locale-header.decorator';
 import { ReqViewer } from '../http/viewer-header.decorator';
 import { ZodBodyPipe, ZodQueryPipe } from '../pipes';
+import type { GovernanceOverlay } from '../domain/governance';
 
 @Controller({ path: 'search', version: ['1', '2'] })
 export class SearchController {
@@ -31,7 +32,7 @@ export class SearchController {
     @Query(new ZodQueryPipe(searchQuerySchema)) query: SearchQuery,
     @ReqLocale() locale: string,
     @ReqViewer() viewer: string | undefined,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
   ): Promise<SearchResponseDto> {
     return this.getSearch.execute({
       q: query.q,
@@ -39,7 +40,7 @@ export class SearchController {
       limit: query.limit,
       type: query.type,
       viewerAccount: viewer,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     });
   }
 
@@ -55,13 +56,13 @@ export class SearchController {
     @Body(new ZodBodyPipe(searchObjectsByIdsBodySchema)) body: SearchObjectsByIdsBody,
     @ReqLocale() locale: string,
     @ReqViewer() viewer: string | undefined,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
   ): Promise<SearchObjectsByIdsResponseDto> {
     return this.getSearchObjectsByIds.execute({
       ...body,
       locale,
       viewerAccount: viewer,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     });
   }
 }

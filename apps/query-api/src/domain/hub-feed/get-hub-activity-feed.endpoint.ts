@@ -6,7 +6,7 @@ import {
   UserAccountMutesRepository,
 } from '../../repositories';
 import type { ObjectActivityMessageRow } from '../../repositories/messaging.repository';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import {
   buildObjectActivityFeedItems,
   nextObjectActivityCursor,
@@ -38,7 +38,7 @@ export class GetHubActivityFeedEndpoint {
 
   async execute(
     body: HubActivityFeedBody,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
   ): Promise<FollowedObjectsMessagesResponseDto> {
     const viewer = viewerAccount?.trim() ?? '';
@@ -56,7 +56,7 @@ export class GetHubActivityFeedEndpoint {
       ? { createdAtUnix: decoded.createdAtUnix, eventSeq: BigInt(decoded.eventSeq) }
       : null;
 
-    const rows = await this.loadRows(body, viewer, governanceObjectIdFromHeader, cursor);
+    const rows = await this.loadRows(body, viewer, governanceOverlay, cursor);
     const hasMore = rows.length > body.limit;
     const page = hasMore ? rows.slice(0, body.limit) : rows;
     if (page.length === 0) {
@@ -77,7 +77,7 @@ export class GetHubActivityFeedEndpoint {
   private async loadRows(
     body: HubActivityFeedBody,
     viewer: string,
-    governanceObjectIdFromHeader: string | undefined,
+    governanceOverlay: GovernanceOverlay | undefined,
     cursor: MessageCursorPayload | null,
   ): Promise<ObjectActivityMessageRow[]> {
     const filter = body.filter;
@@ -89,7 +89,7 @@ export class GetHubActivityFeedEndpoint {
     const excluded = await resolveActivityExcludedAuthors(
       this.governanceResolver,
       this.userAccountMutesRepo,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
     );
     switch (filter.kind) {

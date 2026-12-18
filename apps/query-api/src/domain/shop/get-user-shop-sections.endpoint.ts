@@ -12,6 +12,7 @@ import { ObjectProjectionService } from '../object-projection';
 import type { ProjectedObject } from '../object-projection/projected-object.types';
 import { SHOP_SECTION_OBJECTS_PER_CATEGORY } from './shop.constants';
 import type { ShopSectionsQuery } from './shop.schema';
+import type { GovernanceOverlay } from '../governance';
 
 export type ShopSectionEntry = {
   categoryName: string;
@@ -71,7 +72,7 @@ export class GetUserShopSectionsEndpoint {
     username: string,
     query: ShopSectionsQuery,
     locale: string,
-    governanceObjectIdFromHeader: string | undefined,
+    governanceOverlay: GovernanceOverlay | undefined,
     viewerAccount: string | undefined,
     countryCode: string | null = null,
   ): Promise<ShopSectionsResponse | null> {
@@ -151,7 +152,7 @@ export class GetUserShopSectionsEndpoint {
     const projectedById = await this.projectByIds(
       uniqueIds,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
     );
 
@@ -173,7 +174,7 @@ export class GetUserShopSectionsEndpoint {
       {
         countryCode,
         personalAccount: name,
-        governanceObjectIdFromHeader,
+        governanceOverlay,
       },
     );
 
@@ -189,7 +190,7 @@ export class GetUserShopSectionsEndpoint {
   private async projectByIds(
     objectIds: string[],
     locale: string,
-    governanceObjectIdFromHeader: string | undefined,
+    governanceOverlay: GovernanceOverlay | undefined,
     viewerAccount: string | undefined,
   ): Promise<Map<string, ProjectedObject>> {
     if (objectIds.length === 0) {
@@ -211,7 +212,7 @@ export class GetUserShopSectionsEndpoint {
     const projected = await this.objectProjection.batchProject(views, {
       locale,
       includeSeo: false,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
       rankVoteProjection,
     });

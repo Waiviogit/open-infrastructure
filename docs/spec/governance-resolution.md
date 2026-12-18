@@ -6,7 +6,7 @@ type: spec
 status: active
 scope: platform
 tags: [platform, domain]
-updated_at: 2026-10-02
+updated_at: 2026-12-18
 related:
   - docs/spec/README.md
   - docs/spec/objects-domain.md
@@ -14,6 +14,7 @@ related:
   - docs/apps/chain-indexer/spec/meta-group-sync.md
   - docs/apps/query-api/spec/osl-messaging.md
   - docs/apps/query-api/spec/object-threads-feed.md
+  - docs/apps/query-api/spec/governance-headers.md
 ---
 
 # Governance Resolution
@@ -138,6 +139,10 @@ interface InheritsFromEntry {
   muted:           string[];
 }
 ```
+
+### Request overlays
+
+query-api resolves the snapshot above for the platform governance object and may change it per request: `X-Governance-Object-Id` merges another governance object, `X-Governance-Admin` adds one account to `admins`. See [governance-headers.md](../apps/query-api/spec/governance-headers.md).
 
 ## 5) validity_cutoff semantics
 

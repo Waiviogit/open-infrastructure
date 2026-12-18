@@ -5,12 +5,13 @@ import { resolveDiscoverOtherExcludedNames } from './discover-other';
 import { DiscoverObjectProjector } from './discover-object-projector';
 import type { DiscoverObjectsQuery } from './discover-query.schema';
 import type { DiscoverObjectsResponseDto } from './discover.types';
+import type { GovernanceOverlay } from '../governance';
 
 export interface GetDiscoverObjectsInput {
   query: DiscoverObjectsQuery;
   locale: string;
   viewerAccount?: string;
-  governanceObjectIdFromHeader?: string;
+  governanceOverlay?: GovernanceOverlay;
   countryCode?: string | null;
 }
 
@@ -83,7 +84,7 @@ export class GetDiscoverObjectsEndpoint {
       {
         locale: input.locale,
         viewerAccount: input.viewerAccount,
-        governanceObjectIdFromHeader: input.governanceObjectIdFromHeader,
+        governanceOverlay: input.governanceOverlay,
         countryCode: input.countryCode,
       },
     );

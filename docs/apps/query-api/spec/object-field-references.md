@@ -49,7 +49,7 @@ By type (`field-references/:referenceObjectType`): same as [object ref lists](ob
 
 ## Headers
 
-Same as object ref lists: `Accept-Language` / `X-Locale`, optional `X-Governance-Object-Id`, `X-Viewer`.
+Same as object ref lists: `Accept-Language` / `X-Locale`, optional `X-Governance-Object-Id`, `X-Governance-Admin` ([governance headers](governance-headers.md)), `X-Viewer`.
 
 ## Response
 

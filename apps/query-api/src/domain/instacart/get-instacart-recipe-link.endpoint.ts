@@ -12,7 +12,7 @@ import { redisKey } from '../../constants/redis-keys';
 import { AggregatedObjectRepository, PostsRepository } from '../../repositories';
 import { AffiliateCodesService } from '../affiliate/affiliate-codes.service';
 import { GetObjectPostsFeedEndpoint } from '../feed/get-object-posts-feed.endpoint';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { ObjectProjectionService } from '../object-projection/object-projection.service';
 import { OpenAiJsonClient } from '../openai';
 import {
@@ -36,7 +36,7 @@ export type GetInstacartRecipeLinkInput = {
   objectId: string;
   locale: string;
   countryCode: string | null;
-  governanceObjectIdFromHeader?: string;
+  governanceOverlay?: GovernanceOverlay;
 };
 
 @Injectable()
@@ -68,7 +68,7 @@ export class GetInstacartRecipeLinkEndpoint {
     }
 
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      input.governanceObjectIdFromHeader,
+      input.governanceOverlay,
     );
     const views = this.objectViewService.resolve(objects, voterWaivPowers, {
       update_types: [...INSTACART_UPDATE_TYPES],
@@ -83,7 +83,7 @@ export class GetInstacartRecipeLinkEndpoint {
 
     const projected = await this.objectProjectionService.project(view, {
       locale: input.locale,
-      governanceObjectIdFromHeader: input.governanceObjectIdFromHeader,
+      governanceOverlay: input.governanceOverlay,
       governance,
       rankVoteProjection,
     });
@@ -97,7 +97,7 @@ export class GetInstacartRecipeLinkEndpoint {
 
     const configs = await this.affiliateCodes.getGovernanceConfigs(
       governance,
-      input.governanceObjectIdFromHeader,
+      input.governanceOverlay,
     );
     const affiliateCode = pickInstacartAffiliateCode(configs);
     const redis = this.redisFactory.getClient();
@@ -136,7 +136,7 @@ export class GetInstacartRecipeLinkEndpoint {
       const found = await this.objectPostsFeed.findFirstPost(
         input.objectId,
         input.locale,
-        input.governanceObjectIdFromHeader,
+        input.governanceOverlay,
       );
       if (!found?.first) {
         return null;

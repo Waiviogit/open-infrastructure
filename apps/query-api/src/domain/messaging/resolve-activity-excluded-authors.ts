@@ -1,5 +1,6 @@
 import type { UserAccountMutesRepository } from '../../repositories';
 import type { GovernanceResolverService } from '../governance';
+import type { GovernanceOverlay } from '../governance';
 
 /**
  * Authors hidden from object activity for this request: governance mutes plus the viewer's own mutes.
@@ -8,11 +9,11 @@ import type { GovernanceResolverService } from '../governance';
 export async function resolveActivityExcludedAuthors(
   governanceResolver: GovernanceResolverService,
   userAccountMutesRepo: UserAccountMutesRepository,
-  governanceObjectIdFromHeader: string | undefined,
+  governanceOverlay: GovernanceOverlay | undefined,
   viewerAccount: string | undefined,
 ): Promise<string[]> {
   const governance = await governanceResolver.resolveMergedForObjectView(
-    governanceObjectIdFromHeader,
+    governanceOverlay,
   );
 
   const viewer = viewerAccount?.trim() ?? '';

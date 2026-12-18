@@ -12,7 +12,7 @@ import {
 import { buildFeedStoryItemsFromPostPage } from '../feed/build-feed-story-items-from-post-page';
 import type { UserBlogFeedResponse } from '../feed/feed-story-dtos';
 import { PostRewardService } from '../feed/post-reward.service';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { ModerationScopeResolver } from '../moderation';
 import { ObjectProjectionService } from '../object-projection';
 import {
@@ -28,7 +28,10 @@ import type { HubPostsFeedBody } from './schemas/hub-feed.schema';
 
 const EMPTY_PAGE: UserBlogFeedResponse = { items: [], cursor: null, hasMore: false };
 
-type LoadedPage = { rows: FeedBranchRow[]; cursorOf: (last: FeedBranchRow) => unknown } | null;
+type LoadedPage = {
+  rows: FeedBranchRow[];
+  cursorOf: (last: FeedBranchRow) => unknown;
+} | null;
 
 /**
  * Hub "Posts" tab for one rail filter.
@@ -51,7 +54,7 @@ export class GetHubPostsFeedEndpoint {
   async execute(
     body: HubPostsFeedBody,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
   ): Promise<UserBlogFeedResponse> {
     const viewer = viewerAccount?.trim() ?? '';
@@ -59,7 +62,7 @@ export class GetHubPostsFeedEndpoint {
       throw new HubFeedViewerRequiredError();
     }
 
-    const loaded = await this.loadRows(body, viewer, governanceObjectIdFromHeader);
+    const loaded = await this.loadRows(body, viewer, governanceOverlay);
     if (!loaded) {
       return EMPTY_PAGE;
     }
@@ -82,7 +85,7 @@ export class GetHubPostsFeedEndpoint {
       },
       pageRows,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
       body.currency,
     );
@@ -99,12 +102,12 @@ export class GetHubPostsFeedEndpoint {
   private async loadRows(
     body: HubPostsFeedBody,
     viewer: string,
-    governanceObjectIdFromHeader: string | undefined,
+    governanceOverlay: GovernanceOverlay | undefined,
   ): Promise<LoadedPage> {
     const filter = body.filter;
     const key = hubFeedFilterKey(filter);
     const limitPlusOne = body.limit + 1;
-    const scope = await this.moderationScope.resolve(viewer, governanceObjectIdFromHeader);
+    const scope = await this.moderationScope.resolve(viewer, governanceOverlay);
 
     if (filter.kind === 'trending' || filter.kind === 'hot') {
       const cursor = body.cursor ? decodeHubFeedCursor(body.cursor, key, hubScoreCursorSchema) : null;

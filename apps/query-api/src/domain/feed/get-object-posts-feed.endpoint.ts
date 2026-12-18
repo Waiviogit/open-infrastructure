@@ -11,7 +11,7 @@ import {
   type FeedBranchRow,
 } from '../../repositories';
 import { OBJECT_FEED_MAX_PINNED_POSTS } from '../../constants/object-feed.constants';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { ModerationScopeResolver } from '../moderation';
 import { ObjectProjectionService } from '../object-projection';
 import { decodeFeedCursor, encodeFeedCursor } from './feed-cursor';
@@ -67,7 +67,7 @@ export class GetObjectPostsFeedEndpoint {
     objectId: string,
     body: ObjectPostsFeedBody,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
   ): Promise<UserBlogFeedResponse | null> {
     const trimmedId = objectId.trim();
@@ -78,7 +78,7 @@ export class GetObjectPostsFeedEndpoint {
     const loaded = await this.loadFeedScope(
       trimmedId,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
     );
     if (!loaded) {
@@ -145,7 +145,7 @@ export class GetObjectPostsFeedEndpoint {
       },
       pageRows,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
       body.currency,
     );
@@ -183,13 +183,13 @@ export class GetObjectPostsFeedEndpoint {
   async findFirstPost(
     objectId: string,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
   ): Promise<{ first: ObjectFeedFirstPost | null } | null> {
     const trimmedId = objectId.trim();
     if (!trimmedId) {
       return null;
     }
-    const loaded = await this.loadFeedScope(trimmedId, locale, governanceObjectIdFromHeader);
+    const loaded = await this.loadFeedScope(trimmedId, locale, governanceOverlay);
     if (!loaded) {
       return null;
     }
@@ -214,7 +214,7 @@ export class GetObjectPostsFeedEndpoint {
   private async loadFeedScope(
     objectId: string,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
   ): Promise<{ scope: ObjectPostFeedScope; agg: AggregatedObject } | null> {
     const core = await this.objectsCoreRepo.findByObjectIdForPage(objectId);
@@ -232,7 +232,7 @@ export class GetObjectPostsFeedEndpoint {
     }
 
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
 
     const views = this.objectViewService.resolve(objects, voterWaivPowers, {
@@ -248,7 +248,7 @@ export class GetObjectPostsFeedEndpoint {
 
     const moderation = await this.moderationScope.resolve(
       viewerAccount,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
 
     const groupSiblingIds = view.meta_group_id

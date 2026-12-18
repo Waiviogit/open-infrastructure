@@ -6,7 +6,7 @@ import {
   ObjectsCoreRepository,
   PostObjectRelatedImagesRepository,
 } from '../../repositories';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { collectRemovePostKeysFromView } from './related-album-remove-filter';
 import type {
   RelatedAlbumImageDto,
@@ -51,7 +51,7 @@ export class ObjectRelatedAlbumQuerySupport {
   async loadExcludedPostKeys(
     objectId: string,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
   ): Promise<string[] | null> {
     const core = await this.objectsCore.findByObjectIdForPage(objectId);
     if (!core) {
@@ -59,7 +59,7 @@ export class ObjectRelatedAlbumQuerySupport {
     }
 
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     const { objects, voterWaivPowers } = await this.aggregatedObjectRepo.loadByObjectIds(
       [objectId],
@@ -89,7 +89,7 @@ export class GetObjectRelatedAlbumPreviewEndpoint {
     objectId: string,
     query: RelatedAlbumPreviewQuery,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
   ): Promise<RelatedAlbumPreviewResponseDto | null> {
     const id = objectId.trim();
     if (!id) {
@@ -99,7 +99,7 @@ export class GetObjectRelatedAlbumPreviewEndpoint {
     const excluded = await this.support.loadExcludedPostKeys(
       id,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     if (excluded === null) {
       return null;
@@ -125,7 +125,7 @@ export class GetObjectRelatedAlbumEndpoint {
     objectId: string,
     query: RelatedAlbumListQuery,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
   ): Promise<RelatedAlbumListResponseDto | null> {
     const id = objectId.trim();
     if (!id) {
@@ -135,7 +135,7 @@ export class GetObjectRelatedAlbumEndpoint {
     const excluded = await this.support.loadExcludedPostKeys(
       id,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     if (excluded === null) {
       return null;

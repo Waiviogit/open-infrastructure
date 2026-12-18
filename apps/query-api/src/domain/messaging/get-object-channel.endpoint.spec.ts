@@ -262,8 +262,9 @@ describe('GetObjectChannelMessagesEndpoint', () => {
   });
 
   it('unions overlay authors without applying overlay mutes', async () => {
-    const resolveMergedForObjectView = jest.fn(async (id?: string) => {
-      if (id === 'gov-c') {
+    const resolveMergedForObjectView = jest.fn(
+      async (overlay?: { objectId?: string }) => {
+        if (overlay?.objectId === 'gov-c') {
         return { ...DEFAULT_GOVERNANCE_SNAPSHOT, muted: ['alice'], authors: ['alice'] };
       }
       return { ...DEFAULT_GOVERNANCE_SNAPSHOT, muted: ['eve'], authors: ['bob'] };

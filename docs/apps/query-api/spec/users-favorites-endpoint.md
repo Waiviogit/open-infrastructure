@@ -92,7 +92,7 @@ All Favorites cards (list, map, `shop-objects`, `shop-sections`) resolve the sam
 
 ### Headers
 
-Same as other user object lists: `Accept-Language` / `X-Locale`, optional `X-Viewer`, `X-Governance-Object-Id`.
+Same as other user object lists: `Accept-Language` / `X-Locale`, optional `X-Viewer`, `X-Governance-Object-Id`, `X-Governance-Admin` ([governance headers](governance-headers.md)).
 
 ## Web client
 

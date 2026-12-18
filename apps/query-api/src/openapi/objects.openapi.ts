@@ -10,6 +10,7 @@ import {
 import { oblOfferSchema } from './obl.openapi';
 import { registry } from './registry';
 import { queryApiOpenApiTags } from './tags';
+import { governanceAdminHeader } from './governance-headers.openapi';
 
 const projectedObjectWithCountsSchema = registry.register(
   'ProjectedObjectWithCounts',
@@ -108,9 +109,10 @@ registry.registerPath({
         description:
           'Optional governance object ID; resolved and merged with platform governance from `GOVERNANCE_OBJECT_ID`.',
       }),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional().openapi({
         description:
-          'Optional Hive account viewing the object; used for `isFavorited`, `hasSupervisedOwnership`, `hasExclusiveOwnership`, `hasOwnershipAuthority`, and each `fields.aggregateRating[]` row\'s `userRating` (resolved from `rank_votes` for that viewer, latest `event_seq` per aspect `update_id`).',
+          "Optional Hive account viewing the object; used for `isFavorited`, `hasSupervisedOwnership`, `hasExclusiveOwnership`, `hasOwnershipAuthority`, and each `fields.aggregateRating[]` row's `userRating` (resolved from `rank_votes` for that viewer, latest `event_seq` per aspect `update_id`).",
       }),
     }),
     body: {
@@ -204,6 +206,7 @@ registry.registerPath({
         description:
           'Optional governance object ID; resolved and merged with platform governance from `GOVERNANCE_OBJECT_ID`.',
       }),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional().openapi({
         description: 'Optional Hive account for governance masking and ref expansion.',
       }),
@@ -308,6 +311,7 @@ registry.registerPath({
       'accept-language': z.string().optional(),
       'x-locale': z.string().optional(),
       'x-governance-object-id': z.string().optional(),
+      'x-governance-admin': governanceAdminHeader,
     }),
   },
   responses: {
@@ -353,6 +357,7 @@ registry.registerPath({
       'accept-language': z.string().optional(),
       'x-locale': z.string().optional(),
       'x-governance-object-id': z.string().optional(),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional(),
     }),
   },
@@ -650,6 +655,7 @@ function registerObjectRefListPath(
           description:
             'Optional governance object ID; merged with platform governance from `GOVERNANCE_OBJECT_ID`.',
         }),
+        'x-governance-admin': governanceAdminHeader,
         'x-viewer': z.string().optional().openapi({
           description:
             'Optional Hive account; sets `isFavorited` on each ref when the viewer favorited that object.',
@@ -734,6 +740,7 @@ registry.registerPath({
       'accept-language': z.string().optional(),
       'x-locale': z.string().optional(),
       'x-governance-object-id': z.string().optional(),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional(),
     }),
   },
@@ -778,6 +785,7 @@ registry.registerPath({
       'accept-language': z.string().optional(),
       'x-locale': z.string().optional(),
       'x-governance-object-id': z.string().optional(),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional(),
     }),
   },
@@ -829,6 +837,7 @@ const relatedAlbumHeaders = z.object({
     description:
       'Optional governance object ID; merged with platform governance from `GOVERNANCE_OBJECT_ID`.',
   }),
+  'x-governance-admin': governanceAdminHeader,
 });
 
 registry.registerPath({
@@ -948,6 +957,7 @@ registry.registerPath({
     },
     headers: z.object({
       'x-governance-object-id': z.string().optional(),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional(),
     }),
   },
@@ -985,6 +995,7 @@ registry.registerPath({
     }),
     headers: z.object({
       'x-governance-object-id': z.string().optional(),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional(),
     }),
   },
@@ -1039,6 +1050,7 @@ registry.registerPath({
       'x-governance-object-id': z.string().optional().openapi({
         description: 'Optional governance object ID merged with platform governance.',
       }),
+      'x-governance-admin': governanceAdminHeader,
     }),
   },
   responses: {

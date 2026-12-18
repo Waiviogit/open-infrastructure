@@ -1,4 +1,5 @@
 import type { AffiliateCodeScope } from '@opden-data-layer/core';
+import type { GovernanceOverlay } from '../governance';
 
 export type { AffiliateCodeScope };
 
@@ -41,5 +42,5 @@ export type AffiliateEnrichTarget = {
 export type AffiliateEnrichContext = {
   countryCode: string | null;
   personalAccount?: string;
-  governanceObjectIdFromHeader?: string;
+  governanceOverlay?: GovernanceOverlay;
 };

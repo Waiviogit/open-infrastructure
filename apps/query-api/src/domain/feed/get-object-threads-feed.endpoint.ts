@@ -8,7 +8,7 @@ import { decodeFeedCursor } from './feed-cursor';
 import type { UserBlogFeedResponse } from './feed-story-dtos';
 import type { ObjectThreadsFeedBody } from './schemas/object-threads-feed.schema';
 import { hydrateThreadFeedPage } from './thread-feed-hydrator';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { ModerationScopeResolver } from '../moderation';
 import { resolveActivityAuthorsAllowlist } from '../governance/resolve-activity-authors-allowlist';
 
@@ -26,7 +26,7 @@ export class GetObjectThreadsFeedEndpoint {
     objectId: string,
     body: ObjectThreadsFeedBody,
     viewerAccount?: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
   ): Promise<UserBlogFeedResponse | null> {
     const trimmedId = objectId.trim();
     if (!trimmedId) {
@@ -51,12 +51,12 @@ export class GetObjectThreadsFeedEndpoint {
 
     const moderation = await this.moderationScope.resolve(
       viewerAccount,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
 
     const includedAuthors = await resolveActivityAuthorsAllowlist(this.governanceResolver, {
       authorsOnly: body.authors_only,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       authorsGovernanceObjectId: body.authors_governance_object_id,
     });
     if (includedAuthors && includedAuthors.length === 0) {

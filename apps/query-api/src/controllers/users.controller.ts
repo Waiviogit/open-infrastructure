@@ -47,7 +47,7 @@ import {
   type MutedAccountsPageDto,
 } from '../domain/moderation';
 import { ReqClientIp } from '../http/client-ip.decorator';
-import { ReqGovernanceObjectId } from '../http/governance-object-id.decorator';
+import { ReqGovernanceOverlay } from '../http/governance-overlay.decorator';
 import { ReqLocale } from '../http/locale-header.decorator';
 import { ReqViewer } from '../http/viewer-header.decorator';
 import { ZodBodyPipe, ZodQueryPipe } from '../pipes';
@@ -125,6 +125,7 @@ import {
   type FollowedObjectsUpdatesFeedBody,
   type FollowedObjectsUpdatesFeedResponseDto,
 } from '../domain/object-updates';
+import type { GovernanceOverlay } from '../domain/governance';
 
 @Controller({ path: 'users', version: '1' })
 export class UsersController {
@@ -182,7 +183,7 @@ export class UsersController {
     @Param('name') name: string,
     @Query(new ZodQueryPipe(shopObjectsQuerySchema)) query: ShopObjectsQuery,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
     @ReqClientIp() clientIp: string | null,
   ): Promise<ShopObjectsResponse | null> {
@@ -190,7 +191,7 @@ export class UsersController {
       name,
       query,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
       this.countryResolver.resolve(clientIp, query.country),
     );
@@ -201,7 +202,7 @@ export class UsersController {
     @Param('name') name: string,
     @Query(new ZodQueryPipe(shopSectionsQuerySchema)) query: ShopSectionsQuery,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
     @ReqClientIp() clientIp: string | null,
   ): Promise<ShopSectionsResponse | null> {
@@ -209,7 +210,7 @@ export class UsersController {
       name,
       query,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
       this.countryResolver.resolve(clientIp, query.country),
     );
@@ -246,14 +247,14 @@ export class UsersController {
     @Param('name') name: string,
     @Query(new ZodQueryPipe(userFollowingObjectsQuerySchema)) query: UserFollowingObjectsQuery,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<PaginatedFollowingObjects> {
     const result = await this.getUserFollowingObjects.execute(
       name,
       query,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
     );
     if (!result) {
@@ -267,13 +268,13 @@ export class UsersController {
     @Param('name') name: string,
     @Body(new ZodBodyPipe(objectActivityMessageHistoryBodySchema))
     body: ObjectActivityMessageHistoryBody,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<FollowedObjectsMessagesResponseDto> {
     const result = await this.getFollowedObjectsMessages.execute(
       name,
       body,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
     );
     if (!result) {
@@ -288,14 +289,14 @@ export class UsersController {
     @Body(new ZodBodyPipe(followedObjectsThreadsFeedBodySchema))
     body: FollowedObjectsThreadsFeedBody,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<UserBlogFeedResponse> {
     const result = await this.getFollowedObjectsThreads.execute(
       name,
       body,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
     );
     if (!result) {
@@ -310,14 +311,14 @@ export class UsersController {
     @Body(new ZodBodyPipe(followedObjectsUpdatesFeedBodySchema))
     body: FollowedObjectsUpdatesFeedBody,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<FollowedObjectsUpdatesFeedResponseDto> {
     const result = await this.getFollowedObjectsUpdates.execute(
       name,
       body,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
     );
     if (!result) {
@@ -360,14 +361,14 @@ export class UsersController {
     @Param('name') name: string,
     @Body(new ZodBodyPipe(userFavoritesMapBodySchema)) body: UserFavoritesMapBody,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ) {
     const result = await this.postUserFavoritesMap.execute(
       name,
       body,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
     );
     return result ?? { items: [], hasMore: false };
@@ -378,7 +379,7 @@ export class UsersController {
     @Param('name') name: string,
     @Query(new ZodQueryPipe(userFavoritesQuerySchema)) query: UserFavoritesQuery,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
     @ReqClientIp() clientIp: string | null,
   ): Promise<PaginatedProjectedObjects | null> {
@@ -386,7 +387,7 @@ export class UsersController {
       name,
       query,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
       this.countryResolver.resolve(clientIp, query.country),
     );
@@ -408,14 +409,14 @@ export class UsersController {
     @Param('name') name: string,
     @Query(new ZodQueryPipe(userExpertiseObjectsQuerySchema)) query: UserExpertiseObjectsQuery,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<PaginatedExpertiseObjects> {
     const result = await this.getUserExpertiseObjects.execute(
       name,
       query,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
     );
     if (!result) {
@@ -468,9 +469,9 @@ export class UsersController {
   async getProfile(
     @Param('name') name: string,
     @ReqViewer() viewer: string | undefined,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
   ): Promise<UserProfileView> {
-    const view = await this.getUserProfile.execute(name, viewer, governanceObjectIdFromHeader);
+    const view = await this.getUserProfile.execute(name, viewer, governanceOverlay);
     if (!view) {
       throw new NotFoundException(`User not found: ${name}`);
     }
@@ -518,14 +519,14 @@ export class UsersController {
     @Param('name') name: string,
     @Query(new ZodQueryPipe(userBlogObjectFiltersQuerySchema)) query: UserBlogObjectFiltersQuery,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<UserBlogObjectFiltersResponseDto> {
     const result = await this.getUserBlogObjectFilters.execute(
       name,
       query,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
     );
     if (!result) {
@@ -539,14 +540,14 @@ export class UsersController {
     @Param('name') name: string,
     @Body(new ZodBodyPipe(userBlogFeedBodySchema)) body: UserBlogFeedBody,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<UserBlogFeedResponse> {
     const result = await this.getUserBlogFeed.execute(
       name,
       body,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
     );
     if (!result) {
@@ -560,14 +561,14 @@ export class UsersController {
     @Param('name') name: string,
     @Body(new ZodBodyPipe(userBlogFeedBodySchema)) body: UserBlogFeedBody,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewer: string | undefined,
   ): Promise<UserBlogFeedResponse> {
     const result = await this.getUserMentionsFeed.execute(
       name,
       body,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewer,
     );
     if (!result) {

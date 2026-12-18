@@ -34,6 +34,7 @@ Path parameter `name` is the Hive account name (3–32 chars, `[a-zA-Z0-9.-]`).
 |--------|------|
 | `Accept-Language` / `X-Locale` | Same as blog feed; object chips use `locale`. |
 | `X-Governance-Object-Id` | Governance context for projected objects. |
+| `X-Governance-Admin` | Optional account added to governance admins for this request ([governance headers](governance-headers.md)). |
 | `X-Viewer` | Optional viewer account. Posts whose **author** is in this viewer’s mute list (`user_account_mutes`) are excluded. `votes.voted` uses `post_active_votes`. |
 
 ## Request body: `UserBlogFeedBody`

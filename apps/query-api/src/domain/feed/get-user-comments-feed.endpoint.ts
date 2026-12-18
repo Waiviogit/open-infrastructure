@@ -19,6 +19,7 @@ import type { UserThreadsFeedBody } from './schemas/user-threads-feed.schema';
 import {
   toFeedAuthorProfileFromUserProfile,
 } from './to-feed-author-profile';
+import type { GovernanceOverlay } from '../governance';
 
 /** Same as legacy Waivio: skip Leo Threads app comments, keep paging Hive until the page is filled. */
 const LEO_THREADS_PARENT = 'leothreads';
@@ -57,7 +58,7 @@ export class GetUserCommentsFeedEndpoint {
     profileAccountName: string,
     body: UserThreadsFeedBody,
     viewerAccount?: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
   ): Promise<UserBlogFeedResponse | null> {
     const accountRow = await this.accounts.findByName(profileAccountName);
     if (!accountRow) {
@@ -66,7 +67,7 @@ export class GetUserCommentsFeedEndpoint {
 
     const moderation = await this.moderationScope.resolve(
       viewerAccount,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     if (await this.moderationRepo.isAuthorMuted(accountRow.name, moderation)) {
       return { items: [], cursor: null, hasMore: false };

@@ -117,6 +117,7 @@ describe('ListItemsRecursiveCountService', () => {
     const counts = await service.countForListRefIds(['appetizers'], {
       parentObjectId: 'recipes',
       governance: DEFAULT_GOVERNANCE_SNAPSHOT,
+      governanceCacheSegment: 'default',
       locale: 'en-US',
     });
 
@@ -140,8 +141,45 @@ describe('ListItemsRecursiveCountService', () => {
     const counts = await service.countForListRefIds(['product-1'], {
       parentObjectId: 'parent',
       governance: DEFAULT_GOVERNANCE_SNAPSHOT,
+      governanceCacheSegment: 'default',
       locale: 'en-US',
     });
     expect(counts.get('product-1')).toBe(1);
+  });
+
+  it('keeps counts of different governance overlays under separate cache keys', async () => {
+    const repo = {
+      loadForListCount: jest.fn(async (ids: string[]) => ({
+        objects: ids.map((id) => agg(id, 'product')),
+        voterWaivPowers: new Map(),
+      })),
+    } as unknown as AggregatedObjectRepository;
+    const viewService = {
+      resolve: jest.fn(() => []),
+    } as unknown as ObjectViewService;
+    const service = new ListItemsRecursiveCountService(
+      repo,
+      viewService,
+      redisFactory,
+    );
+    const base = {
+      parentObjectId: 'parent',
+      governance: DEFAULT_GOVERNANCE_SNAPSHOT,
+      locale: 'en-US',
+    };
+
+    await service.countForListRefIds(['product-1'], {
+      ...base,
+      governanceCacheSegment: 'default',
+    });
+    await service.countForListRefIds(['product-1'], {
+      ...base,
+      governanceCacheSegment: 'abc123',
+    });
+
+    const keys = redis.set.mock.calls.map((call) => call[0] as string);
+    expect(new Set(keys).size).toBe(2);
+    expect(keys[0]).toContain(':default:');
+    expect(keys[1]).toContain(':abc123:');
   });
 });

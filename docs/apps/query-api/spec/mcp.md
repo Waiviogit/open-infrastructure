@@ -6,7 +6,7 @@ type: spec
 status: active
 scope: query-api
 tags: [query-api, mcp, agent]
-updated_at: 2026-11-25
+updated_at: 2026-12-18
 related:
   - docs/apps/query-api/spec/overview.md
   - docs/apps/query-api/spec/geoip.md
@@ -34,6 +34,7 @@ Replaces HTTP headers on tools that use `withMcpLocaleContext`:
 | `locale` (default `en-US`) | `Accept-Language` / `X-Locale` |
 | `viewer` | `X-Viewer` |
 | `governance_object_id` | `X-Governance-Object-Id` |
+| `governance_admin` | `X-Governance-Admin` — see [governance-headers.md](governance-headers.md) |
 
 An API key is **not** a tool argument either: it is a header of the HTTP connection (`X-API-Key`, or `Authorization: Bearer opin_sk_…`) and raises the per-IP limit to the account's ([rate limiting](../../../spec/rate-limiting.md)). Over the limit, the HTTP request fails with 429 before MCP runs. `initialize` instructions and the GET guide explain this.
 

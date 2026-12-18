@@ -4,6 +4,7 @@ import type { AggregatedObjectRepository } from '../../repositories';
 import type { ObjectProjectionService } from '../object-projection';
 import type { ProjectedObject } from '../object-projection/projected-object.types';
 import { FEED_OBJECT_UPDATE_TYPES } from './feed.constants';
+import type { GovernanceOverlay } from '../governance';
 
 export type ProjectFeedObjectsDeps = {
   aggregatedObjectRepo: AggregatedObjectRepository;
@@ -14,7 +15,7 @@ export type ProjectFeedObjectsDeps = {
 export type ProjectFeedObjectsOptions = {
   locale: string;
   governance: GovernanceSnapshot;
-  governanceObjectIdFromHeader: string | undefined;
+  governanceOverlay: GovernanceOverlay | undefined;
   viewerAccount: string | undefined;
 };
 
@@ -48,7 +49,7 @@ export async function projectFeedObjectsById(
   });
   const projected = await deps.objectProjection.batchProject(views, {
     locale: options.locale,
-    governanceObjectIdFromHeader: options.governanceObjectIdFromHeader,
+    governanceOverlay: options.governanceOverlay,
     viewerAccount: options.viewerAccount,
     rankVoteProjection,
     governance: options.governance,

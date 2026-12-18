@@ -14,10 +14,11 @@ import {
   type HubFeedFilterUsersPageDto,
   type HubFeedFilterUsersQuery,
 } from '../domain/hub-feed';
-import { ReqGovernanceObjectId } from '../http/governance-object-id.decorator';
+import { ReqGovernanceOverlay } from '../http/governance-overlay.decorator';
 import { ReqLocale } from '../http/locale-header.decorator';
 import { ReqViewer } from '../http/viewer-header.decorator';
 import { ZodQueryPipe } from '../pipes';
+import type { GovernanceOverlay } from '../domain/governance';
 
 function orNotFound<T>(result: T | null, name: string): T {
   if (!result) {
@@ -43,12 +44,12 @@ export class HubFeedFiltersController {
     @Param('name') name: string,
     @Query(new ZodQueryPipe(hubFeedFiltersQuerySchema)) query: HubFeedFiltersQuery,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewerAccount: string | undefined,
   ): Promise<HubFeedFiltersDto> {
     const result = await this.getUserFeedFilters.execute(name, query, {
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
     });
     return orNotFound(result, name);
@@ -67,12 +68,12 @@ export class HubFeedFiltersController {
     @Param('name') name: string,
     @Query(new ZodQueryPipe(hubFeedFilterObjectsQuerySchema)) query: HubFeedFilterObjectsQuery,
     @ReqLocale() locale: string,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
     @ReqViewer() viewerAccount: string | undefined,
   ): Promise<HubFeedFilterObjectsPageDto> {
     const result = await this.getUserFeedFilterObjects.execute(name, query, {
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
     });
     return orNotFound(result, name);

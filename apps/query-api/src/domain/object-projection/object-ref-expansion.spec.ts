@@ -188,6 +188,7 @@ function makeDeps(loadByObjectIds: jest.Mock) {
     } as unknown as ListItemsRecursiveCountService,
     parentObjectId: 'list-parent',
     governance: { platform: {}, merged: {} } as unknown as GovernanceSnapshot,
+    governanceCacheSegment: 'default',
     locale: 'en-US',
     contentBaseUrl: 'https://ipfs.example',
     viewerAccount: undefined,

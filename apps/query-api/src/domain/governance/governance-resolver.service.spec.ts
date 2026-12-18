@@ -73,7 +73,9 @@ describe('GovernanceResolverService.resolveMergedForObjectView', () => {
         return resolved({});
       });
 
-    const result = await service.resolveMergedForObjectView('gov-hdr');
+    const result = await service.resolveMergedForObjectView({
+      objectId: 'gov-hdr',
+    });
 
     expect(resolveSpy).toHaveBeenCalledTimes(2);
     expect(resolveSpy).toHaveBeenCalledWith('gov-cfg');
@@ -90,6 +92,49 @@ describe('GovernanceResolverService.resolveMergedForObjectView', () => {
     await service.resolveMergedForObjectView(undefined);
 
     expect(resolveSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('adds the overlay admin to admins without changing other lists', async () => {
+    const { service } = createService({ 'governance.objectId': 'gov-cfg' });
+    jest
+      .spyOn(service, 'resolveWithMuteGroup')
+      .mockResolvedValue(
+        resolved({ admins: ['base'], trusted: ['t1'], moderators: ['m1'] }),
+      );
+
+    const result = await service.resolveMergedForObjectView({ admin: 'alice' });
+
+    expect(result.admins).toEqual(['base', 'alice']);
+    expect(result.trusted).toEqual(['t1']);
+    expect(result.moderators).toEqual(['m1']);
+  });
+
+  it('applies the overlay admin when no platform governance is configured', async () => {
+    const { service } = createService({});
+    const resolveSpy = jest.spyOn(service, 'resolveWithMuteGroup');
+
+    const result = await service.resolveMergedForObjectView({ admin: 'alice' });
+
+    expect(result.admins).toEqual(['alice']);
+    expect(resolveSpy).not.toHaveBeenCalled();
+  });
+
+  it('shares one cached resolve across admins and never leaks an admin into the cache', async () => {
+    const { service } = createService({ 'governance.objectId': 'gov-cfg' });
+    const resolveSpy = jest
+      .spyOn(service, 'resolveWithMuteGroup')
+      .mockResolvedValue(resolved({ admins: ['base'] }));
+
+    const asAlice = await service.resolveMergedForObjectView({
+      admin: 'alice',
+    });
+    const asBob = await service.resolveMergedForObjectView({ admin: 'bob' });
+    const plain = await service.resolveMergedForObjectView(undefined);
+
+    expect(resolveSpy).toHaveBeenCalledTimes(1);
+    expect(asAlice.admins).toEqual(['base', 'alice']);
+    expect(asBob.admins).toEqual(['base', 'bob']);
+    expect(plain.admins).toEqual(['base']);
   });
 });
 
@@ -120,7 +165,9 @@ describe('GovernanceResolverService.resolveMuteGroups', () => {
         : resolved({}, { muters: ['mod2'], whitelist: ['vip'] }),
     );
 
-    await expect(service.resolveMuteGroups('gov-hdr')).resolves.toEqual([
+    await expect(
+      service.resolveMuteGroups({ objectId: 'gov-hdr' }),
+    ).resolves.toEqual([
       { muters: ['mod1'], whitelist: [] },
       { muters: ['mod2'], whitelist: ['vip'] },
     ]);
@@ -134,9 +181,19 @@ describe('GovernanceResolverService.resolveMuteGroups', () => {
         : resolved({}, { muters: ['mod2'], whitelist: [] }),
     );
 
-    await expect(service.resolveMuteGroups('gov-hdr')).resolves.toEqual([
-      { muters: ['mod2'], whitelist: [] },
-    ]);
+    await expect(
+      service.resolveMuteGroups({ objectId: 'gov-hdr' }),
+    ).resolves.toEqual([{ muters: ['mod2'], whitelist: [] }]);
+  });
+  it('ignores the overlay admin', async () => {
+    const service = createService({ 'governance.objectId': 'gov-cfg' });
+    jest
+      .spyOn(service, 'resolveWithMuteGroup')
+      .mockResolvedValue(resolved({}, { muters: ['mod1'], whitelist: [] }));
+
+    await expect(
+      service.resolveMuteGroups({ admin: 'alice' }),
+    ).resolves.toEqual([{ muters: ['mod1'], whitelist: [] }]);
   });
 });
 

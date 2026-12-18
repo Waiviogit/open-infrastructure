@@ -15,7 +15,7 @@ import {
   UserObjectExpertiseRepository,
 } from '../../repositories';
 import { AffiliateLinksEnricher, flattenAffiliateTargets } from '../affiliate';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { OblOfferObjectsService, type WrapperOffersView } from '../obl';
 import { ObjectProjectionService } from '../object-projection/object-projection.service';
 import { summarizeObjectUpdates } from './object-update-summary';
@@ -27,7 +27,7 @@ export interface GetObjectByIdInput {
   locale: string;
   includeRejected?: boolean;
   /** Optional `X-Governance-Object-Id` value; merged with config governance when set. */
-  governanceObjectIdFromHeader?: string;
+  governanceOverlay?: GovernanceOverlay;
   /** Optional `X-Viewer` Hive account for projection favorite / ownership / rating context. */
   viewerAccount?: string;
   countryCode?: string | null;
@@ -75,7 +75,7 @@ export class GetObjectByIdEndpoint {
       : [...requested, UPDATE_TYPES.IDENTIFIER];
 
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      input.governanceObjectIdFromHeader,
+      input.governanceOverlay,
     );
 
     const views = this.objectViewService.resolve(objects, voterWaivPowers, {
@@ -106,7 +106,7 @@ export class GetObjectByIdEndpoint {
     ] = await Promise.all([
       this.objectProjectionService.project(view, {
         locale: input.locale,
-        governanceObjectIdFromHeader: input.governanceObjectIdFromHeader,
+        governanceOverlay: input.governanceOverlay,
         governance,
         viewerAccount: input.viewerAccount,
         rankVoteProjection,
@@ -136,7 +136,7 @@ export class GetObjectByIdEndpoint {
 
     await this.affiliateLinks.enrich(flattenAffiliateTargets([projected]), {
       countryCode: input.countryCode ?? null,
-      governanceObjectIdFromHeader: input.governanceObjectIdFromHeader,
+      governanceOverlay: input.governanceOverlay,
       governance,
     });
 

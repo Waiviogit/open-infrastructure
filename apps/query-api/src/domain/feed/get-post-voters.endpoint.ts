@@ -41,6 +41,7 @@ import {
   encodeVotersCursor,
   type VotersPageCursor,
 } from './voters-cursor';
+import type { GovernanceOverlay } from '../governance';
 
 type VoterSourceRow = {
   voter: string;
@@ -68,11 +69,11 @@ export class GetPostVotersEndpoint {
     query: PostVotersQuery,
     currency: SupportedCurrency,
     viewerAccount?: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
   ): Promise<PostVotersPageDto | null> {
     const moderation = await this.moderationScope.resolve(
       viewerAccount,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     if (await this.moderationRepo.isBlocked(author, permlink, moderation)) {
       return null;

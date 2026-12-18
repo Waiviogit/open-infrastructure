@@ -44,7 +44,7 @@ Sort: `user_object_expertise.weight DESC`, `object_id ASC`. Each item includes `
 
 ### Headers
 
-Same as other user object lists: `Accept-Language` / `X-Locale`, optional `X-Viewer`, `X-Governance-Object-Id`.
+Same as other user object lists: `Accept-Language` / `X-Locale`, optional `X-Viewer`, `X-Governance-Object-Id`, `X-Governance-Admin` ([governance headers](governance-headers.md)).
 
 ## Web client
 

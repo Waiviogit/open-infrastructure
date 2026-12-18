@@ -30,6 +30,7 @@ Path parameter `name` is the Hive account name (3–32 chars, `[a-zA-Z0-9.-]`).
 |--------|------|
 | `Accept-Language` / `X-Locale` | Locale for object resolution (same as other feed routes). |
 | `X-Governance-Object-Id` | Optional governance merge for object views. |
+| `X-Governance-Admin` | Optional account added to governance admins for this request ([governance headers](governance-headers.md)). |
 | `X-Viewer` | Optional Hive account of the viewer; when set, each item’s `votes.voted` reflects whether they have an active vote on that post. |
 
 ## Request body: `UserBlogFeedBody`

@@ -9,9 +9,22 @@ export const redisKey = {
   /** `v2`: the level carries `other_count` (older cached levels lack it). */
   discoverCategories: (objectType: string, lineageHash: string) =>
     buildRedisKey(APP, 'cache', 'discover-categories', 'v2', objectType, lineageHash),
-  listItemCount: (parentObjectId: string, listRefId: string) =>
-    buildRedisKey(APP, 'cache', 'list-count', parentObjectId, listRefId),
+  /** `governanceSegment` from `governanceOverlayCacheSegment` (counts follow the resolved governance). */
+  listItemCount: (
+    governanceSegment: string,
+    parentObjectId: string,
+    listRefId: string,
+  ) =>
+    buildRedisKey(
+      APP,
+      'cache',
+      'list-count',
+      governanceSegment,
+      parentObjectId,
+      listRefId,
+    ),
   objectRefExpansion: (
+    governanceSegment: string,
     parentObjectId: string,
     locale: string,
     viewerSegment: string,
@@ -21,6 +34,7 @@ export const redisKey = {
       APP,
       'cache',
       'obj-refs',
+      governanceSegment,
       parentObjectId,
       locale,
       viewerSegment,
@@ -45,15 +59,19 @@ export const redisKey = {
   waivAccountCounts: () => buildRedisKey(APP, 'cache', 'waiv', 'account-counts', 'v1'),
   waivGeneratedReportLock: (reportId: string) =>
     buildRedisKey(APP, 'lock', 'waiv-generated-report', reportId),
-  affiliateGovernanceCodes: (governanceObjectId: string, headerObjectId: string) =>
+  /** `v3`: the last segment is `governanceOverlayCacheSegment` (overlay object id + admin). */
+  affiliateGovernanceCodes: (
+    governanceObjectId: string,
+    governanceSegment: string,
+  ) =>
     buildRedisKey(
       APP,
       'cache',
       'affiliate-codes',
       'governance',
-      'v2',
+      'v3',
       governanceObjectId || 'none',
-      headerObjectId || 'none',
+      governanceSegment,
     ),
   /** `fingerprint` hashes the generation inputs, so recipe or featured-post edits get a new link. */
   instacartRecipeLink: (objectId: string, fingerprint: string) =>
@@ -81,16 +99,16 @@ export const redisKey = {
   affiliatePersonalCodes: (
     account: string,
     governanceObjectId: string,
-    headerObjectId: string,
+    governanceSegment: string,
   ) =>
     buildRedisKey(
       APP,
       'cache',
       'affiliate-codes',
       'personal',
-      'v2',
+      'v3',
       account.trim().toLowerCase(),
       governanceObjectId || 'none',
-      headerObjectId || 'none',
+      governanceSegment,
     ),
 } as const;

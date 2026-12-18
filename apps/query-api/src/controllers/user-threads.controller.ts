@@ -6,9 +6,10 @@ import {
   type UserThreadsFeedBody,
   type UserBlogFeedResponse,
 } from '../domain/feed';
-import { ReqGovernanceObjectId } from '../http/governance-object-id.decorator';
+import { ReqGovernanceOverlay } from '../http/governance-overlay.decorator';
 import { ReqViewer } from '../http/viewer-header.decorator';
 import { ZodBodyPipe } from '../pipes';
+import type { GovernanceOverlay } from '../domain/governance';
 
 @Controller({ path: 'users', version: '1' })
 export class UserThreadsController {
@@ -22,13 +23,13 @@ export class UserThreadsController {
     @Param('name') name: string,
     @Body(new ZodBodyPipe(userThreadsFeedBodySchema)) body: UserThreadsFeedBody,
     @ReqViewer() viewer: string | undefined,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
   ): Promise<UserBlogFeedResponse> {
     const result = await this.getUserThreadsFeed.execute(
       name,
       body,
       viewer,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     if (!result) {
       throw new NotFoundException(`User not found: ${name}`);
@@ -41,13 +42,13 @@ export class UserThreadsController {
     @Param('name') name: string,
     @Body(new ZodBodyPipe(userThreadsFeedBodySchema)) body: UserThreadsFeedBody,
     @ReqViewer() viewer: string | undefined,
-    @ReqGovernanceObjectId() governanceObjectIdFromHeader: string | undefined,
+    @ReqGovernanceOverlay() governanceOverlay: GovernanceOverlay | undefined,
   ): Promise<UserBlogFeedResponse> {
     const result = await this.getUserCommentsFeed.execute(
       name,
       body,
       viewer,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     if (!result) {
       throw new NotFoundException(`User not found: ${name}`);

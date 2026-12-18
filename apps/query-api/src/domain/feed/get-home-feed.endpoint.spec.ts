@@ -85,9 +85,13 @@ describe('GetHomeFeedEndpoint', () => {
       hubPostsRepo as never,
     );
 
-    await endpoint.execute({ limit: 20, currency: 'USD' }, 'en-US', 'gov-h');
+    await endpoint.execute({ limit: 20, currency: 'USD' }, 'en-US', {
+      objectId: 'gov-h',
+    });
 
-    expect(moderationScope.resolve).toHaveBeenCalledWith(undefined, 'gov-h');
+    expect(moderationScope.resolve).toHaveBeenCalledWith(undefined, {
+      objectId: 'gov-h',
+    });
     expect(hubPostsRepo.findNew).toHaveBeenCalledWith(scope, null, 21);
     expect(hubPostsRepo.findMy).not.toHaveBeenCalled();
   });

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { registry } from './registry';
 import { queryApiOpenApiTags } from './tags';
+import { governanceAdminHeader } from './governance-headers.openapi';
 
 const searchObjectResultSchema = registry.register(
   'SearchObjectResult',
@@ -78,6 +79,7 @@ registry.registerPath({
       'x-governance-object-id': z.string().optional().openapi({
         description: 'Optional governance merge (same as object resolve).',
       }),
+      'x-governance-admin': governanceAdminHeader,
     }),
   },
   responses: {
@@ -127,6 +129,7 @@ registry.registerPath({
       'x-governance-object-id': z.string().optional().openapi({
         description: 'Optional governance merge (same as object resolve).',
       }),
+      'x-governance-admin': governanceAdminHeader,
     }),
   },
   responses: {

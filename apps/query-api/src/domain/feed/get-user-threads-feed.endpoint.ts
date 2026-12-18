@@ -8,6 +8,7 @@ import { decodeFeedCursor } from './feed-cursor';
 import type { UserBlogFeedResponse } from './feed-story-dtos';
 import type { UserThreadsFeedBody } from './schemas/user-threads-feed.schema';
 import { hydrateThreadFeedPage } from './thread-feed-hydrator';
+import type { GovernanceOverlay } from '../governance';
 
 @Injectable()
 export class GetUserThreadsFeedEndpoint {
@@ -21,7 +22,7 @@ export class GetUserThreadsFeedEndpoint {
     profileAccountName: string,
     body: UserThreadsFeedBody,
     viewerAccount?: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
   ): Promise<UserBlogFeedResponse | null> {
     const accountRow = await this.accounts.findByName(profileAccountName);
     if (!accountRow) {
@@ -41,7 +42,7 @@ export class GetUserThreadsFeedEndpoint {
 
     const moderation = await this.moderationScope.resolve(
       viewerAccount,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
 
     const threadRows = await this.threadsRepo.findUserThreadsFeed(

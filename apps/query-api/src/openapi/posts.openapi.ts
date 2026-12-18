@@ -5,6 +5,7 @@ import { feedStoryItemSchema, postRewardSchema } from './feed.openapi';
 import { projectedObjectOpenApiSchema } from './projected-object.schema';
 import { registry } from './registry';
 import { queryApiOpenApiTags } from './tags';
+import { governanceAdminHeader } from './governance-headers.openapi';
 
 const notFoundSchema = z.object({
   statusCode: z.literal(404),
@@ -123,6 +124,7 @@ registry.registerPath({
       'accept-language': z.string().optional(),
       'x-locale': z.string().optional(),
       'x-governance-object-id': z.string().optional(),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional().openapi({
         description:
           'Hive account viewing the post; when set, linked objects include `isFavorited` for `object_favorite` rows.',
@@ -338,6 +340,7 @@ registry.registerPath({
       'accept-language': z.string().optional(),
       'x-locale': z.string().optional(),
       'x-governance-object-id': z.string().optional(),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional(),
     }),
   },

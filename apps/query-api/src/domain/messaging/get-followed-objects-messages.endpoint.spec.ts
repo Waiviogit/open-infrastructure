@@ -184,8 +184,9 @@ describe('GetFollowedObjectsMessagesEndpoint', () => {
 
   it('unions overlay authors without applying overlay mutes', async () => {
     accounts.findByName.mockResolvedValue({ name: 'bob' });
-    governance.resolveMergedForObjectView.mockImplementation(async (id?: string) => {
-      if (id === 'gov-c') {
+    governance.resolveMergedForObjectView.mockImplementation(
+      async (overlay?: { objectId?: string }) => {
+        if (overlay?.objectId === 'gov-c') {
         return { muted: ['alice'], authors: ['alice'] };
       }
       return { muted: ['eve'], authors: ['bob'] };

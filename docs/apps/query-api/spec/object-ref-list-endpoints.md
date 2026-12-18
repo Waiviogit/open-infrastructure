@@ -46,6 +46,7 @@ Pagination is **offset-based**: `cursor` is the number of logical rows already c
 | ------ | ------- |
 | `Accept-Language` / `X-Locale` | Locale for resolved ref field values. |
 | `X-Governance-Object-Id` | Optional governance merge (same as `POST /objects/resolve`). |
+| `X-Governance-Admin` | Optional account added to governance admins for this request ([governance headers](governance-headers.md)). |
 | `X-Viewer` | Optional Hive account; sets `isFavorited` on each `RefSummary` when the viewer favorited that ref object. |
 
 ## Response

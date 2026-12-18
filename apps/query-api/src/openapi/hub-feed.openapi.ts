@@ -21,6 +21,7 @@ import {
   followedObjectUpdateFeedItemSchema,
   followedObjectsMessagesResponseSchema,
 } from './users-social.openapi';
+import { governanceAdminHeader } from './governance-headers.openapi';
 
 const FILTER_DESCRIPTION =
   'Exactly one rail filter: `trending` / `hot` (created in the last 3 days, by votes / comments), `new`, `my` (needs `X-Viewer`), `author`, `object`. Unsupported sorts for the tab are rejected with 400.';
@@ -29,6 +30,7 @@ const hubFeedHeaders = z.object({
   'accept-language': z.string().optional(),
   'x-locale': z.string().optional(),
   'x-governance-object-id': z.string().optional(),
+  'x-governance-admin': governanceAdminHeader,
   'x-viewer': z.string().optional().openapi({
     description:
       'Viewer account: required for `my`; applies viewer mutes and fills viewer vote state.',

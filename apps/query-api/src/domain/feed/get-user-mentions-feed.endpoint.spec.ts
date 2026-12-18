@@ -134,11 +134,13 @@ describe('GetUserMentionsFeedEndpoint', () => {
       'alice',
       { limit: 20, currency: 'USD', object_ids: [] },
       'en',
-      'gov-h',
+      { objectId: 'gov-h' },
       'viewer1',
     );
     expect(r).not.toBeNull();
-    expect(moderationScope.resolve).toHaveBeenCalledWith('viewer1', 'gov-h');
+    expect(moderationScope.resolve).toHaveBeenCalledWith('viewer1', {
+      objectId: 'gov-h',
+    });
     expect(postsRepo.findMentionsFeed).toHaveBeenCalledWith('alice', scope, null, 21);
     expect(r?.items).toHaveLength(1);
     expect(r?.items[0].author).toBe('bob');

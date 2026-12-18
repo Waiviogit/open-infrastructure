@@ -7,7 +7,7 @@ import {
   PostsRepository,
   type FeedBranchRow,
 } from '../../repositories';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { ModerationScopeResolver } from '../moderation';
 import { ObjectProjectionService } from '../object-projection';
 import { decodeFeedCursor, encodeFeedCursor } from './feed-cursor';
@@ -33,7 +33,7 @@ export class GetHomeFeedEndpoint {
   async execute(
     body: HomeFeedBody,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
   ): Promise<UserBlogFeedResponse> {
     const limit = body.limit;
@@ -49,7 +49,7 @@ export class GetHomeFeedEndpoint {
 
     const moderation = await this.moderationScope.resolve(
       viewerAccount,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
 
     const feedRows = moderation.viewer
@@ -79,7 +79,7 @@ export class GetHomeFeedEndpoint {
       },
       pageRows,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
       body.currency,
     );

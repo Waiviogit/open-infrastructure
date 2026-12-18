@@ -8,6 +8,7 @@ import {
   jsonToolResult,
   mcpLocaleContextFields,
   pickMcpContext,
+  pickMcpGovernanceOverlay,
   resolveMcpCountry,
   toolError,
   withMcpLocaleContext,
@@ -22,6 +23,7 @@ const postDiscussionSchema = z.object({
   ...postKeyFields,
   viewer: mcpLocaleContextFields.viewer,
   governance_object_id: mcpLocaleContextFields.governance_object_id,
+  governance_admin: mcpLocaleContextFields.governance_admin,
   currency: z
     .enum(SUPPORTED_CURRENCIES)
     .default('USD')
@@ -43,6 +45,7 @@ const postVotersSchema = z.object({
     .describe('Fiat currency for per-voter value labels'),
   viewer: mcpLocaleContextFields.viewer,
   governance_object_id: mcpLocaleContextFields.governance_object_id,
+  governance_admin: mcpLocaleContextFields.governance_admin,
 });
 
 export function registerPostTools(server: McpServer, deps: McpToolDeps): void {
@@ -72,7 +75,7 @@ export function registerPostTools(server: McpServer, deps: McpToolDeps): void {
         args.author,
         args.permlink,
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
         args.currency,
         resolveMcpCountry(deps, args.country),
@@ -96,7 +99,7 @@ export function registerPostTools(server: McpServer, deps: McpToolDeps): void {
         args.permlink,
         args.viewer?.trim() || undefined,
         args.currency,
-        args.governance_object_id?.trim() || undefined,
+        pickMcpGovernanceOverlay(args),
       );
       if (!result) {
         return toolError(`Discussion not found: ${args.author}/${args.permlink}`);
@@ -129,7 +132,7 @@ export function registerPostTools(server: McpServer, deps: McpToolDeps): void {
           currency: args.currency,
         },
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
       );
       return jsonToolResult(result);
@@ -154,7 +157,7 @@ export function registerPostTools(server: McpServer, deps: McpToolDeps): void {
         },
         args.currency,
         args.viewer?.trim() || undefined,
-        args.governance_object_id?.trim() || undefined,
+        pickMcpGovernanceOverlay(args),
       );
       if (!result) {
         return toolError(`Voters not found: ${args.author}/${args.permlink}`);

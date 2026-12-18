@@ -27,7 +27,7 @@ Two keyset feeds that merge content across every object `{name}` follows (MCP an
 | `limit` | int 1–50 | 20 | Page size |
 | `cursor` | string | — | Opaque cursor from the previous page; malformed → empty page |
 
-Headers: `X-Viewer` (mutes on threads, viewer vote state), `X-Governance-Object-Id`, `Accept-Language` / `X-Locale` (object name resolution). The headers never change whose follows are read.
+Headers: `X-Viewer` (mutes on threads, viewer vote state), `X-Governance-Object-Id`, `X-Governance-Admin` ([governance headers](governance-headers.md)), `Accept-Language` / `X-Locale` (object name resolution). The headers never change whose follows are read.
 
 Unknown `{name}` (not in `accounts_current`) → `404`. Empty follow set → empty page.
 

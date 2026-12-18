@@ -33,16 +33,16 @@ export class AffiliateLinksEnricher {
     const governance =
       ctx.governance ??
       (await this.governanceResolver.resolveMergedForObjectView(
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
       ));
 
     const [governanceConfigs, personalConfigs] = await Promise.all([
-      this.affiliateCodes.getGovernanceConfigs(governance, ctx.governanceObjectIdFromHeader),
+      this.affiliateCodes.getGovernanceConfigs(governance, ctx.governanceOverlay),
       ctx.personalAccount
         ? this.affiliateCodes.getPersonalConfigs(
             ctx.personalAccount,
             governance,
-            ctx.governanceObjectIdFromHeader,
+            ctx.governanceOverlay,
           )
         : Promise.resolve([] as AffiliateConfig[]),
     ]);

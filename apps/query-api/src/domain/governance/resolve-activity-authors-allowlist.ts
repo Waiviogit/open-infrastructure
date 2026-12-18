@@ -1,8 +1,9 @@
+import type { GovernanceOverlay } from './governance-overlay';
 import type { GovernanceResolverService } from './governance-resolver.service';
 
 export type ResolveActivityAuthorsAllowlistInput = {
   authorsOnly?: boolean;
-  governanceObjectIdFromHeader?: string;
+  governanceOverlay?: GovernanceOverlay;
   authorsGovernanceObjectId?: string;
 };
 
@@ -22,12 +23,14 @@ export async function resolveActivityAuthorsAllowlist(
     return undefined;
   }
 
-  const merged = await resolver.resolveMergedForObjectView(input.governanceObjectIdFromHeader);
+  const merged = await resolver.resolveMergedForObjectView(input.governanceOverlay);
   const overlayId = input.authorsGovernanceObjectId?.trim() ?? '';
   if (overlayId.length === 0) {
     return dedupeAuthors(merged.authors);
   }
 
-  const overlay = await resolver.resolveMergedForObjectView(overlayId);
+  const overlay = await resolver.resolveMergedForObjectView({
+    objectId: overlayId,
+  });
   return dedupeAuthors([...merged.authors, ...overlay.authors]);
 }

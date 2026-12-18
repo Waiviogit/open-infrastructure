@@ -13,6 +13,7 @@ import type {
   ExpertiseProjectedObject,
   PaginatedExpertiseObjects,
 } from './paginated-expertise-objects.types';
+import type { GovernanceOverlay } from '../governance';
 
 function orderAggregatedByIds(objects: AggregatedObject[], objectIds: string[]): AggregatedObject[] {
   const map = new Map(objects.map((o) => [o.core.object_id, o]));
@@ -33,7 +34,7 @@ export class GetUserExpertiseObjectsEndpoint {
     username: string,
     query: UserExpertiseObjectsQuery,
     locale: string,
-    governanceObjectIdFromHeader: string | undefined,
+    governanceOverlay: GovernanceOverlay | undefined,
     viewerAccount: string | undefined,
   ): Promise<PaginatedExpertiseObjects | null> {
     const name = username.trim();
@@ -75,7 +76,7 @@ export class GetUserExpertiseObjectsEndpoint {
     const projected = await this.objectProjection.batchProject(views, {
       locale,
       includeSeo: false,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
       rankVoteProjection,
     });

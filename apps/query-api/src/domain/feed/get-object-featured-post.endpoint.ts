@@ -3,6 +3,7 @@ import type { SupportedCurrency } from '@opden-data-layer/core';
 import type { ObjectFeaturedPostResponse } from './feed-story-dtos';
 import { GetObjectPostsFeedEndpoint } from './get-object-posts-feed.endpoint';
 import { GetPostByKeyEndpoint } from './get-post-by-key.endpoint';
+import type { GovernanceOverlay } from '../governance';
 
 /**
  * Featured post of an object: the first post of its Posts feed for an anonymous viewer — the top
@@ -20,7 +21,7 @@ export class GetObjectFeaturedPostEndpoint {
   async execute(params: {
     objectId: string;
     locale: string;
-    governanceObjectIdFromHeader?: string;
+    governanceOverlay?: GovernanceOverlay;
     viewerAccount?: string;
     currency: SupportedCurrency;
     countryCode: string | null;
@@ -28,7 +29,7 @@ export class GetObjectFeaturedPostEndpoint {
     const found = await this.getObjectPostsFeed.findFirstPost(
       params.objectId,
       params.locale,
-      params.governanceObjectIdFromHeader,
+      params.governanceOverlay,
     );
     if (!found) {
       return null;
@@ -41,7 +42,7 @@ export class GetObjectFeaturedPostEndpoint {
       found.first.author,
       found.first.permlink,
       params.locale,
-      params.governanceObjectIdFromHeader,
+      params.governanceOverlay,
       params.viewerAccount,
       params.currency,
       params.countryCode,

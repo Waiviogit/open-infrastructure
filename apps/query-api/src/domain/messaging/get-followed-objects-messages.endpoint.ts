@@ -4,7 +4,7 @@ import {
   MessagingRepository,
   UserAccountMutesRepository,
 } from '../../repositories';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import type { ObjectActivityMessageHistoryBody } from './schemas/messaging.schema';
 import { resolveActivityAuthorsAllowlist } from '../governance/resolve-activity-authors-allowlist';
 import {
@@ -36,7 +36,7 @@ export class GetFollowedObjectsMessagesEndpoint {
   async execute(
     username: string,
     body: ObjectActivityMessageHistoryBody,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
   ): Promise<FollowedObjectsMessagesResponseDto | null> {
     const name = username.trim();
@@ -53,7 +53,7 @@ export class GetFollowedObjectsMessagesEndpoint {
     const excludedAuthors = await resolveActivityExcludedAuthors(
       this.governanceResolver,
       this.userAccountMutesRepo,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerTrimmed,
     );
     const includeDuplicates = body.for_context
@@ -64,7 +64,7 @@ export class GetFollowedObjectsMessagesEndpoint {
 
     const includedAuthors = await resolveActivityAuthorsAllowlist(this.governanceResolver, {
       authorsOnly: body.authors_only,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       authorsGovernanceObjectId: body.authors_governance_object_id,
     });
     if (includedAuthors && includedAuthors.length === 0) {

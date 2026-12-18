@@ -147,7 +147,7 @@ export function registerChannelTools(server: McpServer, deps: McpToolDeps): void
       const result = await deps.getObjectChannelMessages.execute(
         object_id,
         { limit, cursor, include_duplicates, authors_only, authors_governance_object_id },
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
       );
       if (!result) {
@@ -176,7 +176,7 @@ export function registerChannelTools(server: McpServer, deps: McpToolDeps): void
       const result = await deps.getObjectActivityMessage.execute({
         objectId: args.object_id,
         messageId: args.message_id,
-        governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+        governanceOverlay: ctx.governanceOverlay,
         viewerAccount: ctx.viewerAccount,
       });
       if (!result) {

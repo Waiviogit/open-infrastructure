@@ -24,7 +24,7 @@ export function registerSearchTools(server: McpServer, deps: McpToolDeps): void 
         type: args.type,
         locale: ctx.locale,
         viewerAccount: ctx.viewerAccount,
-        governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+        governanceOverlay: ctx.governanceOverlay,
       });
       return jsonToolResult(result);
     },

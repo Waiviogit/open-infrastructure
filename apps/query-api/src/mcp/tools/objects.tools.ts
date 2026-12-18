@@ -40,7 +40,7 @@ export function registerObjectTools(server: McpServer, deps: McpToolDeps): void 
         updateTypes: args.update_types,
         locale: ctx.locale,
         includeRejected: args.include_rejected,
-        governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+        governanceOverlay: ctx.governanceOverlay,
         viewerAccount: ctx.viewerAccount,
         countryCode: resolveMcpCountry(deps, args.country),
       });
@@ -63,7 +63,7 @@ export function registerObjectTools(server: McpServer, deps: McpToolDeps): void 
         ids: args.ids,
         updateTypes: args.update_types,
         locale: ctx.locale,
-        governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+        governanceOverlay: ctx.governanceOverlay,
         viewerAccount: ctx.viewerAccount,
         countryCode: resolveMcpCountry(deps, args.country),
       });
@@ -92,7 +92,7 @@ export function registerObjectTools(server: McpServer, deps: McpToolDeps): void 
           objectId: args.object_id,
           locale: ctx.locale,
           countryCode: resolveMcpCountry(deps, args.country),
-          governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+          governanceOverlay: ctx.governanceOverlay,
         });
         return jsonToolResult(result);
       } catch (error) {
@@ -117,7 +117,7 @@ export function registerObjectTools(server: McpServer, deps: McpToolDeps): void 
       const result = await deps.getObjectHead.execute({
         objectId: args.object_id,
         locale: ctx.locale,
-        governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+        governanceOverlay: ctx.governanceOverlay,
       });
       if (!result) {
         return toolError(`Object not found: ${args.object_id}`);
@@ -155,7 +155,7 @@ export function registerObjectTools(server: McpServer, deps: McpToolDeps): void 
       const result = await deps.getObjectOptions.execute(
         args.object_id,
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
       );
       if (!result) {
@@ -190,7 +190,7 @@ export function registerObjectTools(server: McpServer, deps: McpToolDeps): void 
           updateType,
           { limit, cursor },
           ctx.locale,
-          ctx.governanceObjectIdFromHeader,
+          ctx.governanceOverlay,
           ctx.viewerAccount,
           resolveMcpCountry(deps, country),
         );
@@ -234,7 +234,7 @@ export function registerObjectTools(server: McpServer, deps: McpToolDeps): void 
         args.object_id,
         { limit: args.limit },
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
       );
       if (!result) {
@@ -266,7 +266,7 @@ export function registerObjectTools(server: McpServer, deps: McpToolDeps): void 
         reference_object_type,
         { limit, cursor },
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
       );
       if (!result) {
@@ -292,7 +292,7 @@ export function registerObjectTools(server: McpServer, deps: McpToolDeps): void 
         args.object_id,
         { limit: args.limit },
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
       );
       if (!result) {
         return toolError(`Object not found: ${args.object_id}`);
@@ -317,7 +317,7 @@ export function registerObjectTools(server: McpServer, deps: McpToolDeps): void 
         args.object_id,
         { limit: args.limit, cursor: args.cursor },
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
       );
       if (!result) {
         return toolError(`Object not found: ${args.object_id}`);
@@ -448,7 +448,7 @@ export function registerObjectTools(server: McpServer, deps: McpToolDeps): void 
           locale: queryLocale,
           sort,
         },
-        governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+        governanceOverlay: ctx.governanceOverlay,
         viewerAccount: ctx.viewerAccount,
       });
       if (!result) {
@@ -478,7 +478,7 @@ export function registerObjectTools(server: McpServer, deps: McpToolDeps): void 
         object_id,
         { limit, cursor, currency },
         ctx.locale,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
         ctx.viewerAccount,
       );
       if (!result) {
@@ -505,7 +505,7 @@ export function registerObjectTools(server: McpServer, deps: McpToolDeps): void 
       const result = await deps.getObjectFeaturedPost.execute({
         objectId: args.object_id,
         locale: ctx.locale,
-        governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+        governanceOverlay: ctx.governanceOverlay,
         viewerAccount: ctx.viewerAccount,
         currency: args.currency,
         countryCode: resolveMcpCountry(deps, args.country),
@@ -549,7 +549,7 @@ export function registerObjectTools(server: McpServer, deps: McpToolDeps): void 
         object_id,
         { limit, cursor, sort, currency, authors_only, authors_governance_object_id },
         ctx.viewerAccount,
-        ctx.governanceObjectIdFromHeader,
+        ctx.governanceOverlay,
       );
       if (!result) {
         return toolError(`Object not found: ${object_id}`);
@@ -574,7 +574,7 @@ export function registerObjectTools(server: McpServer, deps: McpToolDeps): void 
       const result = await deps.getUpdateVoters.execute({
         objectId: args.object_id,
         updateId: args.update_id,
-        governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+        governanceOverlay: ctx.governanceOverlay,
       });
       if (!result) {
         return toolError(`Update not found: ${args.update_id} on object ${args.object_id}`);

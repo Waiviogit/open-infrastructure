@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { objectUpdatesFeedQuerySchema } from '../domain/object-updates/schemas/object-updates-feed.schema';
 import { registry } from './registry';
 import { queryApiOpenApiTags } from './tags';
+import { governanceAdminHeader } from './governance-headers.openapi';
 
 export const objectUpdateFeedItemSchema = registry.register(
   'ObjectUpdateFeedItem',
@@ -81,6 +82,7 @@ registry.registerPath({
       'x-governance-object-id': z.string().optional().openapi({
         description: 'Optional governance object merged for approval computation.',
       }),
+      'x-governance-admin': governanceAdminHeader,
       'x-viewer': z.string().optional().openapi({
         description:
           'Optional viewer account; populates `viewer_vote` and `viewer_rank` per item when set.',

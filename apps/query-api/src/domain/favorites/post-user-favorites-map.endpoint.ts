@@ -8,6 +8,7 @@ import type { ProjectedObject } from '../object-projection/projected-object.type
 import { USER_FAVORITES_MAP_UPDATE_TYPES } from './favorites.constants';
 import type { UserFavoritesMapBody, UserFavoritesMapResponse } from './post-user-favorites-map.schema';
 import { UserFavoritesScopeResolver } from './user-favorites-scope.resolver';
+import type { GovernanceOverlay } from '../governance';
 
 function orderAggregatedByIds(objects: AggregatedObject[], objectIds: string[]): AggregatedObject[] {
   const map = new Map(objects.map((o) => [o.core.object_id, o]));
@@ -37,7 +38,7 @@ export class PostUserFavoritesMapEndpoint {
     username: string,
     body: UserFavoritesMapBody,
     locale: string,
-    governanceObjectIdFromHeader: string | undefined,
+    governanceOverlay: GovernanceOverlay | undefined,
     viewerAccount: string | undefined,
   ): Promise<UserFavoritesMapResponse | null> {
     const name = username.trim();
@@ -76,7 +77,7 @@ export class PostUserFavoritesMapEndpoint {
     const items: ProjectedObject[] = await this.objectProjection.batchProject(views, {
       locale,
       includeSeo: false,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
       rankVoteProjection,
     });

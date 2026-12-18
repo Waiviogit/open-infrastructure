@@ -25,7 +25,7 @@ The cheap subset of [`POST /objects/resolve`](objects-resolve.md) that the objec
 | ------ | ---- |
 | `GET` | `/query/v1/objects/{objectId}/head` |
 
-Headers: `Accept-Language` / `X-Locale`, optional `X-Governance-Object-Id`. There is **no `X-Viewer`**: the response is the same for every visitor, so callers can cache it per object and locale.
+Headers: `Accept-Language` / `X-Locale`, optional `X-Governance-Object-Id`, `X-Governance-Admin` ([governance headers](governance-headers.md)). There is **no `X-Viewer`**: the response is the same for every visitor, so callers can cache it per object and locale.
 
 **404** when the object does not exist, its status is not visible on the object page (`OBJECT_PAGE_VISIBLE_STATUSES`) or governance masking leaves no view.
 

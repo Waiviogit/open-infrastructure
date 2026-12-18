@@ -16,6 +16,7 @@ Context params (replace HTTP headers):
 - locale (default en-US) — content projection
 - viewer — Hive account for personalized feeds/votes
 - governance_object_id — governance mask override
+- governance_admin — Hive account added to governance admins for the call: see objects as that account would as an admin (e.g. check an object on behalf of a contract's customer)
 
 Decision table:
 | Intent | Tool |

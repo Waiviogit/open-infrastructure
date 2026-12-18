@@ -35,7 +35,7 @@ This is **not** `tagCategoryItem` discover filtering — department names come f
 | `cursor` | no | Keyset cursor (`weight` + `object_id`, base64url JSON) |
 | `exclude_object_id` | no | Omit one object id (e.g. host object on object page) |
 
-Headers: `Accept-Language`, `X-Viewer`, `X-Governance-Object-Id` (same as other object feeds).
+Headers: `Accept-Language`, `X-Viewer`, `X-Governance-Object-Id`, `X-Governance-Admin` ([governance headers](governance-headers.md)) (same as other object feeds).
 
 ## Response
 

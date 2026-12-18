@@ -83,7 +83,7 @@ describe('MCP activity authors params', () => {
       'obj-1',
       expect.objectContaining({ authors_only: true }),
       undefined,
-      'gov-h',
+      { objectId: 'gov-h' },
     );
   });
 });

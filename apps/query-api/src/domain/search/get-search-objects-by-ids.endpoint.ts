@@ -3,11 +3,12 @@ import { Injectable } from '@nestjs/common';
 import type { SearchObjectsByIdsBody } from './schemas/search-objects-by-ids.schema';
 import type { SearchObjectsByIdsResponseDto } from './schemas/search-objects-by-ids.schema';
 import { SearchObjectsDisplayService } from './search-objects-display.service';
+import type { GovernanceOverlay } from '../governance';
 
 export type GetSearchObjectsByIdsInput = SearchObjectsByIdsBody & {
   locale: string;
   viewerAccount?: string;
-  governanceObjectIdFromHeader?: string;
+  governanceOverlay?: GovernanceOverlay;
 };
 
 function orderedUniqueObjectIds(objectIds: readonly string[]): string[] {
@@ -33,7 +34,7 @@ export class GetSearchObjectsByIdsEndpoint {
     const objects = await this.searchObjectsDisplay.projectByObjectIds(ids, {
       locale: input.locale,
       viewerAccount: input.viewerAccount,
-      governanceObjectIdFromHeader: input.governanceObjectIdFromHeader,
+      governanceOverlay: input.governanceOverlay,
     });
     return { objects };
   }

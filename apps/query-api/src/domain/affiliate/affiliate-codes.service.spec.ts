@@ -159,7 +159,9 @@ describe('AffiliateCodesService', () => {
     const { service, redis } = createService({ findPersonal: null });
 
     await expect(
-      service.getPersonalConfigs('alice', DEFAULT_GOVERNANCE_SNAPSHOT, 'site-a'),
+      service.getPersonalConfigs('alice', DEFAULT_GOVERNANCE_SNAPSHOT, {
+        objectId: 'site-a',
+      }),
     ).resolves.toEqual([]);
     expect(redis.set).not.toHaveBeenCalled();
   });
@@ -186,16 +188,28 @@ describe('AffiliateCodesService', () => {
     const first = await service.getPersonalConfigs(
       'alice',
       DEFAULT_GOVERNANCE_SNAPSHOT,
-      'site-a',
+      { objectId: 'site-a' },
     );
     const second = await service.getPersonalConfigs(
       'alice',
       DEFAULT_GOVERNANCE_SNAPSHOT,
-      'site-b',
+      { objectId: 'site-b' },
     );
 
     expect(first.map((c) => c.objectId)).toEqual(['aff-a']);
     expect(second.map((c) => c.objectId)).toEqual(['aff-b']);
+  });
+
+  it('does not reuse governance configs across governance admins', async () => {
+    const { service, redis } = createService({ findAllActive: [] });
+
+    await service.getGovernanceConfigs(DEFAULT_GOVERNANCE_SNAPSHOT, undefined);
+    await service.getGovernanceConfigs(DEFAULT_GOVERNANCE_SNAPSHOT, {
+      admin: 'alice',
+    });
+
+    const keys = redis.set.mock.calls.map((call) => call[0] as string);
+    expect(new Set(keys).size).toBe(2);
   });
 
   it('reuses personal configs for the same platform and header', async () => {
@@ -207,12 +221,12 @@ describe('AffiliateCodesService', () => {
     const first = await service.getPersonalConfigs(
       'alice',
       DEFAULT_GOVERNANCE_SNAPSHOT,
-      'site-a',
+      { objectId: 'site-a' },
     );
     const second = await service.getPersonalConfigs(
       'alice',
       DEFAULT_GOVERNANCE_SNAPSHOT,
-      'site-a',
+      { objectId: 'site-a' },
     );
 
     expect(first.map((c) => c.objectId)).toEqual(['aff-1']);
@@ -237,7 +251,7 @@ describe('AffiliateCodesService', () => {
     const configs = await service.getPersonalConfigs(
       'alice',
       DEFAULT_GOVERNANCE_SNAPSHOT,
-      'site-a',
+      { objectId: 'site-a' },
     );
 
     expect(configs[0]?.codes).toEqual([

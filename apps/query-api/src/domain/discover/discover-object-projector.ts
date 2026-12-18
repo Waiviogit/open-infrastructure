@@ -4,7 +4,7 @@ import { ObjectViewService } from '@opden-data-layer/objects-domain';
 import { AggregatedObjectRepository } from '../../repositories';
 import { AffiliateLinksEnricher, flattenAffiliateTargets } from '../affiliate';
 import { USER_FAVORITES_CARD_UPDATE_TYPES } from '../favorites/favorites.constants';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { ObjectProjectionService } from '../object-projection/object-projection.service';
 import type { ProjectedObject } from '../object-projection/projected-object.types';
 
@@ -19,7 +19,7 @@ export const DISCOVER_OBJECT_UPDATE_TYPES = [
 export interface DiscoverProjectionContext {
   locale: string;
   viewerAccount?: string;
-  governanceObjectIdFromHeader?: string;
+  governanceOverlay?: GovernanceOverlay;
   countryCode?: string | null;
 }
 
@@ -53,7 +53,7 @@ export class DiscoverObjectProjector {
 
     const ordered = orderAggregatedByIds(objects, objectIds);
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      ctx.governanceObjectIdFromHeader,
+      ctx.governanceOverlay,
     );
 
     const views = this.objectViewService.resolve(ordered, voterWaivPowers, {
@@ -66,14 +66,14 @@ export class DiscoverObjectProjector {
     const projected = await this.objectProjectionService.batchProject(views, {
       locale: ctx.locale,
       includeSeo: false,
-      governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+      governanceOverlay: ctx.governanceOverlay,
       viewerAccount: ctx.viewerAccount,
       rankVoteProjection,
     });
 
     await this.affiliateLinks.enrich(flattenAffiliateTargets(projected), {
       countryCode: ctx.countryCode ?? null,
-      governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+      governanceOverlay: ctx.governanceOverlay,
       governance,
     });
 

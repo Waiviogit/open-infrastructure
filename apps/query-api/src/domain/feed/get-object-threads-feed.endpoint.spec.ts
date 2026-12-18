@@ -180,11 +180,15 @@ describe('GetObjectThreadsFeedEndpoint', () => {
       'waivio',
       { limit: 20, sort: 'latest', currency: 'USD', authors_only: true },
       'viewer',
-      'gov-h',
+      { objectId: 'gov-h' },
     );
 
-    expect(governanceResolver.resolveMergedForObjectView).toHaveBeenCalledWith('gov-h');
-    expect(moderationScope.resolve).toHaveBeenCalledWith('viewer', 'gov-h');
+    expect(governanceResolver.resolveMergedForObjectView).toHaveBeenCalledWith({
+      objectId: 'gov-h',
+    });
+    expect(moderationScope.resolve).toHaveBeenCalledWith('viewer', {
+      objectId: 'gov-h',
+    });
     expect(threadsRepo.findObjectThreadsFeed).toHaveBeenCalledWith(
       'waivio',
       VIEWER_SCOPE,

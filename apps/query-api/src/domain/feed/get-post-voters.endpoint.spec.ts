@@ -207,11 +207,13 @@ describe('GetPostVotersEndpoint', () => {
         { direction: 'up', contentType, limit: 20 },
         'USD',
         'bob',
-        'gov-h',
+        { objectId: 'gov-h' },
       );
 
       expect(result).toBeNull();
-      expect(moderationScope.resolve).toHaveBeenCalledWith('bob', 'gov-h');
+      expect(moderationScope.resolve).toHaveBeenCalledWith('bob', {
+        objectId: 'gov-h',
+      });
       expect(moderationRepo.isBlocked).toHaveBeenCalledWith('alice', 'post-1', scope);
       expect(postsRepo.findPostVotersByDirection).not.toHaveBeenCalled();
       expect(threadsRepo.findThreadVotersByDirection).not.toHaveBeenCalled();

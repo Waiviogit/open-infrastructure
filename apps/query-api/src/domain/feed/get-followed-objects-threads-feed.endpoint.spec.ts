@@ -95,9 +95,17 @@ describe('GetFollowedObjectsThreadsFeedEndpoint', () => {
     };
     moderationScope.resolve.mockResolvedValue(scope);
 
-    await endpoint.execute('alice', { limit: 10, cursor }, 'en-US', 'gov-h', 'carol');
+    await endpoint.execute(
+      'alice',
+      { limit: 10, cursor },
+      'en-US',
+      { objectId: 'gov-h' },
+      'carol',
+    );
 
-    expect(moderationScope.resolve).toHaveBeenCalledWith('carol', 'gov-h');
+    expect(moderationScope.resolve).toHaveBeenCalledWith('carol', {
+      objectId: 'gov-h',
+    });
     expect(threadsRepo.findFollowedObjectsThreadsFeed).toHaveBeenCalledWith(
       'alice',
       scope,

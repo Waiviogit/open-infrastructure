@@ -3,7 +3,7 @@ import { ObjectViewService } from '@opden-data-layer/objects-domain';
 
 import { AccountsCurrentRepository, AggregatedObjectRepository } from '../../repositories';
 import { projectFeedObjectsById } from '../feed/project-feed-objects';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { ObjectProjectionService } from '../object-projection';
 import { loadAccountAvatarUrls } from '../users/load-account-avatar-urls';
 import type { HubFeedFilterObjectDto, HubFeedFilterUserDto } from './hub-feed-filters.dto';
@@ -11,7 +11,7 @@ import type { HubFeedFilterObjectEntry, HubFeedFilterUserEntry } from './hub-fee
 
 export interface HubFeedFilterHydrationContext {
   locale: string;
-  governanceObjectIdFromHeader: string | undefined;
+  governanceOverlay: GovernanceOverlay | undefined;
   viewerAccount: string | undefined;
 }
 
@@ -40,7 +40,10 @@ export class HubFeedFilterItemsHydrator {
 
   /** `groups` keeps each object's type; all objects are projected in one batch. */
   async objectGroups(
-    groups: readonly { objectType: string; entries: readonly HubFeedFilterObjectEntry[] }[],
+    groups: readonly {
+      objectType: string;
+      entries: readonly HubFeedFilterObjectEntry[];
+    }[],
     ctx: HubFeedFilterHydrationContext,
   ): Promise<HubFeedFilterObjectDto[][]> {
     const ids = groups.flatMap((group) => group.entries.map((entry) => entry.objectId));
@@ -48,7 +51,7 @@ export class HubFeedFilterItemsHydrator {
       return groups.map(() => []);
     }
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      ctx.governanceObjectIdFromHeader,
+      ctx.governanceOverlay,
     );
     const projected = await projectFeedObjectsById(
       {
@@ -60,7 +63,7 @@ export class HubFeedFilterItemsHydrator {
       {
         locale: ctx.locale,
         governance,
-        governanceObjectIdFromHeader: ctx.governanceObjectIdFromHeader,
+        governanceOverlay: ctx.governanceOverlay,
         viewerAccount: ctx.viewerAccount,
       },
     );

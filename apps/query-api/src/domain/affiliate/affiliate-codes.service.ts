@@ -10,6 +10,10 @@ import {
 import { AFFILIATE_CODES_CACHE_TTL_SEC } from '../../constants/cache.constants';
 import { redisKey } from '../../constants/redis-keys';
 import { AffiliateObjectsRepository, AggregatedObjectRepository } from '../../repositories';
+import {
+  governanceOverlayCacheSegment,
+  type GovernanceOverlay,
+} from '../governance/governance-overlay';
 import { AFFILIATE_UPDATE_TYPES } from './affiliate.constants';
 import type { AffiliateConfig } from './affiliate.types';
 import { filterConfigsByScope, parseAffiliateConfig } from './parse-affiliate-config';
@@ -28,11 +32,13 @@ export class AffiliateCodesService {
 
   async getGovernanceConfigs(
     governance: GovernanceSnapshot,
-    headerGovernanceId?: string,
+    governanceOverlay?: GovernanceOverlay,
   ): Promise<AffiliateConfig[]> {
     const platformId = (this.config.get<string>('governance.objectId') ?? '').trim();
-    const headerId = headerGovernanceId?.trim() ?? '';
-    const key = redisKey.affiliateGovernanceCodes(platformId, headerId);
+    const key = redisKey.affiliateGovernanceCodes(
+      platformId,
+      governanceOverlayCacheSegment(governanceOverlay),
+    );
     const cached = await this.readCache(key);
     if (cached) {
       return cached;
@@ -58,15 +64,18 @@ export class AffiliateCodesService {
   async getPersonalConfigs(
     account: string,
     governance: GovernanceSnapshot,
-    headerGovernanceId?: string,
+    governanceOverlay?: GovernanceOverlay,
   ): Promise<AffiliateConfig[]> {
     const trimmed = account.trim();
     if (!trimmed) {
       return [];
     }
     const platformId = (this.config.get<string>('governance.objectId') ?? '').trim();
-    const headerId = headerGovernanceId?.trim() ?? '';
-    const key = redisKey.affiliatePersonalCodes(trimmed, platformId, headerId);
+    const key = redisKey.affiliatePersonalCodes(
+      trimmed,
+      platformId,
+      governanceOverlayCacheSegment(governanceOverlay),
+    );
     const cached = await this.readCache(key);
     if (cached) {
       return cached;

@@ -11,7 +11,7 @@ import {
   ObjectsCoreRepository,
   UpdatesFeedRepository,
 } from '../../repositories';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import {
   decodeUpdatesCursor,
   encodeUpdatesCursor,
@@ -28,7 +28,7 @@ import type {
 export interface GetObjectUpdatesFeedInput {
   objectId: string;
   query: ObjectUpdatesFeedQuery;
-  governanceObjectIdFromHeader?: string;
+  governanceOverlay?: GovernanceOverlay;
   viewerAccount?: string | undefined;
 }
 
@@ -49,7 +49,7 @@ export class GetObjectUpdatesFeedEndpoint {
     }
 
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      input.governanceObjectIdFromHeader,
+      input.governanceOverlay,
     );
     const ownerships = await this.objectOwnershipRepo.findByObjectId(input.objectId);
 
@@ -67,7 +67,7 @@ export class GetObjectUpdatesFeedEndpoint {
   async executeByUpdateId(input: {
     objectId: string;
     updateId: string;
-    governanceObjectIdFromHeader?: string;
+    governanceOverlay?: GovernanceOverlay;
     viewerAccount?: string;
   }): Promise<ObjectUpdateFeedItemDto | null> {
     const core = await this.objectsCore.findByObjectIdForPage(input.objectId);
@@ -84,7 +84,7 @@ export class GetObjectUpdatesFeedEndpoint {
     }
 
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      input.governanceObjectIdFromHeader,
+      input.governanceOverlay,
     );
     const ownerships = await this.objectOwnershipRepo.findByObjectId(input.objectId);
     const items = await this.itemsBuilder.buildForObject(

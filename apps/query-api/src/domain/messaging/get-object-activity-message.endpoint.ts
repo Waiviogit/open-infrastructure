@@ -4,14 +4,14 @@ import {
   ObjectsCoreRepository,
   UserAccountMutesRepository,
 } from '../../repositories';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { mapMessageToDto, type MessageDto } from './message-projection';
 import { resolveActivityExcludedAuthors } from './resolve-activity-excluded-authors';
 
 export type GetObjectActivityMessageParams = {
   objectId: string;
   messageId: string;
-  governanceObjectIdFromHeader?: string;
+  governanceOverlay?: GovernanceOverlay;
   viewerAccount?: string;
 };
 
@@ -44,7 +44,7 @@ export class GetObjectActivityMessageEndpoint {
     const excludedAuthors = await resolveActivityExcludedAuthors(
       this.governanceResolver,
       this.userAccountMutesRepo,
-      params.governanceObjectIdFromHeader,
+      params.governanceOverlay,
       params.viewerAccount,
     );
 

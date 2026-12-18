@@ -30,7 +30,7 @@ describe('GetSearchObjectsByIdsEndpoint', () => {
     expect(projectByObjectIds).toHaveBeenCalledWith(['b', 'a'], {
       locale: 'en-US',
       viewerAccount: undefined,
-      governanceObjectIdFromHeader: undefined,
+      governanceOverlay: undefined,
     });
     expect(result.objects).toHaveLength(2);
     expect(result.objects[0]?.object_id).toBe('a');

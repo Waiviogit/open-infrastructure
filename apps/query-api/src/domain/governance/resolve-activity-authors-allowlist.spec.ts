@@ -1,4 +1,5 @@
 import { DEFAULT_GOVERNANCE_SNAPSHOT } from '@opden-data-layer/objects-domain';
+import type { GovernanceOverlay } from './governance-overlay';
 import { resolveActivityAuthorsAllowlist } from './resolve-activity-authors-allowlist';
 
 describe('resolveActivityAuthorsAllowlist', () => {
@@ -22,16 +23,19 @@ describe('resolveActivityAuthorsAllowlist', () => {
     });
     const result = await resolveActivityAuthorsAllowlist(
       { resolveMergedForObjectView },
-      { authorsOnly: true, governanceObjectIdFromHeader: 'gov-h' },
+      { authorsOnly: true, governanceOverlay: { objectId: 'gov-h' } },
     );
     expect(result).toEqual(['alice', 'bob']);
     expect(resolveMergedForObjectView).toHaveBeenCalledTimes(1);
-    expect(resolveMergedForObjectView).toHaveBeenCalledWith('gov-h');
+    expect(resolveMergedForObjectView).toHaveBeenCalledWith({
+      objectId: 'gov-h',
+    });
   });
 
   it('unions overlay authors into the allowlist', async () => {
-    const resolveMergedForObjectView = jest.fn(async (id?: string) => {
-      if (id === 'gov-c') {
+    const resolveMergedForObjectView = jest.fn(
+      async (overlay?: GovernanceOverlay) => {
+        if (overlay?.objectId === 'gov-c') {
         return { ...DEFAULT_GOVERNANCE_SNAPSHOT, authors: ['carol'] };
       }
       return { ...DEFAULT_GOVERNANCE_SNAPSHOT, authors: ['alice'] };
@@ -40,18 +44,23 @@ describe('resolveActivityAuthorsAllowlist', () => {
       { resolveMergedForObjectView },
       {
         authorsOnly: true,
-        governanceObjectIdFromHeader: 'gov-h',
+        governanceOverlay: { objectId: 'gov-h' },
         authorsGovernanceObjectId: 'gov-c',
       },
     );
     expect(result).toEqual(['alice', 'carol']);
-    expect(resolveMergedForObjectView).toHaveBeenCalledWith('gov-h');
-    expect(resolveMergedForObjectView).toHaveBeenCalledWith('gov-c');
+    expect(resolveMergedForObjectView).toHaveBeenCalledWith({
+      objectId: 'gov-h',
+    });
+    expect(resolveMergedForObjectView).toHaveBeenCalledWith({
+      objectId: 'gov-c',
+    });
   });
 
   it('adds nothing when overlay is not a governance object', async () => {
-    const resolveMergedForObjectView = jest.fn(async (id?: string) => {
-      if (id === 'book-1') {
+    const resolveMergedForObjectView = jest.fn(
+      async (overlay?: GovernanceOverlay) => {
+        if (overlay?.objectId === 'book-1') {
         return DEFAULT_GOVERNANCE_SNAPSHOT;
       }
       return { ...DEFAULT_GOVERNANCE_SNAPSHOT, authors: ['alice'] };
@@ -64,8 +73,9 @@ describe('resolveActivityAuthorsAllowlist', () => {
   });
 
   it('adds nothing when overlay does not exist', async () => {
-    const resolveMergedForObjectView = jest.fn(async (id?: string) => {
-      if (id === 'missing') {
+    const resolveMergedForObjectView = jest.fn(
+      async (overlay?: GovernanceOverlay) => {
+        if (overlay?.objectId === 'missing') {
         return DEFAULT_GOVERNANCE_SNAPSHOT;
       }
       return { ...DEFAULT_GOVERNANCE_SNAPSHOT, authors: ['alice'] };
@@ -78,8 +88,9 @@ describe('resolveActivityAuthorsAllowlist', () => {
   });
 
   it('returns overlay authors when the merged list is empty', async () => {
-    const resolveMergedForObjectView = jest.fn(async (id?: string) => {
-      if (id === 'gov-c') {
+    const resolveMergedForObjectView = jest.fn(
+      async (overlay?: GovernanceOverlay) => {
+        if (overlay?.objectId === 'gov-c') {
         return { ...DEFAULT_GOVERNANCE_SNAPSHOT, authors: ['carol'] };
       }
       return DEFAULT_GOVERNANCE_SNAPSHOT;

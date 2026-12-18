@@ -8,7 +8,7 @@ import {
   UserAccountMutesRepository,
   type UpdatesFeedJoinRow,
 } from '../../repositories';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { ObjectProjectionService } from '../object-projection';
 import { hydrateObjectUpdatesFeedPage } from '../object-updates/hydrate-object-updates-feed-page';
 import { ObjectUpdateFeedItemsBuilder } from '../object-updates/object-update-feed-items.builder';
@@ -27,7 +27,10 @@ import type { HubUpdatesFeedBody } from './schemas/hub-feed.schema';
 
 const EMPTY_PAGE: FollowedObjectsUpdatesFeedResponseDto = { items: [], cursor: null, hasMore: false };
 
-type LoadedPage = { rows: UpdatesFeedJoinRow[]; cursorOf: (last: UpdatesFeedJoinRow) => unknown } | null;
+type LoadedPage = {
+  rows: UpdatesFeedJoinRow[];
+  cursorOf: (last: UpdatesFeedJoinRow) => unknown;
+} | null;
 
 function timePosition(last: UpdatesFeedJoinRow) {
   return { createdAtUnix: Math.trunc(Number(last.row.created_at_unix)), updateId: last.row.update_id };
@@ -54,7 +57,7 @@ export class GetHubUpdatesFeedEndpoint {
   async execute(
     body: HubUpdatesFeedBody,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
   ): Promise<FollowedObjectsUpdatesFeedResponseDto> {
     const viewer = viewerAccount?.trim() ?? '';
@@ -73,7 +76,7 @@ export class GetHubUpdatesFeedEndpoint {
     }
 
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     );
     const items = await hydrateObjectUpdatesFeedPage(
       {
@@ -84,7 +87,7 @@ export class GetHubUpdatesFeedEndpoint {
         objectProjection: this.objectProjection,
       },
       pageRows,
-      { locale, governance, governanceObjectIdFromHeader, viewerAccount },
+      { locale, governance, governanceOverlay, viewerAccount },
     );
 
     const last = pageRows[pageRows.length - 1];

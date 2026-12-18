@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ObjectsCoreRepository, MessagingRepository } from '../../repositories';
-import { GovernanceResolverService } from '../governance';
+import { GovernanceResolverService, type GovernanceOverlay } from '../governance';
 import { UserAccountMutesRepository } from '../../repositories';
 import type { ChannelDetailDto } from './get-channel-by-id.endpoint';
 import { GetChannelByIdEndpoint } from './get-channel-by-id.endpoint';
@@ -61,7 +61,7 @@ export class GetObjectChannelMessagesEndpoint {
   async execute(
     objectId: string,
     body: ObjectActivityMessageHistoryBody,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
   ): Promise<MessageHistoryResponseDto | null> {
     const trimmedId = objectId.trim();
@@ -78,7 +78,7 @@ export class GetObjectChannelMessagesEndpoint {
     const excludedAuthors = await resolveActivityExcludedAuthors(
       this.governanceResolver,
       this.userAccountMutesRepo,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerTrimmed,
     );
 
@@ -88,7 +88,7 @@ export class GetObjectChannelMessagesEndpoint {
 
     const includedAuthors = await resolveActivityAuthorsAllowlist(this.governanceResolver, {
       authorsOnly: body.authors_only,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       authorsGovernanceObjectId: body.authors_governance_object_id,
     });
     if (includedAuthors && includedAuthors.length === 0) {

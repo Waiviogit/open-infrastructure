@@ -17,11 +17,12 @@ import type {
   ResolveNestedObjectsResponse,
 } from './schemas/resolve-nested-objects.schema';
 
+import { governanceOverlayCacheSegment, type GovernanceOverlay } from '../governance';
 export interface GetNestedObjectsInput {
   ids: string[];
   updateTypes?: string[];
   locale: string;
-  governanceObjectIdFromHeader?: string;
+  governanceOverlay?: GovernanceOverlay;
   viewerAccount?: string;
   countryCode?: string | null;
 }
@@ -45,7 +46,7 @@ export class GetNestedObjectsEndpoint {
     }
 
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      input.governanceObjectIdFromHeader,
+      input.governanceOverlay,
     );
 
     const { objects, voterWaivPowers } = await this.aggregatedObjectRepo.loadByObjectIds(uniqueIds, {
@@ -82,6 +83,9 @@ export class GetNestedObjectsEndpoint {
         listItemsRecursiveCountService: this.listItemsRecursiveCountService,
         parentObjectId: view.object_id,
         governance,
+        governanceCacheSegment: governanceOverlayCacheSegment(
+          input.governanceOverlay,
+        ),
         locale: input.locale,
         contentBaseUrl,
         viewerAccount,
@@ -114,7 +118,7 @@ export class GetNestedObjectsEndpoint {
 
     await this.affiliateLinks.enrich(flattenAffiliateTargets(items), {
       countryCode: input.countryCode ?? null,
-      governanceObjectIdFromHeader: input.governanceObjectIdFromHeader,
+      governanceOverlay: input.governanceOverlay,
       governance,
     });
 

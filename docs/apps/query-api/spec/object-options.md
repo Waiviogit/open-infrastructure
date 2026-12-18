@@ -33,7 +33,7 @@ When the object type does not support the `option` update in `OBJECT_TYPE_REGIST
 
 ## Headers
 
-Same as other object read endpoints: `Accept-Language` / `X-Locale`, optional `X-Governance-Object-Id`, optional `X-Viewer`.
+Same as other object read endpoints: `Accept-Language` / `X-Locale`, optional `X-Governance-Object-Id`, `X-Governance-Admin` ([governance headers](governance-headers.md)), optional `X-Viewer`.
 
 Locale affects projected option/price/image fields the same way as resolve.
 

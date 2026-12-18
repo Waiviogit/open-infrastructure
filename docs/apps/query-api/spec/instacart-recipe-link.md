@@ -34,7 +34,7 @@ MCP: `get_object_instacart_link`.
 
 ## Headers / query
 
-Same locale and governance headers as other object reads (`Accept-Language` / `X-Locale`, optional `X-Governance-Object-Id`). Optional `?country=` plus GeoIP from `@ReqClientIp` — same resolver as affiliate links.
+Same locale and governance headers as other object reads (`Accept-Language` / `X-Locale`, optional `X-Governance-Object-Id`, `X-Governance-Admin` ([governance headers](governance-headers.md))). Optional `?country=` plus GeoIP from `@ReqClientIp` — same resolver as affiliate links.
 
 ## Response
 

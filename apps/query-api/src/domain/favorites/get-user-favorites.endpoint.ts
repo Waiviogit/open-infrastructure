@@ -9,6 +9,7 @@ import type { PaginatedProjectedObjects } from '../social/paginated-objects.type
 import { USER_FAVORITES_CARD_UPDATE_TYPES } from './favorites.constants';
 import type { UserFavoritesQuery } from './favorites.schema';
 import { UserFavoritesScopeResolver } from './user-favorites-scope.resolver';
+import type { GovernanceOverlay } from '../governance';
 
 function orderAggregatedByIds(objects: AggregatedObject[], objectIds: string[]): AggregatedObject[] {
   const map = new Map(objects.map((o) => [o.core.object_id, o]));
@@ -30,7 +31,7 @@ export class GetUserFavoritesEndpoint {
     username: string,
     query: UserFavoritesQuery,
     locale: string,
-    governanceObjectIdFromHeader: string | undefined,
+    governanceOverlay: GovernanceOverlay | undefined,
     viewerAccount: string | undefined,
     countryCode: string | null = null,
   ): Promise<PaginatedProjectedObjects | null> {
@@ -72,7 +73,7 @@ export class GetUserFavoritesEndpoint {
     const items: ProjectedObject[] = await this.objectProjection.batchProject(views, {
       locale,
       includeSeo: false,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
       rankVoteProjection,
     });
@@ -80,7 +81,7 @@ export class GetUserFavoritesEndpoint {
     await this.affiliateLinks.enrich(flattenAffiliateTargets(items), {
       countryCode,
       personalAccount: name,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     });
 
     return {

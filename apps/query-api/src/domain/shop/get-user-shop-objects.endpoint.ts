@@ -15,6 +15,7 @@ import {
 } from '../pagination/weight-object-cursor';
 import { resolveFavoritesOtherExcludedNames } from './favorites-other';
 import type { ShopObjectsQuery } from './shop.schema';
+import type { GovernanceOverlay } from '../governance';
 
 export type ShopObjectsResponse = {
   items: ProjectedObject[];
@@ -49,7 +50,7 @@ export class GetUserShopObjectsEndpoint {
     username: string,
     query: ShopObjectsQuery,
     locale: string,
-    governanceObjectIdFromHeader: string | undefined,
+    governanceOverlay: GovernanceOverlay | undefined,
     viewerAccount: string | undefined,
     countryCode: string | null = null,
   ): Promise<ShopObjectsResponse | null> {
@@ -101,7 +102,7 @@ export class GetUserShopObjectsEndpoint {
     const projected = await this.objectProjection.batchProject(views, {
       locale,
       includeSeo: false,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
       rankVoteProjection,
     });
@@ -109,7 +110,7 @@ export class GetUserShopObjectsEndpoint {
     await this.affiliateLinks.enrich(flattenAffiliateTargets(projected), {
       countryCode,
       personalAccount: name,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
     });
 
     const lastRow = page.rows[page.rows.length - 1];

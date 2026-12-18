@@ -34,7 +34,13 @@ export async function expandObjectRefsWithCache(
 
   const viewerSegment = deps.viewerAccount?.trim() || 'anon';
   const refSegment = refIdsCacheSegment(refIds);
-  const key = redisKey.objectRefExpansion(deps.parentObjectId, deps.locale, viewerSegment, refSegment);
+  const key = redisKey.objectRefExpansion(
+    deps.governanceCacheSegment,
+    deps.parentObjectId,
+    deps.locale,
+    viewerSegment,
+    refSegment,
+  );
   const redis = redisFactory.getClient();
 
   try {

@@ -23,6 +23,7 @@ import type {
   ObjectFieldReferencesSummaryResponseDto,
 } from './schemas/object-field-references.schema';
 
+import { governanceOverlayCacheSegment, type GovernanceOverlay } from '../governance';
 export class ObjectFieldReferenceSourceError extends UnprocessableEntityException {
   constructor(message: string) {
     super(message);
@@ -46,7 +47,7 @@ export class GetObjectFieldReferencesSummaryEndpoint {
     objectId: string,
     query: ObjectFieldReferencesSummaryQuery,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
   ): Promise<ObjectFieldReferencesSummaryResponseDto | null> {
     const source = await this.loadSourceContext(objectId);
@@ -64,7 +65,7 @@ export class GetObjectFieldReferencesSummaryEndpoint {
           skip: 0,
           limit: query.limit,
           locale,
-          governanceObjectIdFromHeader,
+          governanceOverlay,
           viewerAccount,
         });
         if (page.items.length === 0) {
@@ -122,7 +123,7 @@ export class GetObjectFieldReferencesSummaryEndpoint {
     skip: number;
     limit: number;
     locale: string;
-    governanceObjectIdFromHeader?: string;
+    governanceOverlay?: GovernanceOverlay;
     viewerAccount?: string;
   }): Promise<ObjectFieldReferencesByTypeResponseDto> {
     if (
@@ -150,7 +151,7 @@ export class GetObjectFieldReferencesSummaryEndpoint {
     }
 
     const governance = await this.governanceResolver.resolveMergedForObjectView(
-      params.governanceObjectIdFromHeader,
+      params.governanceOverlay,
     );
 
     const viewer = params.viewerAccount?.trim() || undefined;
@@ -170,6 +171,9 @@ export class GetObjectFieldReferencesSummaryEndpoint {
       listItemsRecursiveCountService: this.listItemsRecursiveCountService,
       parentObjectId: params.sourceObjectId,
       governance,
+      governanceCacheSegment: governanceOverlayCacheSegment(
+        params.governanceOverlay,
+      ),
       locale: params.locale,
       contentBaseUrl,
       viewerAccount: viewer,
@@ -195,7 +199,7 @@ export class GetObjectFieldReferencesByTypeEndpoint extends GetObjectFieldRefere
     referenceObjectType: string,
     query: ObjectFieldReferencesByTypeQuery,
     locale: string,
-    governanceObjectIdFromHeader?: string,
+    governanceOverlay?: GovernanceOverlay,
     viewerAccount?: string,
   ): Promise<ObjectFieldReferencesByTypeResponseDto | null> {
     const source = await this.loadSourceContext(objectId);
@@ -214,7 +218,7 @@ export class GetObjectFieldReferencesByTypeEndpoint extends GetObjectFieldRefere
       skip: safeSkip,
       limit: query.limit,
       locale,
-      governanceObjectIdFromHeader,
+      governanceOverlay,
       viewerAccount,
     });
   }

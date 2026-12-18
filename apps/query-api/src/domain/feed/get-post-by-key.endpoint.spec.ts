@@ -167,10 +167,18 @@ describe('GetPostByKeyEndpoint', () => {
     it('is not found when the post is indexed', async () => {
       postsRepo.findPostsByKeys.mockResolvedValue([postRow()]);
 
-      const r = await endpoint.execute('alice', 'my-post', 'en-US', 'gov-h', 'bob');
+      const r = await endpoint.execute(
+        'alice',
+        'my-post',
+        'en-US',
+        { objectId: 'gov-h' },
+        'bob',
+      );
 
       expect(r).toBeNull();
-      expect(moderationScope.resolve).toHaveBeenCalledWith('bob', 'gov-h');
+      expect(moderationScope.resolve).toHaveBeenCalledWith('bob', {
+        objectId: 'gov-h',
+      });
       expect(moderationRepo.isBlocked).toHaveBeenCalledWith('alice', 'my-post', scope);
       expect(hiveClient.getContent).not.toHaveBeenCalled();
     });
