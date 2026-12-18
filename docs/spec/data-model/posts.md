@@ -29,8 +29,8 @@ This schema normalizes the legacy Mongo `PostSchema` (embedded arrays and denorm
 | **post_reblogged_users** | Who reblogged which post; `reblogged_at_unix` drives chronological “reblog in my feed” ordering. |
 | **post_reblog_pending** | Reblog of a post not yet in `posts` (no FK). Drained into `post_reblogged_users` after `HivePostSyncWorker` materializes the post. |
 | **post_languages** | Primary language subtags per post (multi-value, e.g. `en`, `es`); filter hashtag/news streams by language. See [post-languages.md](post-languages.md). |
-| **post_links** | URLs extracted for indexed lookup. |
-| **post_mentions** | Hive account names mentioned in the post for indexed lookup. |
+| **post_links** | URLs extracted from the body for indexed lookup (`extractLinks` in `libs/core/src/hive-thread/thread-extractors.ts`): a link ends at whitespace or Markdown/HTML delimiters, trailing punctuation and an unbalanced `)` are trimmed, links over `MAX_LINK_BYTES` (2048 UTF-8 bytes) are dropped so the `(author, permlink, url)` btree key stays under the Postgres 2704-byte limit. |
+| **post_mentions** | Hive account names mentioned in the post for indexed lookup; names longer than a Hive account (16 chars) are dropped. |
 | **post_hides** | Who hid which post, comment or thread: PK `(author, permlink, hider)`, no FK to `posts`. Read-time filter only — see [content-moderation.md](../content-moderation.md). |
 | **user_post_drafts** | Optional editor drafts per Hive account (`author`, `draft_id`). Optional `permlink` links one draft to a chain post; unique per `(author, permlink)` when set. See [user-post-drafts-endpoint.md](../../apps/query-api/spec/user-post-drafts-endpoint.md). |
 
